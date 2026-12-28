@@ -12,6 +12,7 @@ float4 _ZBClimate;      // x how soaked the town is, y rain falling now, z secon
 float4 _ZBHero;         // xyz the hero's chest, w 0 off, 1 top camera, 2 shoulder camera
 float4 _ZBWorld;        // x width of the maps in metres, y half of it, z wound field: height in metres, w its floor
 float4 _ZBWind;         // xz direction, w strength
+float4 _ZBHall, _ZBHallK; // a hall one fights in: its rectangle (x0, z0, x1, z1); x height above which it opens to the top camera, y how far it has opened
 #if !ZB_PREVIEW
 TEXTURE2D(_ZBCtl);      // ground: puddles, dirt, leaves, tone
 TEXTURE2D(_ZBHeight);   // ground height
@@ -62,6 +63,7 @@ float zsee(float3 P)
         if (t > L - .55) return 1;
         float R = lerp(.55, .75, saturate(t / L)); keep = max(smoothstep(R * .6, R, r), smoothstep(L - .9, L - .55, t)); keep = min(keep, smoothstep(.25, .7, length(q)));
     }
+    if (_ZBHallK.y > 0 && P.y > _ZBHallK.x && all(P.xz > _ZBHall.xy - .9) && all(P.xz < _ZBHall.zw + .9)) keep = min(keep, 1 - _ZBHallK.y);
     if (keep >= .999) return 1;
     return keep > zdither(zpixel(P)) ? 1 : 0;
 }
@@ -124,7 +126,7 @@ void zbox(Texture2D A, Texture2D N, float3 P, float3 gN, float tile, float s, ou
 #endif
 
 // ---------------------------------------------------------------- walls, roofs, joinery, ironwork, props
-// Kind: 0 thing, 1 rendered or cut-stone wall, 2 brick or rubble wall, 3 roof, 4 brick core behind a wall, 5 small part of a facade
+// Kind: 0 thing, 1 rendered or cut-stone wall, 2 brick or rubble wall, 3 roof, 4 brick core behind a wall, 5 small part of a facade, 6 car paint, 7 painted steel by the sea
 // Wear: x runs under sills, y splash and grime at the foot, z how much it drinks (1 porous, 0 sealed), w bare patches, moss or rust
 // Smo: x, y range of smoothness; z occlusion strength; w cut-out threshold (0 none)
 void SurfTown_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV, float4 UV1, float4 VC, float3 OPOS, UnityTexture2D Alb, UnityTexture2D Nor, UnityTexture2D Msk, float4 Tint, float Tile, float Tri, float NStr, float Kind, float4 Glow, float4 Wear, float4 Smo,
@@ -159,7 +161,16 @@ void SurfTown_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV, f
     [branch] if (Kind < .5 && Wear.w > .01) { float ru = smoothstep(.50, .72, zfbm(UV.xy * 3.1 + OPOS.xy * 2) * .7 + zfbm(OPOS.xz * 9 + OPOS.y * 5) * .3) * Wear.w; c = lerp(c, float3(.13, .055, .025) * (.5 + fine), ru); Metal *= 1 - ru; Smooth = lerp(Smooth, .2, ru); }
 
     // car paint: weeks of dust, washed into runs, and beads of water standing on it
-    [branch] if (Kind > 5.5)
+    // painted steel after years of salt: chalky coat, chips down to rust with a stained rim, rust weeping from them. uv is metres
+    [branch] if (Kind > 6.5)
+    {
+        float3 O = GetAbsolutePositionWS(TransformObjectToWorld(float3(0, 0, 0))); float id = zhash(floor(O.xz * 2 + .5)), w7 = Wear.w; float2 u = UV.xy + id * 37; float lum = dot(a.rgb, float3(.3, .5, .2)), n2 = znoise(u * 9), n3 = znoise(u * 33 + 7), e = zfbm(u * 1.15) * .66 + n2 * .20 + n3 * .14, wide = zfbm(u * .24 + 5);
+        c = Tint.rgb * VC.rgb * lerp(.78, 1.18, saturate(lum * 3)) * lerp(.66, 1.12, wide); c = lerp(c, dot(c, .333) * 1.2 + .010, .35 * znoise(u * .5 + 17) + .22 * up); Metal = 0; Smooth = lerp(Smo.x, Smo.y, .45 + .55 * znoise(u * 1.7));
+        float t0 = .84 - .30 * w7 + .10 * (wide - .5), rim = smoothstep(t0 - .11, t0, e), chip = smoothstep(t0, t0 + .008, e), scratch = smoothstep(.93, .96, znoise(float2(u.x * 1.3, u.y * 27)) * (.75 + .4 * n2)), run = smoothstep(.58, .84, znoise(float2(u.x * 6.5, u.y * .33 + id * 9))) * smoothstep(.40, .72, znoise(float2(u.x * 1.1, u.y * .16 + 9))) * side * saturate(w7 * 1.5);
+        float3 rust = lerp(float3(.150, .055, .020), float3(.036, .017, .011), znoise(u * 5 + 3) * .6 + n3 * .4); float soot7 = smoothstep(.45, .85, znoise(float2(u.x * 3.7 + 5, u.y * .21))) * side * .55 + up * .45 * smoothstep(.35, .7, zfbm(u * .7 + 31)); c *= 1 - soot7 * (.4 + .4 * n2); // years of rain, soot and gulls
+        c = lerp(c, c * float3(.60, .40, .28), rim * .75); c = lerp(c, rust * 1.1, run * .72); c = lerp(c, rust, max(chip, scratch * .6)); Smooth = lerp(Smooth, .22, max(chip, max(run, soot7) * .6)); N = normalize(lerp(N, gN, .4 * (1 - chip)));
+    }
+    else if (Kind > 5.5)
     {
         float dust = saturate(zfbm(OPOS.xz * 1.9 + OPOS.y * 2.3) * 1.5 - .45) * (.35 + .5 * smoothstep(.9, .3, OPOS.y)); c = lerp(c, float3(.085, .072, .055), dust * .75); Smooth *= 1 - .55 * dust; Metal *= 1 - dust;
         float2 bq = (abs(gN.y) > .5 ? OPOS.xz : abs(gN.x) > abs(gN.z) ? OPOS.zy : OPOS.xy) * 55, bc = floor(bq), bf = frac(bq) - .5; float br = zhash(bc), bd = length(bf - (float2(br, frac(br * 7.7)) - .5) * .4); float bead = step(.45, frac(br * 3.3)) * smoothstep(.30, .12, bd) * _ZBClimate.x; N = normalize(N + bead * (bf.x * TAN + bf.y * BIT) * 1.6); Smooth = lerp(Smooth, .95, bead);
@@ -258,8 +269,35 @@ void VertLeaf_float(float3 OPOS, float3 ONRM, float Sway, out float3 oP, out flo
 #endif
 }
 
+// ---------------------------------------------------------------- harbour water
+// Short chop from many sharp-crested waves, each bending the next, so that lamps draw long broken streaks. Returns the slope.
+#if !ZB_PREVIEW
+float2 zchop(float2 p, float t, float wind, float dist)
+{
+    float2 s = 0, q = p + (float2(znoise(p * .037 + 3), znoise(p * .037 + 40)) - .5) * 9; float f = 1.05, a = .034 + .046 * wind;
+    [unroll] for (int i = 0; i < 8; i++)
+    {
+        float ang = i * 2.4 + .7 + .9 * sin(i * 5.1); float2 d = float2(cos(ang), sin(ang)) + _ZBWind.xz * .55; d = normalize(d); float x = dot(d, q) * f + t * sqrt(9.8 * f) * .62 + i * 3.7, w = exp(sin(x) - 1), dx = -w * cos(x);
+        s += d * dx * a * saturate(3.2 - dist * f * .012); q += d * dx * .33 / f; f *= 1.62; a *= i < 3 ? 1.12 : .92;
+    }
+    float2 r = p * 2.3 + _ZBWind.xz * t * .5; float n0 = znoise(r), k = .30 * (.4 + wind) * saturate(1.3 - dist * .035); s += float2(znoise(r + float2(.35, 0)) - n0, znoise(r + float2(0, .35)) - n0) * k; r = p * 6.1 - _ZBWind.zx * t * .8; n0 = znoise(r); s += float2(znoise(r + float2(.35, 0)) - n0, znoise(r + float2(0, .35)) - n0) * k * .8; // small cross chop breaks the long lines
+    return s;
+}
+void zwater(float2 P, float dist, float4 g, out float3 c, out float3 N, out float Metal, out float Smooth, out float AO)
+{
+    float t = _ZBClimate.z, big = zfbm(P * .045 + 3), fine = znoise(P * 13), mid = zfbm(P * .9 + float2(t * .02, 0)), wind = saturate(g.a * 1.25 + (big - .5) * 1.1) * (.55 + .6 * _ZBWind.w); // calm lanes lie between ruffled ones
+    float2 s = zchop(P, t, wind, dist) * lerp(.35, 1.35, wind) * (1 + .5 * _ZBClimate.y); [branch] if (_ZBClimate.y > .02 && dist < 34) s += zrings(P, _ZBClimate.y) * saturate(1.4 - dist / 24) * .42;
+    float oil = saturate(g.g * 1.5 + (mid - .55) * g.g * 2); s *= 1 - .55 * oil; N = normalize(float3(s.x, 1, s.y)); c = float3(.0050, .0135, .0150) * (.6 + .9 * big); Metal = 0; Smooth = lerp(.955, .93, wind); AO = 1;
+    // a film of fuel: bands of dull colour
+    [branch] if (oil > .02) { float ph = (mid * 3.1 + big * 5 + dot(s, 1) * 2) * 6.283; float3 film = .5 + .5 * cos(ph + float3(0, 2.1, 4.2)); c = lerp(c, lerp(dot(film, .333).xxx, film, .4) * .11, oil * .4); Metal = oil * .3; Smooth = lerp(Smooth, .97, oil); }
+    // scum along the walls, and what floats in it
+    float foam = saturate(g.r * 1.35 + (mid - .5) * .9 + (fine - .5) * .35 - .42), k = smoothstep(.04, .34, foam); c = lerp(c, lerp(float3(.030, .032, .022), float3(.115, .112, .088), smoothstep(.3, .8, foam) * fine), k * .85); Smooth = lerp(Smooth, .52, k); Metal *= 1 - k; N = normalize(lerp(N, float3(0, 1, 0), k * .6));
+    [branch] if (g.b > .05) { float4 lf = SAMPLE_TEXTURE2D(_ZBLeafD, REP, P * .33 + s * .02); float l = saturate(g.b * 1.2 - .12) * lerp(.6, 1.2, mid), cover = smoothstep(1 - l - .05, 1 - l + .05, lf.a) * step(.02, l) * step(.02, lf.a); c = lerp(c, dot(lf.rgb, .33) * float3(1.0, .95, .72), cover); Smooth = lerp(Smooth, .5, cover); Metal *= 1 - cover; }
+}
+#endif
+
 // ---------------------------------------------------------------- the ground
-// Kind: 0 asphalt, 1 setts, 2 slabs and concrete, 3 grass, 4 gravel and earth, 5 road paint. Mesh uv is world x, z in metres.
+// Kind: 0 asphalt, 1 setts, 2 slabs and concrete, 3 grass, 4 gravel and earth, 5 road paint, 6 harbour water. Mesh uv is world x, z in metres.
 void SurfGround_float(float3 POS, float3 NRM, float4 UV, UnityTexture2D Alb, UnityTexture2D Nor, UnityTexture2D Msk, float4 Tint, float Tile, float Kind, float NStr, float4 Smo,
     out float3 oAlb, out float3 oN, out float Metal, out float Smooth, out float AO, out float3 Emis, out float Alp)
 {
@@ -268,6 +306,7 @@ void SurfGround_float(float3 POS, float3 NRM, float4 UV, UnityTexture2D Alb, Uni
 #else
     float3 gN = normalize(NRM); bool upright = gN.y < .5; float2 P = POS.xz, uv = (upright ? UV.xy : P) * Tile; float4 a, m; float3 n; zread(Alb.tex, Nor.tex, Msk.tex, uv, NStr, a, n, m);
     float dist = length(POS - _WorldSpaceCameraPos), big = zfbm(P * .11 + 3), mid = zfbm(P * .8 + 5), fine = znoise(P * 23);
+    [branch] if (Kind > 5.5) { zwater(P, dist, SAMPLE_TEXTURE2D_LOD(_ZBCtl, CLA, zmap(P), 0), oAlb, oN, Metal, Smooth, AO); Emis = 0; Alp = 1; Smooth = zcalm(oN, saturate(Smooth)); return; }
     [branch] if ((Kind < .5 || Kind > 2.5) && Kind < 4.5) // loose or poured ground: a second, turned layer hides the repeat
     {
         float k = smoothstep(.36, .64, zfbm(P * .23 + 9)); float2 v = float2(uv.x * .8 - uv.y * .6, uv.x * .6 + uv.y * .8) * .73 + .37; float4 a2, m2; float3 n2; zread(Alb.tex, Nor.tex, Msk.tex, v, NStr, a2, n2, m2);
@@ -284,8 +323,8 @@ void SurfGround_float(float3 POS, float3 NRM, float4 UV, UnityTexture2D Alb, Uni
     }
     // street dirt settles in the joints and along the walls
     float d = saturate(g.g * 1.15 + (mid - .5) * .5), sil = saturate(d * 1.3 - hgt * .75); c = lerp(c, lerp(float3(.055, .045, .034), float3(.10, .085, .065), fine), sil * .72); Smooth = lerp(Smooth, .25, sil * .6);
-    float moss = saturate((1 - hgt) * 1.3 - .45) * smoothstep(.42, .70, zfbm(P * .31 + 21) + g.g * .25) * (Kind > .5 && Kind < 2.5 ? 1 : .15); c = lerp(c, float3(.040, .052, .018) * (.6 + .8 * fine), moss * .75);
-    if (Kind > 4.5) { Alp = step(.5, a.a * .55 + (zfbm(P * 1.9) - .5) * .9 + .22); c = float3(.50, .49, .45) * lerp(.5, 1, mid) * (1 - .6 * d); }
+    float moss = saturate((1 - hgt) * 1.3 - .45) * smoothstep(.42, .70, zfbm(P * .31 + 21) + g.g * .25) * (Kind > .5 && Kind < 2.5 ? 1 - Smo.w : .15); c = lerp(c, float3(.040, .052, .018) * (.6 + .8 * fine), moss * .75);
+    if (Kind > 4.5) { Alp = step(.5, a.a * .55 + (zfbm(P * 1.9) - .5) * .9 + .22 - Smo.w * (.10 + .22 * mid + .12 * d)); c = float3(.50, .49, .45) * lerp(.5, 1, mid) * (1 - .6 * d); }
     // blown leaves
     float leaves = 0;
     [branch] if (g.b > .05 && !upright)

@@ -8,11 +8,14 @@ namespace ZB
     public class Thing : MonoBehaviour, IHurt
     {
         public enum Way { Fixed, Knock, Smash, Burst, Car }   // never breaks, flies off whole, falls to bits, explodes, burns out
-        class Def { public string part, only; public float health = 1, mass = 10; public Surf surf = Surf.Metal; public Way way = Way.Knock; public Vector3 box; public bool ghost, shape; public float scale = 1; }
+        class Def { public string part, only; public float health = 1, mass = 10; public Surf surf = Surf.Metal; public Way way = Way.Knock; public Vector3 box; public bool ghost, shape, post; public float scale = 1, blast = 3.6f; public string wreck; }
         static readonly Dictionary<string, Def> defs = new();
         static void D(string names, Surf surf, Way way, float health, float mass, bool ghost = false, bool shape = false, float scale = 1, string only = null) { foreach (var n in names.Split(' ')) defs[n] = new Def { part = n, surf = surf, way = way, health = health, mass = mass, ghost = ghost, shape = shape, scale = scale, only = only }; }
         static Thing()
         {
+            D("portique chalutier barge canot0 canot1 canot_ber vedette chaland phare chassis tunnel0 tunnel1 wagon_plat heurtoir tapis cabane0 cabane1 cabane2 cuve_morte ancre lateral_sea_marker ocean_buoy boulder_01", Surf.Metal, Way.Fixed, 0, 0, false, true); D("conteneur0 conteneur1 conteneur2 conteneur3 conteneur4 conteneur5 long0 long1 long2 long3 long4 long5", Surf.Metal, Way.Fixed, 0, 0); D("horizon echelle_quai horloge_criee suspension industrial_wall_lamp", Surf.Metal, Way.Fixed, 0, 0, true);
+            D("mat_quai mat_signaux candelabre_zb lanterne", Surf.Metal, Way.Fixed, 0, 0); foreach (var n in new[] { "mat_quai", "mat_signaux", "candelabre_zb", "lanterne" }) defs[n].post = true; D("bitte chaine", Surf.Metal, Way.Fixed, 0, 0); D("table_criee chariot industrial_storage_cart worn_metal_rack", Surf.Metal, Way.Smash, 110, 60); D("caisses0 caisses1 caisses2 caisses3 palettes sechoir bobine casiers0 casiers1", Surf.Wood, Way.Smash, 55, 40); D("caisse_seule bac plastic_container wicker_basket_01 lifebuoy life_jacket cordage", Surf.Wood, Way.Knock, 25, 8); D("filet_tas0 filet_tas1 filet_tas2", Surf.Cloth, Way.Smash, 200, 200); D("poissons", Surf.Flesh, Way.Knock, 20, 6);
+            D("cuve wagon_citerne camion_citerne", Surf.Metal, Way.Burst, 260, 5000, false, true); defs["cuve"].wreck = "cuve_morte"; defs["wagon_citerne"].wreck = defs["camion_citerne"].wreck = "-"; defs["cuve"].blast = 9.5f; defs["wagon_citerne"].blast = defs["camion_citerne"].blast = 7;
             D("fontaine monument tente portique_station grue", Surf.Stone, Way.Fixed, 0, 0, false, true); D("eglise kiosque_musique garage auvent bus camion conteneur mur_beton mur_jardin palissade", Surf.Stone, Way.Fixed, 0, 0, false, true);
             D("morris kiosque abribus", Surf.Metal, Way.Smash, 160, 300); D("banc", Surf.Wood, Way.Smash, 60, 60); D("corbeille potelet panneau_route panneau_zone feu bitte", Surf.Metal, Way.Knock, 40, 25); D("cloture arceau barriere_metal", Surf.Metal, Way.Knock, 50, 25); D("grille plaque_egout", Surf.Metal, Way.Fixed, 0, 0, true); D("panneau", Surf.Metal, Way.Smash, 90, 120);
             D("sacs_sable sacs_sable_coin", Surf.Cloth, Way.Smash, 260, 400); D("barricade chevaux", Surf.Wood, Way.Smash, 90, 60); D("guirlande", Surf.Cloth, Way.Fixed, 0, 0, true); D("etal0 etal1 etal2 etal3", Surf.Wood, Way.Smash, 80, 80); D("lit_camp caisse_grenades", Surf.Metal, Way.Knock, 40, 25); D("tombe croix_pierre", Surf.Stone, Way.Smash, 90, 200); D("pompe", Surf.Metal, Way.Burst, 70, 200); D("projecteur_mat", Surf.Metal, Way.Smash, 60, 60); D("brasero", Surf.Metal, Way.Knock, 80, 40);
@@ -28,7 +31,7 @@ namespace ZB
         {
             if (!defs.TryGetValue(name, out var d)) { defs[name] = d = new Def { part = name, way = Way.Fixed, ghost = false }; }
             var part = Kit.Get(d.part, (int)(at.x * 7 + at.z * 13)); if (part == null) return null; var g = Kit.Put(part, parent, at, Quaternion.Euler(0, yaw, 0), Vector3.one * scale * d.scale); g.name = name; if (d.ghost) return null; g.layer = Layer.Prop; var b = part.mesh.bounds;
-            if (d.shape) { var c = g.AddComponent<MeshCollider>(); c.sharedMesh = part.mesh; } else { var c = g.AddComponent<BoxCollider>(); c.center = b.center; c.size = Vector3.Max(b.size - new Vector3(.04f, 0, .04f), Vector3.one * .08f); }
+            if (d.post) { var c = g.AddComponent<CapsuleCollider>(); c.radius = .2f; c.height = b.size.y; c.center = Vector3.up * b.size.y / 2; } else if (d.shape) { var c = g.AddComponent<MeshCollider>(); c.sharedMesh = part.mesh; } else { var c = g.AddComponent<BoxCollider>(); c.center = b.center; c.size = Vector3.Max(b.size - new Vector3(.04f, 0, .04f), Vector3.one * .08f); }
             var t = g.AddComponent<Thing>(); t.def = d; t.health = d.health; t.rs = new[] { g.GetComponent<Renderer>() }; All.Add(t); return t;
         }
 
@@ -65,10 +68,16 @@ namespace ZB
         }
         void Leave(Bounds b) { gameObject.SetActive(false); Ways.Changed(b); }
 
+        // A tank that went up stays as a torn shell with a long fire in it.
+        void Gutted(Bounds b)
+        {
+            var w = def.wreck == "-" ? null : Kit.Get(def.wreck); if (w != null) { var r = rs[0]; r.GetComponent<MeshFilter>().sharedMesh = w.mesh; r.sharedMaterials = w.mats; } else Char(); burning = 1e9f; Flames.Light(new Vector3(b.center.x, b.min.y + 1.2f, b.center.z), 2.3f, 1e9f, transform); foreach (float a in new[] { .4f, 2.6f, 4.4f }) Flames.Light(new Vector3(b.center.x + Mathf.Cos(a) * (b.extents.x + .6f), b.min.y + .1f, b.center.z + Mathf.Sin(a) * (b.extents.z + .6f)), .9f, 45, transform, false); Ev.Broke(b.center, Surf.Metal, 6);
+        }
+
         IEnumerator Burst(float wait)
         {
-            yield return new WaitForSeconds(wait); var b = rs[0].bounds; var p = b.center; bool car = def.way == Way.Car; float r = car ? 4.6f : 3.6f; Ev.Blast(p, r, Dmg.Blast); Ev.Fire(new Vector3(p.x, b.min.y, p.z), r * .7f, 9);
-            if (Town.I) Town.I.Damage(p, r, new Hit { amount = car ? 160 : 120, force = 1400, type = Dmg.Blast, point = p, dir = Vector3.up, normal = Vector3.up, weapon = "", by = this }); if (!car) { Leave(b); yield break; }
+            yield return new WaitForSeconds(wait); var b = rs[0].bounds; var p = b.center; bool car = def.way == Way.Car; float r = car ? 4.6f : def.blast; Ev.Blast(p, r, Dmg.Blast); Ev.Fire(new Vector3(p.x, b.min.y, p.z), r * .7f, 9);
+            if (Town.I) Town.I.Damage(p, r, new Hit { amount = car ? 160 : def.wreck != null ? 320 : 120, force = 1400, type = Dmg.Blast, point = p, dir = Vector3.up, normal = Vector3.up, weapon = "", by = this }); if (def.wreck != null) { Gutted(b); yield break; } if (!car) { Leave(b); yield break; }
             Char(); Blaze(75); float v = 3.4f, y = 0; var t = transform; var p0 = t.position; var q0 = t.rotation; var ax = Random.onUnitSphere; ax.y *= .2f; while (y > 0 || v > 0) { v -= 9.8f * Time.deltaTime; y += v * Time.deltaTime; t.position = p0 + Vector3.up * Mathf.Max(0, y); t.rotation = Quaternion.AngleAxis(Mathf.Clamp01(y) * 9, ax) * q0; yield return null; } t.SetPositionAndRotation(p0, q0); Ev.Broke(p, Surf.Metal, 4);
         }
         void OnDestroy() { All.Remove(this); }

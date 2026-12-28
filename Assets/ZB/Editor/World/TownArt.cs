@@ -106,8 +106,55 @@ namespace ZB.Ed
             Glass("vitre", "vitre", .17f, 3.6f, false, false); Glass("vitre_brisee_f", "vitre", .10f, 3.6f, false, true); Glass("boutique", "boutique", .62f, 5.5f, true, false); Glass("boutique_brisee", "boutique", .22f, 5.5f, true, true);
             Town("ecorce_platane", "bark_platanus", 0, "9C9284", 0, .45f, 0, 1.2f, new Vector4(0, .4f, .9f, 0)); Town("ecorce_tilleul", "bark_platanus", 0, "6E645A", 0, .4f, 0, 1.4f, new Vector4(0, .4f, .9f, 0));
             Leaf("feuilles_platane", Art + "Town/Gen/feuilles_platane", "B0A070", 1); Leaf("feuilles_tilleul", Art + "Town/Gen/feuilles_tilleul", "A09460", 1);
-            AssetDatabase.SaveAssets(); return "materials " + Directory.GetFiles(M, "*.mat").Length;
+            Port(); AssetDatabase.SaveAssets(); return "materials " + Directory.GetFiles(M, "*.mat").Length;
         }
+
+        // Port des Cendres: on the same pictures as Saint-Roch wherever they fit
+        static void Cover(string pic) { var im = (TextureImporter)AssetImporter.GetAtPath(Art + "World/Gen/" + pic + ".png"); if (im && !im.mipMapsPreserveCoverage) { im.mipMapsPreserveCoverage = true; im.alphaTestReferenceValue = .4f; im.alphaIsTransparency = true; im.SaveAndReimport(); } }
+        public static void Port()
+        {
+            void Paint(string n, string tint, float rust, float foot, float hi) => Town(n, "green_metal_rust", 2.4f, tint, .12f, hi, 7, .6f, new Vector4(0, foot, .12f, rust), 0, .1f);
+            Cover("filet_d"); Cover("marques_d"); Vector4 hard = new Vector4(.5f, 1.2f, .8f, 0), none = new Vector4(0, .2f, .3f, 0); Vector4 Rust(float r, float foot = .5f) => new Vector4(0, foot, .12f, r);
+            Ground("criee_sol", "carrelage", 1.3f, "84908C", 2, .7f, .05f, .5f, .4f); Ground("beton_port", "gradin", 3.2f, "747574", 2, .55f, 0, .58f, .5f); Ground("paves_port", "paves", 2.1f, "A6A8A8", 1, 1.5f, 0, .6f, .5f); Ground("peinture_port", "peinture", 2.2f, "FFFFFF", 5, .6f, 0, .5f); foreach (var g in new[] { "peinture_port", "beton_port", "paves_port", "criee_sol" }) { var q = AssetDatabase.LoadAssetAtPath<Material>(M + g + ".mat"); var z = q.GetVector("_Smo"); z.w = .8f; q.SetVector("_Smo", z); Done(q); } Ground("eau_port", "gravel_floor_02", 2, "FFFFFF", 6, 1, 0, 1); Town("rail", "", 0, "7A7672", 0, .72f, 0, 1, new Vector4(0, 0, .1f, .35f), 0, 1, 1);
+            Town("quai", "large_sandstone_blocks_01", 3.4f, "7E8684", 0, .6f, 0, 1.4f, new Vector4(0, 2.2f, .9f, 0), 0, .25f); Town("brique_blanche", "red_brick_03", 1.9f, "E4E6E0", .05f, .55f, 2, .8f, hard, 0, .12f); Town("beton_silo", "concrete_wall_008", 5, "A4A8A8", 0, .45f, 0, 1, hard, 0, .5f); Town("tole_rouge", "corrugated_iron_02", 2.2f, "A05A46", 0, .6f, 2, 1.2f, new Vector4(.8f, .6f, .2f, 0)); Town("rideau_port", "box_profile_metal_sheet", 0, "66747C", 0, .6f, 0, 1.2f, Rust(.35f, .9f), 0, .2f); Town("verre_sale", "", 0, "3C4A48", .4f, .86f, 0, 1, none); Town("poutre", "rusty_painted_metal", 1.5f, "76868A", .1f, .6f, 0, .8f, Rust(.30f), 0, .3f); Paint("porte_bleue", "4A7690", 0.35f, 0.9f, 0.62f);
+            // containers: one pressed-steel coat of paint in six colours, rusting
+            string[] ct = { "8E4632", "4A6A7E", "AA8848", "557464", "969A98", "5E3A40" }; for (int i = 0; i < 6; i++) Paint("cont" + i, ct[i], .44f + .07f * (i % 3), .8f, .60f); Town("cont_dedans", "rusty_metal_02", 2, "6A625C", 0, .4f, 0, .8f, Rust(.3f)); Town("marques", "marques", 0, "D8D8D0", 0, .5f, 0, 0, none, .38f); Town("enseigne_port", "enseignes_port", 0, "D0D0CC", 0, .6f, 0, 0, none); Glow(Town("enseigne_port_lum", "enseignes_port", 0, "707070", 0, .75f, 0, 0, none), Color.white, 40, true);
+            // boats, crane, lighthouse
+            Paint("coque_bleue", "34586C", 0.55f, 0.3f, 0.62f); Town("coque_rouge", "rusty_metal_04", 2.4f, "7A4034", 0, .5f, 0, 1, Rust(.4f, .3f), 0, .7f); Town("rouille_coque", "rusty_metal_04", 3, "A08878", 0, .55f, 0, 1.2f, Rust(.5f, .4f), 0, .8f); Paint("blanc_use", "B2B6B0", 0.42f, 0.4f, 0.62f); Paint("canot_vert", "4A806A", 0.35f, 0.3f, 0.62f); Paint("orange_use", "AA5630", 0.42f, 0.8f, 0.62f); Paint("jaune_use", "B48E38", 0.42f, 0.6f, 0.62f); Town("pont", "worn_planks", 1.8f, "8C8880", 0, .5f, 0, 1.1f, new Vector4(0, .2f, .9f, 0), 0, .4f); Town("pont_rouille", "rusty_metal_02", 2.4f, "8A7466", 0, .5f, 0, 1.1f, Rust(.4f, 0)); Town("tole_larmee", "metal_plate", 1.1f, "A0A4A4", 0, .7f, 0, 1.2f, Rust(.35f, 0), 0, .5f);
+            Paint("grue", "6C868C", 0.46f, 0.8f, 0.62f); Town("phare_blanc", "plastered_wall_04", 2.4f, "D4D6D0", 0, .5f, 0, .8f, hard, 0, .2f); Town("phare_rouge", "plastered_wall_04", 2.4f, "8E2A20", 0, .5f, 0, .8f, hard, 0, .2f); Town("phare_fer", "", 0, "23282A", 0, .55f, 0, 1, Rust(.3f)); Town("verre_phare", "vitre_brisee", 0, "8090A0", 0, .95f, 0, 1, none, .5f); Glow(Town("lampe_phare", "", 0, "F0F4F4", 0, .8f), new Color(.92f, .97f, 1), 2600);
+            // the depot, the market, the quay
+            Paint("cuve_peinte", "A4A8A2", 0.5f, 1.0f, 0.62f); string[] cn = { "caisse_bleue", "caisse_blanche", "caisse_rouge", "caisse_verte", "caisse_grise" }, cc = { "3A5C78", "A0A6A4", "84382E", "3E6650", "66747C" }; for (int i = 0; i < 5; i++) Paint(cn[i], cc[i], .16f, .6f, .5f); Town("inox", "", 0, "8E9698", 0, .80f, 0, 1, new Vector4(0, .4f, .1f, .16f)); Town("glace", "gravel_floor_02", .5f, "DCE8EE", .4f, .95f, 0, 1.2f, new Vector4(0, 0, .1f, 0), 0, 0); Town("poisson", "", 0, "8C989E", 0, .80f, 0, 1, new Vector4(0, 0, .1f, 0));
+            Town("bitte", "rusty_metal_04", 1, "3C3A3A", 0, .6f, 0, .8f, Rust(.35f, .3f), 0, .3f); Town("cordage", "hessian_230", .12f, "8A8272", 0, .2f, 0, 2f, new Vector4(0, .4f, 1, 0), 0, .5f); Town("filet", "filet", 1.4f, "7E9C8C", 0, .4f, 0, 0, none, .38f); Town("filets_v", "filets", 1.1f, "4E8A72", 0, .5f, 0, 1.6f, new Vector4(0, .3f, .7f, 0)); Town("filets_b", "filets", 1.1f, "3E6E96", 0, .5f, 0, 1.6f, new Vector4(0, .3f, .7f, 0)); Town("filets_o", "filets", 1.1f, "B06A34", 0, .5f, 0, 1.6f, new Vector4(0, .3f, .7f, 0)); Town("orange_bouee", "", 0, "B4501A", 0, .6f, 0, 1, new Vector4(0, .3f, .1f, 0)); string[] bn = { "bardage_noir", "bardage_rouge", "bardage_bleu" }, bc = { "5A5C5E", "8A4A3A", "5E7C8C" }; for (int i = 0; i < 3; i++) Town(bn[i], "weathered_plank_siding", 1.9f, bc[i], 0, .5f, 0, 1.2f, new Vector4(0, 1, .7f, 0), 0, .25f);
+            Town("loin", "", 0, "06090B", 0, .2f, 0, 1, Vector4.zero); Glow(Town("lampe_froide", "", 0, "F0F4F4", 0, .6f), new Color(.70f, .90f, 1), 1700); Glow(Town("neon_froid", "", 0, "E0E8E4", 0, .8f), new Color(.80f, 1, .93f), 460);
+        }
+
+        // The scans are far denser than a street full of them can bear. Every shape above its allowance gets a lighter twin, and the prefab points at that.
+        const string Soft = "^(boulder|concrete_road_barrier|potted_plant|nettle_plant|cardboard_box|stone_01|dead_tree|trashbag|root_cluster|planter_box|lion_head|gothic_statue)"; // things without crisp joinery: barrels and crates fall apart when thinned
+        public static string Lighten()
+        {
+            var log = new System.Text.StringBuilder(); foreach (var file in Directory.GetFiles(P, "*.prefab"))
+            {
+                string id = Path.GetFileNameWithoutExtension(file); if (!System.Text.RegularExpressions.Regex.IsMatch(id, Soft)) continue; string store = Art + "World/Props/" + id + "/" + id + "_light.asset"; var g = PrefabUtility.LoadPrefabContents(file); bool any = false; foreach (var f in g.GetComponentsInChildren<MeshFilter>())
+                {
+                    var m = f.sharedMesh; if (!m || m.name.EndsWith("_light")) continue; int n = Count(m, 0); var r = f.GetComponent<MeshRenderer>(); bool leaf = r && r.sharedMaterials.Any(x => x && x.shader.name.Contains("Leaf")); var s = Vector3.Scale(m.bounds.size, f.transform.lossyScale); float size = Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z)); int parts = g.GetComponentsInChildren<MeshFilter>().Length;
+                    int most = id.StartsWith("boulder") ? 2200 : leaf ? 5200 : size < .5f ? 1500 : size < 1.2f ? 3000 : 4500; if (id.StartsWith("potted")) most = 3500; if (n <= most * 1.25f) continue; var q = Object.Instantiate(m); MeshLodUtility.GenerateMeshLods(q, 9); int l = 0; while (l < q.lodCount - 1 && Count(q, l) > most * 1.15f) l++; var o = Compact(q, l); Object.DestroyImmediate(q); o.name = m.name + "_light"; if (!File.Exists(store)) AssetDatabase.CreateAsset(o, store); else AssetDatabase.AddObjectToAsset(o, store); f.sharedMesh = o; any = true; log.Append($"{id} {n}>{Count(o, 0)} ");
+                }
+                if (any) PrefabUtility.SaveAsPrefabAsset(g, file); PrefabUtility.UnloadPrefabContents(g);
+            }
+            AssetDatabase.SaveAssets(); return log.Length == 0 ? "all light" : log.ToString();
+        }
+        static int Count(Mesh m, int lod) { long c = 0; for (int s = 0; s < m.subMeshCount; s++) c += m.lodCount > 1 ? m.GetLod(s, lod).indexCount : m.GetIndexCount(s); return (int)(c / 3); }
+        static Mesh Compact(Mesh m, int lod)
+        {
+            var map = new Dictionary<int, int>(); var from = new List<int>(); int parts = m.subMeshCount; var idx = new List<int>[parts]; using (var all = Mesh.AcquireReadOnlyMeshData(m))
+            {
+                var d = all[0]; bool wide = d.indexFormat == IndexFormat.UInt32; var i32 = wide ? d.GetIndexData<uint>() : default; var i16 = wide ? default : d.GetIndexData<ushort>();
+                for (int s = 0; s < parts; s++) { int at = (int)m.GetSubMesh(s).indexStart, n = (int)m.GetSubMesh(s).indexCount; if (m.lodCount > 1) { var r = m.GetLod(s, lod); at += (int)r.indexStart; n = (int)r.indexCount; } int bias = m.GetSubMesh(s).baseVertex; idx[s] = new List<int>(n); for (int k = 0; k < n; k++) { int v = (wide ? (int)i32[at + k] : i16[at + k]) + bias; if (!map.TryGetValue(v, out int q)) { map[v] = q = from.Count; from.Add(v); } idx[s].Add(q); } }
+            }
+            var o = new Mesh { indexFormat = from.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; T[] Pick<T>(T[] a) => a == null || a.Length == 0 ? null : from.Select(v => a[v]).ToArray(); o.vertices = Pick(m.vertices); if (Pick(m.normals) is { } nn) o.normals = nn; if (Pick(m.tangents) is { } tt) o.tangents = tt; if (Pick(m.uv) is { } uu) o.uv = uu; if (Pick(m.colors32) is { } cc) o.colors32 = cc; o.subMeshCount = parts; for (int s = 0; s < parts; s++) o.SetTriangles(idx[s], s); o.RecalculateBounds(); return o;
+        }
+
+        public static string NewProps() { int n = 0; foreach (var f in Directory.GetFiles(Art + "World/Props", "*_light.asset", SearchOption.AllDirectories)) if (!System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(f), Soft)) { AssetDatabase.DeleteAsset(f); Props(Path.GetFileName(f).Replace("_light.asset", "")); } foreach (var d in Directory.GetDirectories(Art + "World/Props")) { string id = Path.GetFileName(d); if (!File.Exists(P + id + ".prefab")) { Props(id); n++; } } return "new props " + n; }
 
         // Scanned things from Poly Haven become prefabs with the town's own surface.
         public static string Props(string only)

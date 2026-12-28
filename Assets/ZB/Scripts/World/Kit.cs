@@ -15,7 +15,7 @@ namespace ZB
     [Serializable] public class PlanWall { public float[][] p; public float h; }
     [Serializable] public class Plan
     {
-        public float size; public PlanHouse[] buildings; public object[][] props, lamps, cars; public Dictionary<string, PlanStreet> streets; public PlanWall[] walls; public float[][] ends, gates, caches, start, probes, papers, blood; public Dictionary<string, float[]> folk;     // optional: where the three keep their counters
+        public float size; public PlanHouse[] buildings; public object[][] props, lamps, cars; public Dictionary<string, PlanStreet> streets; public PlanWall[] walls; public float[][] ends, gates, caches, start, probes, papers, blood; public PlanPort port; public Dictionary<string, float[]> folk;     // folk is optional: where the three keep their counters
     }
 
     // Loads the parts the town is made of: the facade kit, cars, street things and scanned props.
@@ -36,7 +36,7 @@ namespace ZB
             return mats[n] = m;
         }
 
-        public static void Load() { Parts.Clear(); kinds.Clear(); mats.Clear(); foreach (var f in new[] { "kit.bin", "cars.bin", "kit_zb.bin" }) if (File.Exists(Folder + f)) Read(Bytes(f)); }
+        public static void Load(string town = "") { Parts.Clear(); kinds.Clear(); mats.Clear(); foreach (var f in new[] { "kit.bin", "cars.bin", "kit_zb.bin", town + "/kit.bin" }) if (File.Exists(Folder + f)) Read(Bytes(f)); }
 
         // Many scans hold several versions of a thing side by side (four shrubs, a clean bin and a rusty one). Each becomes a part of its own.
         static readonly Dictionary<string, List<Part>> kinds = new();
