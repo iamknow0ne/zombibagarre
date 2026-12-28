@@ -65,6 +65,18 @@ float zsee(float3 P)
     return keep > zdither(zpixel(P)) ? 1 : 0;
 }
 
+// From above, the crowns of trees near the fight thin out to a hint of leaves: the infected walk under them too.
+float zcrown(float3 P)
+{
+#if defined(SHADERPASS) && defined(SHADERPASS_SHADOWS)
+#if SHADERPASS == SHADERPASS_SHADOWS
+    return 1;
+#endif
+#endif
+    if (_ZBHero.w < .5 || _ZBHero.w > 1.5 || P.y < _ZBHero.y + 1.2) return 1;
+    float keep = lerp(.1, 1, smoothstep(8, 13, length(P.xz - _ZBHero.xz))); return keep > zdither(zpixel(P)) ? 1 : 0;
+}
+
 // From above one looks at the backs of the houses this side of the street. Their walls are not drawn from behind, so nothing may hang there on its own.
 // `front` is the way the facade looks; fittings know it from their own axis, wall details carry it in the second uv.
 float zback(float2 front)
@@ -231,7 +243,7 @@ void SurfLeaf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV, f
 #else
     float4 a = SAMPLE_TEXTURE2D(Alb.tex, REP, UV.xy), m = SAMPLE_TEXTURE2D(Msk.tex, REP, UV.xy); float3 n = zunpack(SAMPLE_TEXTURE2D(Nor.tex, REP, UV.xy), 1), gN = normalize(NRM);
     oN = normalize(n.x * TAN + n.y * BIT + n.z * gN); float v = znoise(POS.xz * 1.7 + POS.y); oAlb = lerp(dot(a.rgb, .333).xxx, a.rgb, Tint.a) * Tint.rgb * lerp(.7, 1.25, v) * VC.rgb; oAlb = lerp(oAlb, oAlb * float3(1.5, 1.0, .45), smoothstep(.62, .8, znoise(POS.xz * .9 + POS.y * 1.3 + 4)) * .7);
-    float4 w = zwound(POS); oAlb *= 1 - .9 * saturate(w.g * 1.4); Metal = 0; Smooth = lerp(.35, .68, _ZBClimate.x); AO = m.g * VC.a; Emis = 0; Trans = .35; Alp = step(Cut, a.a) * step(w.r, .45) * zsee(POS);
+    float4 w = zwound(POS); oAlb *= 1 - .9 * saturate(w.g * 1.4); Metal = 0; Smooth = lerp(.35, .68, _ZBClimate.x); AO = m.g * VC.a; Emis = 0; Trans = .35; Alp = step(Cut, a.a) * step(w.r, .45) * zsee(POS) * zcrown(POS);
 #endif
 }
 void VertLeaf_float(float3 OPOS, float3 ONRM, float Sway, out float3 oP, out float3 oNr)

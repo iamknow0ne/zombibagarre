@@ -24,6 +24,7 @@ namespace ZB
         public static string Card(string id, int times = 1) { for (int i = 0; i < times; i++) Match.Give(id); return id + " " + Cards.RankOf(id); }
         // Small picture, no frame limit: soak runs go several times faster.
         public static string Fast(bool on = true) { Eye.width = on ? 480 : 1920; Eye.height = on ? 270 : 1080; Application.targetFrameRate = on ? 400 : 60; QualitySettings.vSyncCount = 0; return "fast " + on; }
+        public static string Size(int w, int h) { Eye.width = w; Eye.height = h; return w + " x " + h; }
         public static string View(string v) { Cmd.SwitchView(v); return v; }
         public static string God(bool on = true) { god = on; return "god " + on; }
         public static string Freeze(bool on = true) { Horde.frozen = on; return "frozen " + on; }
@@ -93,6 +94,21 @@ namespace ZB
         {
             var b = new StringBuilder(); foreach (var f in Horde.alive) { var a = f.GetComponent<UnityEngine.AI.NavMeshAgent>(); b.AppendLine(f.kind.id + " " + f.mind + (f.token ? " turn" : "") + (f.awake ? "" : " unaware") + " " + f.health.ToString("0") + " at " + f.Pos.ToString("0.0") + " " + Geo.FlatDistance(f.Pos, Hero.I.Pos).ToString("0.0") + " m, v " + a.velocity.magnitude.ToString("0.0") + "/" + a.speed.ToString("0.0") + " path " + a.pathStatus + " " + a.hasPath + " mesh " + a.isOnNavMesh); }
             return b.ToString();
+        }
+
+        // Where a frame goes: threads first, then the dearest things on the main thread. Call once to listen, again some seconds later for the answer.
+        static readonly List<(string name, Unity.Profiling.ProfilerRecorder rec)> all = new List<(string, Unity.Profiling.ProfilerRecorder)>(); static readonly UnityEngine.FrameTiming[] timings = new UnityEngine.FrameTiming[60];
+        public static string Frame()
+        {
+            if (all.Count == 0)
+            {
+                var l = new List<Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle>(); Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetAvailable(l);
+                foreach (var h in l) { var d = Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetDescription(h); if (d.UnitType == Unity.Profiling.ProfilerMarkerDataUnit.TimeNanoseconds && !d.Name.Contains("Editor") && !d.Name.Contains("Idle") && !d.Name.Contains("WaitFor")) all.Add((d.Name, new Unity.Profiling.ProfilerRecorder(h, 60, Unity.Profiling.ProfilerRecorderOptions.StartImmediately | Unity.Profiling.ProfilerRecorderOptions.WrapAroundWhenCapacityReached | Unity.Profiling.ProfilerRecorderOptions.SumAllSamplesInFrame | Unity.Profiling.ProfilerRecorderOptions.CollectOnlyOnCurrentThread))); } return "listening to " + all.Count;
+            }
+            var b = new StringBuilder(); UnityEngine.FrameTimingManager.CaptureFrameTimings(); uint n = UnityEngine.FrameTimingManager.GetLatestTimings(60, timings); double cpu = 0, main = 0, render = 0, gpu = 0; for (int i = 0; i < n; i++) { cpu += timings[i].cpuFrameTime; main += timings[i].cpuMainThreadFrameTime; render += timings[i].cpuRenderThreadFrameTime; gpu += timings[i].gpuFrameTime; }
+            n = System.Math.Max(1, n); b.AppendLine("frame " + (cpu / n).ToString("0.0") + " ms, main " + (main / n).ToString("0.0") + ", render " + (render / n).ToString("0.0") + ", gpu " + (gpu / n).ToString("0.0") + ", alive " + Horde.alive.Count);
+            var costs = new List<(double ms, string name)>(); foreach (var (name, rec) in all) { int c = rec.Count; double sum = 0; for (int i = 0; i < c; i++) sum += rec.GetSample(i).Value; if (c > 0) costs.Add((sum / c / 1e6, name)); rec.Dispose(); } all.Clear();
+            costs.Sort((x, y) => y.ms.CompareTo(x.ms)); for (int i = 0; i < Mathf.Min(48, costs.Count); i++) b.Append(costs[i].name + " " + costs[i].ms.ToString("0.00") + (i % 3 == 2 ? "\n" : " | ")); return b.ToString();
         }
 
         public static string State()

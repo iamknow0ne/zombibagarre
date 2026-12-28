@@ -14,6 +14,7 @@ namespace ZB.Play
         public float health, maxHealth;
         public float burning, slow, chill, stun, wet, exposed, thermalWait;  // seconds left of each
         public string lastHitBy; public float lastHitAt = -9;
+        public float held;                          // gripped by a finishing move
         public bool crawl, armLost, awake, token, veiled; public float plates; public bool Plated => plates > 0;
         protected float damage, speedScale = 1, clock, wait, poiseHit, legHit, armHit, attentionFor, voiceWait, flank, stuckFor, lostFor, wantSpeed;
         protected NavMeshAgent agent; protected Vector3 pos, face, knock, goal, thrust;            // thrust: throwing itself forward, on top of walking
@@ -25,7 +26,7 @@ namespace ZB.Play
         public Vector3 Chest => body && body.chest ? body.chest.position : pos + Vector3.up * (crawl ? .35f : body.height * .62f);
         public Vector3 Head => body && body.head ? body.head.position : pos + Vector3.up * (crawl ? .4f : body.height * .92f);
         public bool Slowed => slow > 0 || chill > 0;
-        public bool Staggered => mind == Mind.Stagger || mind == Mind.Down || stun > 0;
+        public bool Staggered => mind == Mind.Stagger || mind == Mind.Down || stun > 0 || held > 0;
         public bool Winding => mind == Mind.Wind || mind == Mind.Charge;
         public virtual bool Untouchable => false;
         public bool Alive => mind != Mind.Dead && health > 0;
@@ -37,7 +38,7 @@ namespace ZB.Play
         {
             kind = k; body = GetComponent<Body>(); this.seed = seed; var d = Difficulty.Now;
             maxHealth = health = k.health * healthScale; damage = k.damage * d.damage; speedScale = d.speed * Rng.Range(.9f, 1.15f);
-            burning = slow = chill = stun = wet = exposed = thermalWait = poiseHit = legHit = armHit = 0; lastHitBy = null; crawl = armLost = awake = token = false;
+            held = 0; burning = slow = chill = stun = wet = exposed = thermalWait = poiseHit = legHit = armHit = 0; lastHitBy = null; crawl = armLost = awake = token = false;
             knock = Vector3.zero; flank = Rng.Range(-7f, 7f); voiceWait = Rng.Range(1, 6); wait = Rng.Range(.2f, .8f); plates = k.id == "armored" ? 130 * healthScale : 0;
             face = Geo.FlatDir(at, Hero.I.Pos, Vector3.forward); transform.SetPositionAndRotation(at, Quaternion.LookRotation(face)); pos = lastPos = goal = at;
             agent = GetComponent<NavMeshAgent>(); if (!agent) agent = gameObject.AddComponent<NavMeshAgent>();
@@ -64,7 +65,7 @@ namespace ZB.Play
 
         protected virtual void Act(float dt)
         {
-            if (stun > 0 && mind != Mind.Leap) { Drop(); return; }
+            if ((stun > 0 || held > 0) && mind != Mind.Leap) { Drop(); return; }
             switch (mind)
             {
                 case Mind.Rise: if (clock <= 0) mind = Mind.Roam; break;
@@ -158,7 +159,7 @@ namespace ZB.Play
         // ---------- fire, frost, shock ----------
         void Afflictions(float dt)
         {
-            slow -= dt; chill -= dt; stun -= dt; wet -= dt; exposed -= dt; thermalWait -= dt;
+            slow -= dt; chill -= dt; stun -= dt; held -= dt; wet -= dt; exposed -= dt; thermalWait -= dt;
             if (burning > 0) Burn(dt);
             var type = burning > 0 ? Dmg.Fire : stun > 0 ? Dmg.Shock : chill > 0 ? Dmg.Frost : tintType; float want = burning > 0 || stun > 0 || chill > 0 ? 1 : 0;
             if (want == 0 && tintLevel == 0) return;
@@ -179,7 +180,7 @@ namespace ZB.Play
         public void Shock(float seconds) { slow = Mathf.Max(slow, seconds); if (!kind.boss) { stun = Mathf.Max(stun, seconds * (kind.elite ? .35f : .7f)); Drop(); } }
         // Taken off the street without dying.
         public void Leave() { Tells.Cancel(this); if (agent) agent.enabled = false; if (veiled) { veiled = false; body.Hidden(false); } mind = Mind.Dead; health = 0; }
-        public void Hold(float seconds) { Drop(); stun = Mathf.Max(stun, seconds); }
+        public void Hold(float seconds) { Drop(); held = Mathf.Max(held, seconds); }
         public virtual void Smoulder(float amount) { }
 
         // ---------- being hit ----------

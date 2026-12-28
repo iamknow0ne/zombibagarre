@@ -79,11 +79,11 @@ namespace ZB.Play
         static Shot Above(Hero h, float real)
         {
             follow = Vector3.SmoothDamp(follow, h.Pos, ref followSpeed, .13f, 99, Mathf.Max(real, 1e-4f));
-            var to = Geo.Flat(h.aimPoint - h.Pos); float reach = Run.aiming ? 5.2f : 2.6f; var want = Vector3.ClampMagnitude(to * (Run.aiming ? .5f : .27f), reach) + Vector3.ClampMagnitude(h.velocity * .12f, .9f);
+            var to = Geo.Flat(h.aimPoint - h.Pos); float reach = Run.aiming ? 4.2f : 2.3f; var want = Vector3.ClampMagnitude(to * (Run.aiming ? .42f : .24f), reach) + Vector3.ClampMagnitude(h.velocity * .12f, .9f);
             int near = 0; foreach (var f in Horde.alive) if (Geo.FlatDistance(f.Pos, h.Pos) < 15) near++; float far = Mathf.Lerp(13, 17, near / 22f);
             var boss = Run.boss; if (boss) { var gap = Geo.Flat(boss.transform.position - h.Pos); if (gap.magnitude < 26) { want = want * .4f + gap * .4f; far = Mathf.Clamp(14.5f + gap.magnitude * .38f, 15.5f, 23); } }
             // However far the lead goes, the hero stays well inside the picture: less room up and down than sideways.
-            var fwd = Geo.FromYaw(topYaw); var right = new Vector3(fwd.z, 0, -fwd.x); float along = Vector3.Dot(want, fwd), across = Vector3.Dot(want, right), tall = distance * .2f, broad = distance * .4f; want = fwd * Mathf.Clamp(along, -tall, tall) + right * Mathf.Clamp(across, -broad, broad);
+            var fwd = Geo.FromYaw(topYaw); var right = new Vector3(fwd.z, 0, -fwd.x); float along = Vector3.Dot(want, fwd), across = Vector3.Dot(want, right), tall = distance * .13f, broad = distance * .24f; want = fwd * Mathf.Clamp(along, -tall, tall) + right * Mathf.Clamp(across, -broad, broad);
             if (finishFor > 0) { far = 9.5f; want = finishOn ? Geo.Flat(finishOn.Pos - h.Pos) * .5f : Vector3.zero; }
             lead = Vector3.SmoothDamp(lead, want, ref leadSpeed, finishFor > 0 ? .12f : .38f, 60, Mathf.Max(real, 1e-4f)); distance = Mathf.SmoothDamp(distance, far * Settings.Get("zoom"), ref distanceSpeed, finishFor > 0 ? .16f : .9f, 60, Mathf.Max(real, 1e-4f));
             return new Shot { focus = follow + lead + Vector3.up * .9f, yaw = topYaw, pitch = 54, back = distance, lens = 35 };
@@ -93,10 +93,10 @@ namespace ZB.Play
         {
             float aim = Run.aiming ? 1 : 0; aimed = Mathf.MoveTowards(aimed, aim, real / .17f); float k = Mathf.SmoothStep(0, 1, aimed);
             height = Mathf.SmoothDamp(height, h.Pos.y, ref heightSpeed, .07f, 99, Mathf.Max(real, 1e-4f)); sideNow = Mathf.MoveTowards(sideNow, side, real * 7);
-            float wide = Settings.Get("fov") + (h.Sprinting ? 5 : 0), want = finishFor > 0 ? 46 : Mathf.Lerp(wide, Settings.Get("fov") * 44 / 58, k); float far = Mathf.Lerp(2.1f, 1.32f, k) + (h.Sprinting ? .25f : 0);
+            float wide = Settings.Get("fov") + (h.Sprinting ? 5 : 0), want = finishFor > 0 ? 46 : Mathf.Lerp(wide, Settings.Get("fov") * 44 / 58, k); float far = Mathf.Lerp(2.3f, 1.62f, k) + (h.Sprinting ? .25f : 0);
             if (Run.boss) { var gap = Run.boss.transform.position - h.Pos; if (gap.magnitude < 24) { far += .75f * (1 - k * .6f); want += 4 * (1 - k); } } if (finishFor > 0) far = 1.6f;
             lens = Mathf.SmoothDamp(lens, want, ref lensSpeed, .09f, 999, Mathf.Max(real, 1e-4f));
-            var turn = Quaternion.Euler(pitch, yaw, 0); var neck = new Vector3(h.Pos.x, height + 1.5f + dip, h.Pos.z); float room = Room(neck, turn, far, sideNow * .52f, real, out float beside);
+            var turn = Quaternion.Euler(pitch, yaw, 0); var neck = new Vector3(h.Pos.x, height + 1.5f + dip, h.Pos.z); float room = Room(neck, turn, far, sideNow * Mathf.Lerp(.58f, .68f, k), real, out float beside);
             float bob = 0, breathe = 0; if (Settings.On("sway")) { sway += real * (1.2f + h.velocity.magnitude * 1.35f); bob = Mathf.Sin(sway * 2) * .012f * Mathf.Min(1, h.velocity.magnitude / 5); breathe = Mathf.Sin(Time.unscaledTime * 1.3f) * .22f * (1 - k * .5f); }
             return new Shot { focus = neck + Vector3.up * bob, yaw = yaw + recoil.x, pitch = pitch - recoil.y + breathe, side = beside, back = room, lens = lens };
         }

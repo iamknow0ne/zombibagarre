@@ -9,7 +9,7 @@ namespace ZB.Play
         public const int Most = 45;
         public static readonly List<Foe> alive = new List<Foe>(64);
         public static bool frozen; public static float millis;                     // cost of the last frame, for the profiler
-        static int turn; static float spotsIn; static int melee, ranged; static float quietFor, lastThought;
+        static int turn; static float spotsIn; static int melee, ranged; static float quietFor, lastThought; static double slowest; static string slowName = "";
         public static float spawnWorst;                                              // making one body: the cast's cost, counted apart
         static readonly System.Diagnostics.Stopwatch watch = new System.Diagnostics.Stopwatch();
 
@@ -39,10 +39,10 @@ namespace ZB.Play
                 // Everyone moves every frame; decisions are shared out so each foe thinks about eight times a second.
                 int n = alive.Count, thinkers = Mathf.Min(n, Mathf.Max(1, Mathf.CeilToInt(n * dt * 8)));
                 for (int i = 0; i < thinkers; i++) { turn = (turn + 1) % n; if (alive[turn].Alive) alive[turn].Think(); }
-                lastThought = (float)watch.Elapsed.TotalMilliseconds;
-                for (int i = 0; i < alive.Count; i++) if (alive[i].Alive) alive[i].Tick(dt);
+                lastThought = (float)watch.Elapsed.TotalMilliseconds; slowest = 0;
+                for (int i = 0; i < alive.Count; i++) { var f = alive[i]; if (!f.Alive) continue; double t0 = Worked(); var was = f.mind; f.Tick(dt); t0 = Worked() - t0; if (t0 > slowest) { slowest = t0; slowName = f.kind.id + " " + was + " to " + f.mind; } }
             }
-            float all = (float)(Worked() - from); if (all > 3 && Run.time > 3) GameDev.slow = "alive " + alive.Count + " thinking " + lastThought.ToString("0.0") + " of " + all.ToString("0.0") + " ms at " + Run.time.ToString("0") + " s";
+            float all = (float)(Worked() - from); if (all > 3 && Run.time > 3) GameDev.slow = "alive " + alive.Count + " (" + slowName + " " + slowest.ToString("0.0") + ") thinking " + lastThought.ToString("0.0") + " of " + all.ToString("0.0") + " ms at " + Run.time.ToString("0") + " s";
             if ((spotsIn -= dt) <= 0) { spotsIn = .25f; Run.foeSpots.Clear(); foreach (var f in alive) if (f.Alive) Run.foeSpots.Add(f.Pos); }
             millis = (float)(Worked() - from);
         }

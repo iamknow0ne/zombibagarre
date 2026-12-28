@@ -37,7 +37,8 @@ namespace ZB.Joined
         static IEnumerator WarmArms()
         {
             foreach (var w in Arsenal.All) { var m = Make.Weapon(w.id, 0); yield return null; if (m) Destroy(m.gameObject); }
-            foreach (var t in Ordnance.All) { var g = LookOfShot(t.id); yield return null; Destroy(g); }
+            foreach (var id in new[] { "acid", "shell", "frag", "molotov", "frost", "shock" }) { var g = LookOfShot(id); yield return null; Destroy(g); }
+            foreach (var k in Supplies.Kinds) { var g = LookOfSupply(k.id); yield return null; Destroy(g); }
             FindBeds(); ApplyAll();
         }
         static void Swept() { CastPool.Clear(); Fx.Clear(); }

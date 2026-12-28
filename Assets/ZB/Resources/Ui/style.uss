@@ -343,7 +343,7 @@
 
 /* ---------- HUD ---------- */
 .hud Label { text-shadow: 0 1px 4px rgba(0, 0, 0, 1); }
-.soft { position: absolute; left: -60px; right: -60px; top: -44px; bottom: -44px; opacity: 1; }
+.soft { position: absolute; left: -170px; right: -170px; top: -76px; bottom: -76px; opacity: .55; }
 .wound, .veil { opacity: 0; }
 .veil { -unity-background-image-tint-color: rgb(90, 128, 150); }
 .night { position: absolute; top: 30px; left: 50%; width: 520px; translate: -50% 0; align-items: center; }
