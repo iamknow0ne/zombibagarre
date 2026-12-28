@@ -19,6 +19,10 @@ namespace ZB
             Settings.Find("sandbox").value = 0; GameDev.god = false; Controls.feed = null; report = say.ToString(); System.IO.File.WriteAllText("Captures/trials.txt", report); running = false; GameDev.Quiet();
         }
 
+        // For stills: the card page and the end of the hero, at once.
+        public static string Cards() { Match.Cleared(); Run.wave = Mathf.Max(3, Run.wave); ZB.Cards.Roll(Run.wave, Hero.I.Equipped, Hero.I.stats, id => 0); Game.I.Enter("cards"); return Run.offer.Count + " cards"; }
+        public static string Kill() { GameDev.god = false; Hero.I.Hurt(new Hit { amount = 9999, force = 60, type = Dmg.Blunt, dir = Vector3.forward, normal = Vector3.back, weapon = "" }); return Run.health + ""; }
+
         static void Fresh() { GameDev.Quiet(); Hero.I.Place(Town.I.start); Hero.I.RefillAll(); feed.Clear(); dealt = 0; }
         static void Line(string s) { say.AppendLine(s); }
 
@@ -52,9 +56,9 @@ namespace ZB
 
         static void AllCards()
         {
-            int bad = 0; foreach (var f in Cards.All) { var before = JsonUtility.ToJson(Copy(Hero.I.stats)); for (int r = 1; r <= 4; r++) { var c = Cards.Offer(f, r); if (string.IsNullOrEmpty(c.text) || c.text.Contains("NaN")) { bad++; Line("card without text: " + f.id); } Match.Give(f.id); } if (f.id != "workshop" && before == JsonUtility.ToJson(Copy(Hero.I.stats))) { bad++; Line("card changes nothing: " + f.id); } }
-            Line(Cards.All.Count + " cards, " + bad + " faults; health " + Hero.I.stats.maxHealth + ", damage x" + Hero.I.stats.damage.ToString("0.00") + ", speed " + Hero.I.stats.speed.ToString("0.0")); Run.owned.Clear(); Hero.I.Rebuild();
-            for (int w = 1; w <= 12; w += 3) { Cards.Roll(w, Hero.I.Equipped, Hero.I.stats, id => 0); Line("wave " + w + " offers " + string.Join(", ", Run.offer.ConvertAll(c => c.name + " " + c.rarity))); } Run.offer.Clear();
+            int bad = 0; foreach (var f in ZB.Cards.All) { var before = JsonUtility.ToJson(Copy(Hero.I.stats)); for (int r = 1; r <= 4; r++) { var c = ZB.Cards.Offer(f, r); if (string.IsNullOrEmpty(c.text) || c.text.Contains("NaN")) { bad++; Line("card without text: " + f.id); } Match.Give(f.id); } if (f.id != "workshop" && before == JsonUtility.ToJson(Copy(Hero.I.stats))) { bad++; Line("card changes nothing: " + f.id); } }
+            Line(ZB.Cards.All.Count + " cards, " + bad + " faults; health " + Hero.I.stats.maxHealth + ", damage x" + Hero.I.stats.damage.ToString("0.00") + ", speed " + Hero.I.stats.speed.ToString("0.0")); Run.owned.Clear(); Hero.I.Rebuild();
+            for (int w = 1; w <= 12; w += 3) { ZB.Cards.Roll(w, Hero.I.Equipped, Hero.I.stats, id => 0); Line("wave " + w + " offers " + string.Join(", ", Run.offer.ConvertAll(c => c.name + " " + c.rarity))); } Run.offer.Clear();
         }
         [System.Serializable] sealed class Sheet { public float a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z, a1, b1, c1, d1, e1; }
         static Sheet Copy(Stats s) { return new Sheet { a = s.maxHealth, b = s.speed, c = s.damage, d = s.dodgeWait, e = s.reload, f = s.fire, g = s.resistance + s.cardResistance, h = s.regen, i = s.lifeSteal, j = s.TotalCrit, k = s.critPower, l = s.magazine, m = s.burn, n = s.frost, o = s.blast, p = s.blastRadius, q = s.pickup, r = s.pierce, s = s.waveGrenades, t = s.waveShield, u = s.elite, v = s.close, w = s.far, x = s.wounded, y = s.slice, z = s.fireDamage, a1 = s.electric, b1 = s.slowed + s.dodgeShield, c1 = s.ambush + s.reloadHeal, d1 = s.supplyHeal, e1 = s.mastery + s.cacheBonus }; }

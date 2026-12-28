@@ -22,8 +22,8 @@ namespace ZB
 #if !ZB_WEB
             pain = Make("hurt", 60); painV = pain.profile.Add<Vignette>(); painV.color.Override(new Color(.16f, .004f, .002f)); painV.intensity.Override(.46f); painV.smoothness.Override(.62f);
             painC = pain.profile.Add<ColorAdjustments>(); painC.saturation.Override(-42); painC.contrast.Override(14); painA = pain.profile.Add<ChromaticAberration>(); painA.intensity.Override(.22f);
-            slow = Make("focus", 61); slowV = slow.profile.Add<Vignette>(); slowV.color.Override(new Color(.004f, .010f, .018f)); slowV.intensity.Override(.40f); slowV.smoothness.Override(.75f);
-            slowC = slow.profile.Add<ColorAdjustments>(); slowC.saturation.Override(-46); slowC.contrast.Override(22); slowC.colorFilter.Override(new Color(.88f, .97f, 1.06f)); slowA = slow.profile.Add<ChromaticAberration>(); slowA.intensity.Override(.10f);
+            slow = Make("focus", 61); slowV = slow.profile.Add<Vignette>(); slowV.color.Override(new Color(.004f, .010f, .018f)); slowV.intensity.Override(.27f); slowV.smoothness.Override(.75f);
+            slowC = slow.profile.Add<ColorAdjustments>(); slowC.saturation.Override(-34); slowC.contrast.Override(4); slowC.postExposure.Override(.45f); slowC.colorFilter.Override(new Color(.88f, .97f, 1.06f)); slowA = slow.profile.Add<ChromaticAberration>(); slowA.intensity.Override(.10f);
 #endif
         }
 #if !ZB_WEB

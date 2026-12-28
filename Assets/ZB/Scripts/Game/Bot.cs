@@ -89,7 +89,7 @@ namespace ZB
             foreach (var f in Horde.alive) if (f.Alive && f.Winding && Geo.FlatDistance(f.Pos, h.Pos) < f.kind.radius + 2.1f && !f.kind.boss) { away = Vector3.Cross(Vector3.up, Geo.FlatDir(f.Pos, h.Pos, h.facing)) * Rng.Sign + Geo.FlatDir(f.Pos, h.Pos, h.facing) * .6f; break; }
             foreach (var t in Tells.live)
             {
-                if (!t.live) continue; if (t.shape == 1) { float d = Geo.FlatDistance(t.at, h.Pos); if (t.radius < d && d - t.radius < 1.15f) { away = Geo.FlatDir(h.Pos, t.at, h.facing); break; } continue; }
+                if (!t.live) continue; if (t.shape == 1 && t.width > .2f) { float d = Geo.FlatDistance(t.at, h.Pos); if (t.radius < d && d - t.radius < 1.15f) { away = Geo.FlatDir(h.Pos, t.at, h.facing); break; } continue; }
                 if (t.moving || !t.Covers(h.Pos, .3f) || t.total - t.time > .42f) continue; away = t.shape == 2 ? new Vector3(t.dir.z, 0, -t.dir.x) * Mathf.Sign(Vector3.Dot(h.Pos - t.at, new Vector3(t.dir.z, 0, -t.dir.x)) + .01f) : Geo.FlatDir(t.at, h.Pos, h.facing); break;
             }
             if (away == Vector3.zero) return; dodgeAt = Time.time + .35f; if (Rng.Value > .35f + skill * .6f) return; go = away.normalized; feed.Hold(Do.Dodge, true);

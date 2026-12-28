@@ -153,7 +153,7 @@ namespace ZB.Cast
             for (int i = 0; i < zones.Count; i++)
             {
                 var z = zones[i]; Body.Zones.Remove(z.c); z.t.gameObject.layer = Layer.Debris; if (!z.c.enabled) { continue; }
-                z.rb.isKinematic = false; z.rb.maxLinearVelocity = 8; z.rb.maxAngularVelocity = 14; z.rb.linearVelocity = Vector3.ClampMagnitude(z.wasV, 4.5f); z.rb.angularVelocity = Vector3.zero;
+                z.rb.isKinematic = false; z.rb.maxLinearVelocity = 6; z.rb.maxAngularVelocity = 14; z.rb.linearVelocity = Vector3.ClampMagnitude(z.wasV, 4.5f); z.rb.angularVelocity = Vector3.zero;
                 if (z.joint) { z.joint.slerpDrive = Drive(muscle); z.joint.targetRotation = Hold(z); }
             }
             if (hit >= 0 && zones[hit].c.enabled) zones[hit].rb.AddForceAtPosition(push * .55f, h.point, ForceMode.Impulse);
@@ -172,6 +172,7 @@ namespace ZB.Cast
         {
             if (Settled) return; fallen += dt;
             if (fallen < .8f) { float m = muscle * Mathf.Pow(1 - fallen / .8f, 2); foreach (var z in zones) if (z.joint && z.c.enabled) z.joint.slerpDrive = Drive(m); }
+            if (fallen < 1.5f) foreach (var z in zones) if (z.c.enabled && z.rb.linearVelocity.y > 2.2f) { var u = z.rb.linearVelocity; u.y = 2.2f; z.rb.linearVelocity = u; }     // heavy: thrown aside, not into the sky
             float v = 0; foreach (var z in zones) if (z.c.enabled) v = Mathf.Max(v, z.rb.linearVelocity.sqrMagnitude); still = v < .012f ? still + dt : 0;
             // Never frozen in the air: whoever has not come to rest keeps falling until there is ground under the chest.
             if ((fallen > 1 && still > .35f) || fallen > 7 && (fallen > 20 || Physics.Raycast(chest.position, Vector3.down, .7f, Layer.Solid))) Settle();

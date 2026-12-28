@@ -66,8 +66,16 @@ namespace ZB.Play
             var focus = Vector3.Lerp(a.focus, s.focus, b); float y = Mathf.LerpAngle(a.yaw, s.yaw, b), p = Mathf.Lerp(a.pitch, s.pitch, b), d = a.back * Mathf.Pow(s.back / a.back, b), l = Mathf.Lerp(a.lens, s.lens, b), off = s.side * b;
             var turn = Quaternion.Euler(p, y, 0); var at = focus + turn * new Vector3(off, 0, -d);
             Shake(b, out var shakeTurn, out var shakeMove); rig.SetPositionAndRotation(at + turn * shakeMove + push * (1 - b), turn * shakeTurn); cam.fieldOfView = l * (1 - .035f * (1 - Clock.focus) / .68f);
-            Veil(b > .5f);
+            Feet(h, b < .5f); Veil(b > .5f);
             h.body.Hidden(b > .5f && Vector3.Distance(rig.position, h.Pos + Vector3.up * 1.5f) < .62f && h.Alive);
+        }
+
+        // From above, a thin pale ring at the hero's feet: the eye never has to search for it.
+        static Tell ring; static readonly object ringKey = new object();
+        static void Feet(Hero h, bool on)
+        {
+            if (ring != null && (!ring.live || !ring.box)) ring = null; if (!on || !h.Alive) { if (ring != null) ring.live = false; ring = null; return; }
+            ring ??= Tells.Ring(ringKey, h.Pos, .07f, new Color(.62f, .80f, .92f)); ring.time = Mathf.Min(ring.time, 1); ring.at = h.Pos; ring.radius = .62f;
         }
 
         // Over the shoulder, a body right in front of the lens would fill the picture: it steps out of it.
