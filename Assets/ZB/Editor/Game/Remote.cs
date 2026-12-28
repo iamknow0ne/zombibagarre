@@ -29,7 +29,7 @@ namespace ZB.Ed
             switch (line)
             {
                 case "play": if (!UnityEngine.SceneManagement.SceneManager.GetActiveScene().path.EndsWith("Game.unity")) UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/ZB/Scenes/Game.unity"); EditorApplication.isPlaying = true; return "ok"; case "stop": EditorApplication.isPlaying = false; return "ok";
-                case "mac": return JoinBuild.Mac(); case "lods": return JoinLods.Make(); case "refresh": AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate); return "ok"; case "status": return "playing " + EditorApplication.isPlaying + " compiling " + EditorApplication.isCompiling + " failed " + EditorUtility.scriptCompilationFailed;
+                case "mac": return JoinBuild.Mac(); case "maccode": return JoinBuild.Mac(true); case "lods": return JoinLods.Make(); case "refresh": AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate); return "ok"; case "status": return "playing " + EditorApplication.isPlaying + " compiling " + EditorApplication.isCompiling + " failed " + EditorUtility.scriptCompilationFailed;
             }
             var p = line.Split(' '); if (p[0] == "get") return Get(p[1]); if (p[0] == "set") { int k = p[1].LastIndexOf('.'); var o = Find(p[1].Substring(0, k)).GetField(p[1].Substring(k + 1), BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static); o.SetValue(null, Read(p[2], o.FieldType)); return p[1] + " = " + p[2]; } if (p[0] == "shot") { Eye.file = "Captures/" + p[1] + ".jpg"; return "ok"; }
             int dot = p[0].LastIndexOf('.'); var t = Find(p[0].Substring(0, dot)); string name = p[0].Substring(dot + 1); var args = p.Skip(1).ToArray();

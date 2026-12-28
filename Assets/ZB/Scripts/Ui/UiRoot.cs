@@ -48,7 +48,7 @@ namespace ZB.Ui
 
         void Awake()
         {
-            I = this; doc = gameObject.AddComponent<UIDocument>(); doc.panelSettings = Resources.Load<PanelSettings>("Ui/Panel");
+            I = this; doc = gameObject.AddComponent<UIDocument>(); var own = Instantiate(Resources.Load<PanelSettings>("Ui/Panel")); own.clearColor = false; doc.panelSettings = own;     // a copy: stills change it, and the change must never be saved into the asset (it painted the built game black)
             Ev.Phase += OnPhase;
         }
         void OnDestroy() { Ev.Phase -= OnPhase; hud?.Shut(); }

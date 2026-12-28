@@ -35,7 +35,11 @@ namespace ZB
 
         public static void Drive()
         {
-            if (Asked) Autoplay(); if (!on) return; feed.Clear();
+            if (Asked) { Autoplay();
+#if !ZB_WEB
+                BotAsk.Poll();
+#endif
+            } if (!on) return; feed.Clear();
             switch (Run.phase)
             {
                 case "menu": if (Game.Ready && runsLeft > 0) { Settings.Find("view").value = view == View.Shoulder ? 1 : 0; Cmd.Start(hero, weapon); target = null; lastPos = Hero.I.Pos; switchIn = 12; } break;
