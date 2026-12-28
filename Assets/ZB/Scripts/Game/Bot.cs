@@ -80,9 +80,9 @@ namespace ZB
             Vector3 want = Vector3.zero; bool blade = h.hands[0].def.melee, fight = target; float ideal = blade ? 1.2f : 6.5f;
             if (Match.extracting) want = Match.exit; else if (Errand(h, out var there)) want = there; else if (Supplies.Nearest(h.Pos, Run.lull > 0 ? 70 : h.health < 50 ? 25 : 10, out var item, out bool box) && (!box || !target)) want = item; else if (fight && (Geo.FlatDistance(target.Pos, h.Pos) > ideal + 4 || !Geo.Clear(h.Pos + Vector3.up * 1.3f, target.Chest))) want = target.Pos;
             var corner = want; if (want != Vector3.zero) { var path = new UnityEngine.AI.NavMeshPath(); var filter = new UnityEngine.AI.NavMeshQueryFilter { agentTypeID = Nav.TypeFor(.34f), areaMask = -1 }; if (Nav.Sample(h.Pos, out var a) && Nav.Sample(want, out var b) && UnityEngine.AI.NavMesh.CalculatePath(a, b, filter, path) && path.corners.Length > 1) corner = path.corners[1]; }
-            float top = -999; go = Vector3.zero; for (int i = 0; i < 17; i++)
+            var foot = Nav.Sample(h.Pos, out var onMesh, 2) ? onMesh : h.Pos; float top = -999; go = Vector3.zero; for (int i = 0; i < 17; i++)
             {
-                var dir = i == 16 ? Vector3.zero : Geo.FromYaw(i * 22.5f); var p = h.Pos + dir * 2.6f; if (i < 16 && !Nav.Straight(h.Pos, p, .34f)) continue; float s = 0;
+                var dir = i == 16 ? Vector3.zero : Geo.FromYaw(i * 22.5f); var p = h.Pos + dir * 2.6f; if (i < 16 && !Nav.Straight(foot, p, .34f)) continue; float s = 0;
                 foreach (var f in Horde.alive) { if (!f.Alive) continue; float d = Geo.FlatDistance(f.Pos, p) - f.kind.radius; if (blade && f == target) { s -= Mathf.Abs(d - ideal) * 1.5f; continue; } float room = f.kind.boss ? 7 : blade ? 1.6f : 4.6f; if (d < room) s -= (room - d) * (f.Winding ? 2.4f : 1.2f); }
                 if (Shots.Hot(p, .4f)) s -= 6; foreach (var t in Tells.live) if (t.live && !t.moving && t.Covers(p, .5f)) s -= 7; if (want != Vector3.zero) s += Vector3.Dot(dir, Geo.FlatDir(h.Pos, corner, dir)) * 2.6f; s += Vector3.Dot(dir, h.velocity) * .06f + Rng.Bell * (1 - skill) * 3.5f; if (s > top) { top = s; go = dir; }
             }
@@ -93,7 +93,7 @@ namespace ZB
         static string errand = ""; static int visited = -1;
         static bool Errand(Hero h, out Vector3 at)
         {
-            at = Vector3.zero; if (Folk.Out && Run.lull > 5) { if (visited != Run.wave) { if (errand == "") foreach (var id in Folk.Ids) { bool owes = false; foreach (var q in Quests.All) owes |= q.npc == id && Quests.Ready(q); if (owes || !Progress.Saw(id)) { errand = id; break; } } if (errand == "") errand = Folk.Ids[Run.wave % 3]; } if (errand != "" && Folk.Where(errand, out at)) return true; } errand = "";
+            at = Vector3.zero; if (Folk.Out && Run.lull > 5) { if (visited != Run.wave) { if (errand == "") foreach (var id in Folk.Ids) { bool owes = false; foreach (var q in Quests.All) owes |= q.npc == id && Quests.Ready(q); if (owes || !Progress.Saw(id)) { errand = id; break; } } if (errand == "") errand = Folk.Ids[Run.wave % 3]; } if (errand != "" && Folk.Where(errand, out at)) return true; } errand = ""; if (Folk.Out && Run.lull > 14) { var q = Quests.All.Find(x => x.metric == "fetch" && Quests.Active(x) && !Quests.Done(x)); if (q != null && Geo.FlatDistance(at = Street.SpotOf(q), h.Pos) < 70) return true; }
             if (Street.Now != "" && Street.Now != "hunt" && !Run.boss && h.health > 45 && Street.Where(null, out at, out _)) return true; return false;
         }
         public static void Trade()
@@ -124,6 +124,7 @@ namespace ZB
 
         static void Fight(Hero h)
         {
+            if (errand != "" || Street.Now != "") { float close = 99; foreach (var f in Horde.alive) if (f.Alive) close = Mathf.Min(close, Geo.FlatDistance(f.Pos, h.Pos)); if (close > 2.6f && Run.hint.StartsWith("{use}") && Run.hint.IndexOf("street.skip") < 0) feed.Hold(Do.Interact, true); }
             bool blade = h.hands[0].def.melee; if (!target) { if (Run.lull > 0) feed.Hold(Do.Reload, h.hands[0].ammo < h.Magazine(h.hands[0].def) && Time.frameCount % 30 == 0); bool want = Supplies.Nearest(h.Pos, 1.9f, out _, out bool crate) && crate || Folk.near != "" && Folk.near == errand; if (want || Run.lull > 4 && errand == "" && !Supplies.Nearest(h.Pos, 70, out _, out _)) feed.Hold(Do.Interact, true); return; }
             float d = Geo.FlatDistance(target.Pos, h.Pos) - target.kind.radius; bool lined = h.aimFoe && Geo.Clear(h.Chest, h.aimFoe.Chest);
             if (blade) { fireHeld = !fireHeld && d < h.hands[0].def.range + 1; feed.Hold(Do.Fire, fireHeld); }

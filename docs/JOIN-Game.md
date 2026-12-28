@@ -47,3 +47,12 @@
 - Keys, editor and test builds only: F2 start, first card, restart or go on; F5 next wave; F6 no damage; F7 foes stop; F8 everything unlocked.
 - `Assets/ZB/Editor/Game/up.sh` opens the editor, `gd.sh build | run | shot name | 'GameDev.State'` asks it things without compiling. `gd.sh 'GameDev.Jump 4'`, `Spawn brute 3`, `Give katana 3`, `God`, `Freeze`, `Feel top`, `Cost`, `NavCost`, `Strip name 8 10`.
 - `Bot.Go view weapon skill pace runs untilWave` (view `top shoulder both`, skill 0..1) writes one line a run to `Captures/bot.jsonl`. `soak.sh` runs a list. `Trials.Go weapons | throw | cards | moves | foes | inputs | all` writes `Captures/trials.txt`.
+
+## Saint-Roch between the waves (added 29 December)
+- `Folk.cs`: Mara, Dr Lenoir, Nocturne. Their counters stand at `Town.fronts` (found by `SaintRoch.Fronts`; a town's plan may name the places itself: `"folk": {"mara": [x, z], ...}`). They come out while `Run.lull > 0`. `Wares(id)` and `Jobs(id)` are what their page lists.
+- `Quests.cs`: contracts and the four survivors' chapters as data, and `Quarters` (the streets of the town, from the plan; names are `rue.<id>` in `Resources/Join/words.txt`). `Street.cs`: the four calls during a wave (`cache`, `relay`, `hunt`, `rescue`), things left somewhere, and `Marks` for compass, pins and map.
+- `Gear.cs`: clothes, relics, dyes. `Gear.Apply` is part of `Progress.Build`. Everything is saved in `Profile`; old saves are filled in by `Clean`.
+- Pages: `Ui/PagesStreet.cs`. Phase `page` with `Run.page` = `mara`, `lenoir`, `nocturne`, `map` or `outfit` pauses the fight (`Game.OpenPage`, closed by `Cmd.Resume`).
+- For another town: words `town.<id>` and `rue.<street>`; contracts that fetch something use the streets `moulin`, `gare`, `tanneurs` and fall back to the farthest cache.
+- Checks: `gd.sh Trials.Loop`, `gd.sh Trials.Story`, `gd.sh 'Street.Force rescue'`, `pages.sh`, `moments.sh`, and `python3 Tools/webcheck.py` (does the browser project still compile?).
+- `Horde.Most` is a plain number now: a phone or a browser sets it.

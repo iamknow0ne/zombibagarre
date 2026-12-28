@@ -227,7 +227,7 @@ namespace ZB.Ui
         public Dial(VisualElement parent)
         {
             AddToClassList("dial"); pickingMode = PickingMode.Ignore; generateVisualContent += Draw; parent.Add(this);
-            for (int i = 0; i < 4; i++) letters[i] = Kit.Text(this, (Txt.French ? fr : en)[i], "dial-letter");
+            for (int i = 0; i < 4; i++) { letters[i] = Kit.Text(this, (Txt.French ? fr : en)[i], "dial-letter"); letters[i].Seen(false); }
         }
         public void Tick(bool compass, float heading, float needle, Vector3 hero, bool foes)
         {

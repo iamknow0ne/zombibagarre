@@ -26,7 +26,7 @@ namespace ZB.Play
             var h = Hero.I; var away = Geo.FlatDir(h.Pos, pos, face);
             if (sees && d < 5) Go(goal = pos + away * 4);
             else if (sees && d < 10.5f) Go(goal = pos + Vector3.Cross(Vector3.up, away) * Mathf.Sign(flank) * 1.2f);
-            else Go(goal = h.Pos + away * 8);
+            else Go(goal = sees ? h.Pos + away * 8 : h.Pos);                                  // no line of fire: come round the corner
         }
 
         void Prepare(Move m, float seconds, string action)

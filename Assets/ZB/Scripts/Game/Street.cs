@@ -34,7 +34,7 @@ namespace ZB.Play
         // Neither beside the hero nor at the other end of town, and a place one can walk to.
         static bool Place(float near, float far, out Vector3 at)
         {
-            at = Vector3.zero; float best = 9999; foreach (var c in Town.I.caches) { float d = Geo.FlatDistance(c, Hero.I.Pos); if (d < near || d > far) continue; float s = Mathf.Abs(d - (near + far) / 2) + Rng.Range(0f, 26f); if (s < best) { best = s; at = c; } } if (best > 9998) return false; if (Geo.Ground(at, out var p)) at = p; return true;
+            at = Vector3.zero; float best = 9999; foreach (var c in Town.I.caches) { float d = Geo.FlatDistance(c, Hero.I.Pos); if (d < near || d > far || Supplies.NearestCrate(c, out var box) && Geo.FlatDistance(box, c) < 4) continue; bool asked = false; foreach (var g in fetches.Values) asked |= g && Geo.FlatDistance(g.transform.position, c) < 4; if (asked) continue; float s = Mathf.Abs(d - (near + far) / 2) + Rng.Range(0f, 26f); if (s < best) { best = s; at = c; } } if (best > 9998) return false; if (Geo.Ground(at, out var p)) at = p; return true;
         }
         static void Start(string what)
         {
@@ -68,7 +68,7 @@ namespace ZB.Play
             return owns || Fetch(dt);
         }
         // Somebody else owns the prompt this frame: time goes on all the same.
-        public static void Rest(float dt) { if ((refreshIn -= dt) <= 0) Refresh(); Quarters.Look(Hero.I.Pos); if (guest && guest.following) guest.Tick(dt); }
+        public static void Rest(float dt) { if ((refreshIn -= dt) <= 0) Refresh(); Quarters.Look(Hero.I.Pos); if (guest && guest.following) guest.Tick(dt); else if (kind != "" && kind != "hunt" && (left -= dt) <= 0) Lost(); }
         static bool Hold(float seconds, float dt, string words)
         {
             if (!Controls.Held(Do.Interact)) { holdFor = 0; Run.hint = "{use} " + words; return false; } if (holdFor == 0) Hero.I.body.Act("interact"); holdFor += dt; Run.hint = "{use} prompt.work|" + Mathf.RoundToInt(Mathf.Clamp01(holdFor / seconds) * 100); if (holdFor < seconds) return false; holdFor = 0; Run.hint = ""; return true;

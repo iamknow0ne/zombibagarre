@@ -56,7 +56,7 @@ namespace ZB.Ui
             {
                 if (sector[i] <= 0) continue; float a = i * 22.5f * Mathf.Deg2Rad; var dir = new Vector2(Mathf.Sin(a), -Mathf.Cos(a)); var room = half - new Vector2(34, 34);
                 float k = Mathf.Min(room.x / Mathf.Max(.001f, Mathf.Abs(dir.x)), room.y / Mathf.Max(.001f, Mathf.Abs(dir.y))); var p = half + dir * k; var e = edges[used++];
-                e.Seen(true); p.y = Mathf.Max(p.y, !UiRoot.Phone ? 34 : UiRoot.Tall ? 112 : 60); e.Move(p.x - 20, p.y - 20); e.Turn(i * 22.5f); e.Size(Mathf.Clamp(.55f + sector[i] * .2f, .62f, 1.25f)); e.style.opacity = Mathf.Clamp(.45f + sector[i] * .25f, .5f, 1);
+                e.Seen(true); p.y = Mathf.Max(p.y, !UiRoot.Phone ? 34 : UiRoot.Tall ? 140 : 80); e.Move(p.x - 20, p.y - 20); e.Turn(i * 22.5f); e.Size(Mathf.Clamp(.55f + sector[i] * .2f, .62f, 1.25f)); e.style.opacity = Mathf.Clamp(.45f + sector[i] * .25f, .5f, 1);
             }
             for (; used < edges.Length; used++) edges[used].Seen(false);
         }

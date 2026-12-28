@@ -20,6 +20,7 @@ namespace ZB
         }
 
         // For stills: the card page and the end of the hero, at once.
+        public static string Pause() { Cmd.Pause(); return Run.phase; }
         public static string Greet(string who) { if (System.Array.IndexOf(Folk.Ids, who) >= 0) Folk.Meet(who); return who; }
         public static string Page(string p) { if (p == "none") Cmd.Resume(); else Game.I.OpenPage(p); return Run.phase; }
         public static string Cards() { Match.Cleared(); Run.wave = Mathf.Max(3, Run.wave); ZB.Cards.Roll(Run.wave, Hero.I.Equipped, Hero.I.stats, id => 0); Game.I.Enter("cards"); return Run.offer.Count + " cards"; }
@@ -116,6 +117,22 @@ namespace ZB
                 }
                 Line(weapon.PadRight(9) + " taps honoured " + given + " of " + asked + ", longest wait " + worst.ToString("0.000") + " s");
             }
+        }
+
+        // The four stories one after another, relics, clothes, and a save from before any of this. Uses a spare save and puts the player's own back.
+        public static string Story()
+        {
+            say.Clear(); string kept = System.IO.File.Exists(Progress.FilePath) ? System.IO.File.ReadAllText(Progress.FilePath) : null; string hero = Run.hero;
+            System.IO.File.WriteAllText(Progress.FilePath, "{\"version\":1,\"xp\":5000,\"coins\":777,\"kills\":900,\"bosses\":0,\"bestWave\":6,\"hero\":\"rook\",\"weapon\":\"carbine\",\"skills\":[\"mender\"],\"attributes\":[{\"k\":\"vigor\",\"v\":3}]}"); Progress.Load(); var p = Progress.P;
+            Check("old save: coins, skills and unlocks kept", p.coins == 777 && p.skills.Contains("mender") && Survivors.LockOf("vesper") == "" && Survivors.LockOf("saint") != ""); Check("old save: new fields filled", p.chest == "scout-chest-0" && p.dye == "olive" && p.claimed.Count == 0 && Progress.Saw("spitter") && Progress.Saw("volatile"));
+            foreach (var who in new[] { "rook", "saint", "torque", "vesper" })
+            {
+                Check(who + " can go out", Survivors.LockOf(who) == ""); Run.hero = who; Quests.Story(); for (int i = 0; i < 3; i++) { var q = Quests.ChapterOf(who); if (q == null) { Line("FAILS " + who + " has no chapter " + i); break; } bool early = !Quests.Done(q) && Quests.Claim(q); foreach (var f in Folk.Ids) Progress.See(f); foreach (var st in Quarters.all) Progress.See(Town.I.id + "/" + st.id); Progress.SetCount(q.id, q.target); if (early || !Quests.Accepted(q.id) || !Quests.Claim(q)) Line("FAILS chapter " + q.id); }
+            }
+            Check("everyone found", p.recruits.Count == 3); Run.hero = "rook"; Gear.GiveRelic("storm"); Check("a relic opens its weapon", Progress.WeaponLock("arc") == "" && Progress.WeaponLock("launcher") != "" && Gear.Tuned(Arsenal.At("arc", 0)).chain == Arsenal.At("arc", 0).chain + 3); Gear.Carry("storm"); Check("put down again", Progress.WeaponLock("arc") != "");
+            var bare = Progress.Build("rook"); Gear.Give("warden-chest-3"); Gear.Give("warden-legs-3"); var clad = Progress.Build("rook"); Check("clothes count: " + bare.maxHealth + " to " + clad.maxHealth + " health, " + (clad.resistance * 100).ToString("0") + "% resistance", clad.maxHealth > bare.maxHealth + 50 && clad.resistance > .15f);
+            int bad = 0; foreach (var q in Quests.All) { foreach (var k in new[] { q.Name, q.Text }) if (!Ui.Txt.Has(k)) { bad++; Line("FAILS no words for " + k); } if (q.hero != null && !Ui.Txt.Has("q." + q.id + ".end")) { bad++; Line("FAILS no end for " + q.id); } if (q.gear != null && Gear.Get(q.gear) == null) { bad++; Line("FAILS no gear " + q.gear); } } foreach (var st in Quarters.all) if (!Ui.Txt.Has("rue." + st.id)) { bad++; Line("FAILS no name for street " + st.id); } Check(Quests.All.Count + " contracts and chapters have their words", bad == 0);
+            Progress.Save(true); Progress.Load(); Check("all of it survives saving", Progress.P.recruits.Count == 3 && Progress.P.claimed.Count == 12 && Progress.P.legs == "warden-legs-3"); if (kept != null) System.IO.File.WriteAllText(Progress.FilePath, kept); else System.IO.File.Delete(Progress.FilePath); Progress.Load(); Run.hero = hero; return say.ToString();
         }
 
         // Break the save on purpose and see that the last good one comes back.

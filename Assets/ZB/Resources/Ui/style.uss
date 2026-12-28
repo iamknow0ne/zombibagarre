@@ -887,7 +887,8 @@
 .tall .pockets { max-height: 240px; }
 .tall .counter { min-height: 0; }
 .tall .personpage .head-right, .tall .outfitpage .head-right { width: 100%; justify-content: space-between; align-items: flex-end; margin-top: 4px; }
-.tall .outfitpage .tabs { width: 250px; }
+.tall .outfitpage .tabs, .tall .personpage .tabs { width: 250px; flex-shrink: 0; }
+.tall .purse { flex-shrink: 0; margin-left: 0; }
 .tall .wares { flex-grow: 1; }
 .tall .wareslip { width: auto; min-height: 150px; }
 .tall .mapsheet { flex-grow: 0; flex-basis: auto; height: 380px; margin: 0 -8px 0 -8px; padding: 20px 20px 20px 20px; }

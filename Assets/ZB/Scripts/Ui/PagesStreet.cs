@@ -104,7 +104,7 @@ namespace ZB.Ui
         {
             Street.Refresh(); var r = Parts.Head(top, Txt.T("map.title")); Kit.Text(r, Txt.T("town." + (Town.I ? Town.I.id : Run.town)), "map-town"); var main = Kit.Div(top, "split map-split"); paper = Kit.Pic(main, UiRoot.Phone && !UiRoot.Tall ? "Art/sheet_wide" : "Art/sheet", "mapsheet"); var clip = Kit.Div(paper, "map-clip"); field = Kit.Div(clip, "map-field"); clip.RegisterCallback<GeometryChangedEvent>(_ => Lay(clip));
             var side = Kit.Pic(main, "Art/slip", "skillslip mapslip"); Kit.Text(side, Txt.T("map.jobs"), "skill-name"); var l = Kit.Scroll(side, "mapjobs"); first = null; int n = 0;
-            foreach (var q in Quests.All) if (Quests.Active(q))
+            var mine = Quests.All.FindAll(Quests.Active); int lead = mine.IndexOf(Quests.Tracked); if (lead > 0) { var q0 = mine[lead]; mine.RemoveAt(lead); mine.Insert(0, q0); } foreach (var q in mine)
             {
                 n++; var it = q; bool on = Quests.Tracked == q; var e = Kit.Div(l, "mapjob" + (on ? " followed" : "")); Kit.Pic(e, "Art/swipe_row", "swipe"); var (d, of) = Quests.Progressed(q); Kit.Text(e, Kit.Ink(Txt.T(q.Name)), "mapjob-name"); Kit.Text(e, Quests.Done(q) ? Txt.T("quest.done") : d + " / " + of, "mapjob-count" + (Quests.Done(q) ? " hot" : "")); Kit.Press(e, () => { Quests.Track(it.id); Ev.Ui("click"); UiRoot.Rebuild(); }, null, () => note.Say(Kit.Ink(CounterPage.Put(it.Text, null)))); if (on || first == null) first = e;
             }

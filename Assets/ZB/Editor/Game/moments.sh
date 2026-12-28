@@ -1,0 +1,5 @@
+#!/bin/zsh
+# Menu, pause and a fight at three sizes -> Captures/more
+cd "$(dirname "$0")/../../../.."; G=Assets/ZB/Editor/Game/gd.sh; L=Assets/ZB/Editor/Game/look.sh; zsh $L menu
+$G "GameDev.Start rook carbine top" >/dev/null; sleep 1; $G GameDev.God >/dev/null; $G "GameDev.Jump 2" >/dev/null; sleep 4; $G "Street.Force cache" >/dev/null; sleep 1; zsh $L fight; $G "GameDev.View shoulder" >/dev/null; sleep 1; zsh $L over; $G "Trials.Pause" >/dev/null; sleep .4; zsh $L pause; $G "Trials.Page none" >/dev/null; $G GameDev.Quiet >/dev/null; $G "set Run.lull 90" >/dev/null; $G "set Run.wave 3" >/dev/null; $G "GameDev.At -18 -19.6 180" >/dev/null; sleep 1; $G "Trials.Page mara" >/dev/null; sleep .4; zsh $L mara; $G "Trials.Page none"
+cd Captures/more; for s in tall wide; do n=$([[ $s == tall ]] && echo hstack || echo vstack); w=$([[ $s == tall ]] && echo 380 || echo 860); ffmpeg -loglevel error -y -i menu_$s.jpg -i fight_$s.jpg -i over_$s.jpg -i pause_$s.jpg -i mara_$s.jpg -filter_complex "[0]scale=$w:-2[a];[1]scale=$w:-2[b];[2]scale=$w:-2[c];[3]scale=$w:-2[d];[4]scale=$w:-2[e];[a][b][c][d][e]$n=5" -frames:v 1 -update 1 m_$s.jpg; done

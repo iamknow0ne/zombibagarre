@@ -152,9 +152,16 @@ namespace ZB.Play
             var to = Geo.FlatDir(pos, Hero.I.Pos, face);
             if (slowWay && d > 1.6f && !crawl && !kind.elite && Nav.Over(pos, to, 1.3f, 1.35f, out var top, out var land)) { Vault(top, land); return; }
             stuckFor = agent.velocity.sqrMagnitude < .04f && wantSpeed > .5f && d > 3 ? stuckFor + .12f : 0;
-            lostFor = agent.pathStatus != NavMeshPathStatus.PathComplete && (d > 6 || !sees) ? lostFor + .12f : 0;
+            lostFor = (agent.pathStatus != NavMeshPathStatus.PathComplete || !agent.hasPath && d > 5 && wantSpeed > .5f) && (d > 6 || !sees) ? lostFor + .12f : 0;
             // No way through, or wedged: turn up somewhere sensible, where nobody is looking.
-            if ((stuckFor > 3 || lostFor > 5) && (!Waves.Seen(pos) || lostFor > 9) && Nav.Sample(Waves.Gate(16, 40), out var free, 4, kind.radius)) { agent.Warp(free); stuckFor = lostFor = 0; }
+            if ((stuckFor > 3 || lostFor > 5) && (!Waves.Seen(pos) || lostFor > 9)) { if (Free(out var free)) agent.Warp(free); stuckFor = lostFor = 0; }
+        }
+
+        // A place from which the hero can really be reached: a gate, or some corner out of view.
+        bool Free(out Vector3 at)
+        {
+            if (Nav.Sample(Waves.Gate(16, 40), out at, 4, kind.radius) && Nav.Reaches(at, kind.radius)) return true; var h = Hero.I.Pos;
+            for (int i = 0; i < 10; i++) { var p = h + Geo.FromYaw(Rng.Range(0f, 360f)) * Rng.Range(14f, 30f); if (Nav.Sample(p, out at, 4, kind.radius) && !Waves.Seen(at) && Nav.Reaches(at, kind.radius)) return true; } return false;
         }
 
         // ---------- fire, frost, shock ----------
