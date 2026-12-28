@@ -23,7 +23,7 @@ namespace ZB.Play
             }
             throwT += Clock.real; throwAt = Target(); if (throwT > .16f) Preview();
             if (Controls.Held(Do.Throw) && !Controls.Down(Do.Fire)) return;
-            throwing = false; StopPreview(); grenades--; releaseIn = .2f; busy = .42f; facing = flatAim; foreach (var g in hands) if (g != null) StopReload(g); Play("throw", .5f); rumble.Play(.2f, .3f, 110);
+            throwing = false; StopPreview(); grenades--; busy = .42f; facing = flatAim; foreach (var g in hands) if (g != null) StopReload(g); Play("throw", .5f); releaseIn = Contact("throw", .5f, .2f); rumble.Play(.2f, .3f, 110);
         }
 
         // Where it should land: under the sights, no farther than an arm can throw.

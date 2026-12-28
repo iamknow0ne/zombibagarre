@@ -37,8 +37,9 @@ namespace ZB.Play
         public string id, name; public float health, damage, speed, reward; public int melee, ranged; public float pace;
         public static readonly Difficulty[] All =
         {
-            new Difficulty { id = "relaxed", name = "Relaxed", health = .7f, damage = .65f, speed = .95f, melee = 2, ranged = 1, pace = 1.2f, reward = .8f },
+            new Difficulty { id = "story", name = "Curfew", health = .7f, damage = .65f, speed = .95f, melee = 2, ranged = 1, pace = 1.2f, reward = .8f },
             new Difficulty { id = "standard", name = "Standard", health = 1, damage = 1, speed = 1, melee = 4, ranged = 2, pace = 1, reward = 1 },
+            new Difficulty { id = "hard", name = "State of siege", health = 1.15f, damage = 1.2f, speed = 1.06f, melee = 5, ranged = 3, pace = .88f, reward = 1.2f },
             new Difficulty { id = "nightmare", name = "Nightmare", health = 1.3f, damage = 1.35f, speed = 1.12f, melee = 6, ranged = 4, pace = .75f, reward = 1.4f },
         };
         public static Difficulty Now => All[Get(Run.difficulty)];

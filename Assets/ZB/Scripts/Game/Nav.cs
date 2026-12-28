@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -18,12 +19,15 @@ namespace ZB.Play
         static Bounds area; static float damage; public static bool Ready { get; private set; }
         public static float bakeSeconds;
 
-        public static int TypeFor(float radius) { return settings[SizeFor(radius)].agentTypeID; }
+        // The town may bring its own walkable mesh: two agent types, small and large. Then nothing is baked here.
+        public static Func<(int small, int large)> Adopt; static bool adopted; static int smallType, largeType;
+        public static int TypeFor(float radius) { return adopted ? radius < .5f ? smallType : largeType : settings[SizeFor(radius)].agentTypeID; }
         static int SizeFor(float radius) { return radius < .5f ? 0 : radius < 1 ? 1 : 2; }
 
         public static IEnumerator Bake(Town town)
         {
-            Ready = false; Clear(); float t0 = Time.realtimeSinceStartup;
+            NavMesh.pathfindingIterationsPerFrame = 400; adopted = false; Ready = false; Clear(); float t0 = Time.realtimeSinceStartup;
+            if (Adopt != null) { (smallType, largeType) = Adopt(); if (smallType != 0 || largeType != 0) { adopted = Ready = true; yield break; } }
             area = town.bounds; area.Expand(new Vector3(2, 10, 2)); Collect();
             for (int i = 0; i < 3; i++)
             {
@@ -45,10 +49,10 @@ namespace ZB.Play
                 sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.ModifierBox, area = 1, size = new Vector3(Mathf.Abs(size.x) - .1f, Mathf.Abs(size.y) - .3f, Mathf.Abs(size.z) - .1f), transform = Matrix4x4.TRS(s.transform.GetColumn(3), s.transform.rotation, Vector3.one) });
             }
         }
-        public static void Clear() { for (int i = 0; i < 3; i++) { if (placed[i].valid) placed[i].Remove(); if (data[i]) Object.Destroy(data[i]); data[i] = null; } damage = 0; }
+        public static void Clear() { for (int i = 0; i < 3; i++) { if (placed[i].valid) placed[i].Remove(); if (data[i]) UnityEngine.Object.Destroy(data[i]); data[i] = null; } damage = 0; }
 
         // The town tells us what fell. Rebuilding costs a few milliseconds, so it waits for a quiet moment.
-        public static void Broken(float size) { if (size > .6f) damage += size; }
+        public static void Broken(float size) { if (size > .6f && !adopted) damage += size; }
         public static bool WantsRepair => damage > 2;
         public static IEnumerator Repair()
         {

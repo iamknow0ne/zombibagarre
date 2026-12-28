@@ -18,14 +18,14 @@ namespace ZB
     public static class Settings
     {
         public static readonly List<Entry> All = new List<Entry>();
-        public static readonly string[] Groups = { "Game", "Camera", "Mouse and keyboard", "Controller", "Picture", "Sound", "Comfort", "Keys" };
+        public static readonly string[] Groups = { "Game", "Camera", "Mouse and keyboard", "Controller", "Picture", "Sound", "Comfort", "Interface", "Keys" };
         public static Action<string> Changed = delegate { };          // id of what changed
         static readonly Dictionary<string, Entry> byId = new Dictionary<string, Entry>();
 
         static Settings()
         {
             const string game = "Game", cam = "Camera", mouse = "Mouse and keyboard", pad = "Controller", pic = "Picture", snd = "Sound", ease = "Comfort";
-            Pick("difficulty", "Difficulty", "How strong and how bold the infected are. Applies to the next run.", game, 1, "Relaxed", "Standard", "Nightmare");
+            Pick("difficulty", "Difficulty", "How strong and how bold the infected are. Applies to the next run.", game, 1, "Curfew", "Quarantine", "State of siege", "Last night");
             Flip("sandbox", "Everything unlocked", "All weapons, throwables and survivors, whatever your level.", game, false);
             Flip("autofire", "Automatic fire", "Shoots the nearest target in reach when you are not aiming yourself.", game, false);
             Flip("tips", "Tips", "Short explanations the first time something matters.", game, true);
@@ -70,6 +70,10 @@ namespace ZB
             Slide("textSize", "Text size", "", ease, .8f, 1.6f, .1f, 1, "x");
             Flip("flashes", "Bright flashes", "", ease, true);
             Flip("focusFx", "Focus effects", "Picture and sound changes while time is slowed.", ease, true);
+
+            // Obeyed by the interface; kept here so that everything is saved in one place.
+            const string ui = "Interface"; Flip("autoreload", "Reload when empty", "", game, true); Flip("numbers", "Damage numbers", "", ui, true); Flip("hitmark", "Hit marks", "", ui, true); Flip("markers", "Threats out of view", "", ui, true); Flip("tinnitus", "Ringing after blasts", "", snd, true); Flip("fullscreen", "Full screen", "", pic, true);
+            Slide("uiscale", "Interface size", "", ui, .8f, 1.3f, .05f, 1); Flip("contrast", "Stronger contrast", "", ui, false); Flip("motion", "Less motion", "", ui, false); Slide("sticksize", "Stick size", "", ui, .7f, 1.5f, .05f, 1); Slide("buttonsize", "Button size", "", ui, .7f, 1.5f, .05f, 1); Slide("touchalpha", "Button opacity", "", ui, .2f, 1, .05f, .8f);
 
             foreach (Do a in Enum.GetValues(typeof(Do))) Add(new Entry { id = "key." + a, name = Controls.Label(a), group = "Keys", type = "binding", action = a });
         }

@@ -95,10 +95,10 @@ namespace ZB.Play
             var s = Hero.I.stats; string last = Time.time - f.lastHitAt < 3 ? f.lastHitBy : null;
             if (last != null && last != b.weapon)
             {
-                if (b.weapon == "marksman" && last == "shotgun") { b.amount *= 1.5f; Combo("Shattershot"); }
-                if (b.weapon == "revolver" && last == "carbine" || b.weapon == "carbine" && last == "revolver") { b.amount *= 1.3f; Hero.I.crossfireFor = 3; Combo("Double tap"); }
+                if (b.weapon == "marksman" && last == "shotgun") { b.amount *= 1.5f; Combo("Shattershot||Coup de grâce"); }
+                if (b.weapon == "revolver" && last == "carbine" || b.weapon == "carbine" && last == "revolver") { b.amount *= 1.3f; Hero.I.crossfireFor = 3; Combo("Double tap||Double frappe"); }
             }
-            if (b.weapon == "smg" && f.exposed > 0) { b.amount *= 1.35f; Combo("Breach and clear"); }
+            if (b.weapon == "smg" && f.exposed > 0) { b.amount *= 1.35f; Combo("Breach and clear||Brèche ouverte"); }
             f.lastHitBy = b.weapon; f.lastHitAt = Time.time;
             // Piercing rounds with a taste for weak points finish what is nearly dead.
             if (s.TotalCrit > 0 && s.pierce > 0 && !f.kind.boss && f.health < f.maxHealth * .2f) { b.execution = true; b.amount = Mathf.Max(b.amount, f.health * 2 + 1); }
@@ -111,7 +111,7 @@ namespace ZB.Play
             if (frost > 0) f.slow = Mathf.Max(f.slow, frost);
             if (Hero.I.stats.frost > 0 && f.burning > 0 && f.Slowed && f.thermalWait <= 0)
             {
-                f.thermalWait = 2; Combo("Thermal shock"); Blast(f.Chest, 2.2f, 45 * Hero.I.stats.damage, Dmg.Blast, weapon, 0);
+                f.thermalWait = 2; Combo("Thermal shock||Choc thermique"); Blast(f.Chest, 2.2f, 45 * Hero.I.stats.damage, Dmg.Blast, weapon, 0);
             }
         }
 
@@ -124,15 +124,20 @@ namespace ZB.Play
 
         // ---------- blasts ----------
         static readonly List<Foe> reached = new List<Foe>(64);
-        static readonly Collider[] near = new Collider[96];
-        static readonly HashSet<IHurt> struck = new HashSet<IHurt>();
 
+        static bool raising;
+        // A car or a barrel of the town goes up: it told everyone, we hurt the bodies.
+        public static void Foreign(Vector3 at, float radius, Dmg type)
+        {
+            if (raising || type != Dmg.Blast || !Hero.I) return; Cams.Bump(at, radius, 1); Horde.Hear(at, 34); reached.Clear(); foreach (var f in Horde.alive) if (f.Alive && Reach(at, f) < radius + f.kind.radius) reached.Add(f);
+            foreach (var f in reached) BlastFoe(f, at + Vector3.up * .5f, radius, 150, type, null); if (Hero.I.Alive) BlastHero(Hero.I, at + Vector3.up * .3f, radius, 34, type);
+        }
         // type Blast throws and breaks; Fire, Frost and Shock leave their mark. toHero: share of the damage the hero takes when inside.
         public static void Blast(Vector3 at, float radius, float damage, Dmg type, string weapon, float toHero, bool fromFoe = false)
         {
             var hero = Hero.I; var s = hero ? hero.stats : null;
             if (!fromFoe && type == Dmg.Blast && s != null && s.blast > 1 && s.blastRadius > 1) damage *= 1.25f;
-            Ev.Blast(at, radius, type); Cams.Bump(at, radius, type == Dmg.Blast ? 1 : .4f); Horde.Hear(at, 34);
+            raising = true; Ev.Blast(at, radius, type); raising = false; Cams.Bump(at, radius, type == Dmg.Blast ? 1 : .4f); Horde.Hear(at, 34);
             reached.Clear(); foreach (var f in Horde.alive) if (Reach(at, f) < radius + f.kind.radius) reached.Add(f);
             foreach (var f in reached) BlastFoe(f, at, radius, damage, type, weapon);
             BlastProps(at, radius, damage, type);
@@ -163,13 +168,6 @@ namespace ZB.Play
         {
             var h = new Hit { amount = damage * .85f, force = type == Dmg.Blast ? 900 : 60, type = type, point = at, dir = Vector3.up, normal = Vector3.up, weapon = "" };
             if (Town.I) Town.I.Damage(at, radius, h);
-            struck.Clear(); int n = Physics.OverlapSphereNonAlloc(at, radius, near, 1 | 1 << Layer.Prop, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < n; i++)
-            {
-                var o = near[i].GetComponentInParent<IHurt>(); if (o == null || !o.Alive || !struck.Add(o)) continue;
-                h.point = near[i].bounds.ClosestPoint(at); h.dir = (h.point - at).sqrMagnitude > .01f ? (h.point - at).normalized : Vector3.up; h.normal = -h.dir;
-                h.amount = damage * .85f * (1 - .4f * Mathf.Clamp01(Vector3.Distance(at, h.point) / radius)); o.Hurt(h);
-            }
         }
 
         static void BlastHero(Hero hero, Vector3 at, float radius, float damage, Dmg type)

@@ -8,7 +8,7 @@ namespace ZB.Play
     public static class Shots
     {
         // Effects can replace these plain shapes: "shell" "acid" "frag" "molotov" "frost" "shock".
-        public static Func<string, GameObject> Look = PlainLook;
+        public static Func<string, GameObject> Look = PlainLook; public static Action<Transform, string> Launched = delegate { };
 
         // ---------- bullets ----------
         static readonly List<Foe> passed = new List<Foe>(12);
@@ -110,7 +110,7 @@ namespace ZB.Play
         {
             if (!looks.TryGetValue(id, out var pool)) looks[id] = pool = new Stack<GameObject>();
             GameObject g = null; while (pool.Count > 0 && !g) g = pool.Pop();
-            if (!g) g = Look(id); g.transform.position = at; g.SetActive(true); return g;
+            if (!g) g = Look(id); g.transform.position = at; g.SetActive(true); Launched(g.transform, id); return g;
         }
         static void Finish(int i) { var f = flying[i]; if (f.look) { f.look.SetActive(false); looks[f.id].Push(f.look); f.look = null; } flying.RemoveAt(i); spare.Push(f); }
 

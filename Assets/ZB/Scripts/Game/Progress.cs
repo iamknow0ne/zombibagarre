@@ -40,8 +40,8 @@ namespace ZB
             if (!TryRead(FilePath, out var p))
             {
                 bool had = File.Exists(FilePath);
-                if (TryRead(Backup, out p)) problem = "Your save could not be read. The previous one was restored.";
-                else { p = new Profile(); if (had) { problem = "Your save could not be read. It was kept aside and a new one started."; Keep(FilePath); } }
+                if (TryRead(Backup, out p)) problem = "Your save could not be read. The previous one was restored.||Sauvegarde illisible. La précédente a été reprise.";
+                else { p = new Profile(); if (had) { problem = "Your save could not be read. It was kept aside and a new one started.||Sauvegarde illisible. Elle est mise de côté, une nouvelle commence."; Keep(FilePath); } }
             }
             P = Clean(p); Settings.Take(P); Changed();
         }
@@ -108,7 +108,7 @@ namespace ZB
         public static void GainXp(int n)
         {
             int before = Level; P.xp = Mathf.Min(1000000, P.xp + n); int after = Level; Mirror();
-            if (after > before) { Ev.Ui("level"); Ev.Note("Level " + after, "+" + (after - before) * 2 + " skill points"); Save(); }
+            if (after > before) { Ev.Ui("level"); Ev.Note("Level " + after + "||Niveau " + after, "+" + (after - before) * 2 + " skill points||+" + (after - before) * 2 + " points de compétence"); Save(); }
         }
         public static void GainCoins(int n) { P.coins += n; Run.coins = P.coins; }
         public static void Mirror() { var l = LevelOf(P.xp); Run.level = l.level; Run.xp = l.into; Run.xpNext = Mathf.Max(1, l.next); Run.coins = P.coins; }

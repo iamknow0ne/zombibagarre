@@ -25,8 +25,8 @@ namespace ZB.Play
         {
             var kind = FoeKind.Get(id); if (!Nav.Sample(at, out at, 5, kind.radius) || !Nav.Reaches(at, kind.radius)) return null;
             int seed = Rng.Range(1, 1000000); double from = Worked(); var body = Make.Foe(id, seed); if (!body) return null;
-            foreach (var old in body.GetComponents<Foe>()) Object.Destroy(old);     // the cast may hand back a body that fell earlier
-            var f = kind.boss ? body.gameObject.AddComponent<Warden>() : body.gameObject.AddComponent<Foe>();
+            var f = body.GetComponent<Foe>(); if (f && f is Warden != kind.boss) { Object.Destroy(f); f = null; }     // bodies come back from the pool with their old mind
+            if (!f) f = kind.boss ? body.gameObject.AddComponent<Warden>() : body.gameObject.AddComponent<Foe>(); f.enabled = true;
             f.Begin(kind, seed, at, healthScale); alive.Add(f); if (Run.time > 3) spawnWorst = Mathf.Max(spawnWorst, (float)(Worked() - from)); return f;
         }
 
@@ -48,9 +48,10 @@ namespace ZB.Play
         }
         static readonly System.Predicate<Foe> dead = f => !f || !f.Alive;
 
+        public static System.Action<Body> TakeAway = b => Object.Destroy(b.gameObject);
         public static void Clear()
         {
-            foreach (var f in alive) if (f) Object.Destroy(f.gameObject);
+            foreach (var f in alive) if (f) { f.Leave(); TakeAway(f.body); }
             alive.Clear(); Combat.bodies.Clear(); melee = ranged = 0; frozen = false; Run.foeSpots.Clear();
         }
 

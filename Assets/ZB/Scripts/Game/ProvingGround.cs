@@ -52,7 +52,11 @@ namespace ZB
         }
         public override Surf SurfaceAt(Vector3 p) { return Mathf.Abs(p.x) < 7 && Mathf.Abs(p.z) < 7 ? Surf.Stone : p.x > 20 && p.x < 24 && Mathf.Abs(p.z - 15) < 4 ? Surf.Water : Surf.Asphalt; }
         public override float Height(Vector3 p) { return Geo.Ground(p, out var g) ? g.y : 0; }
-        public override void Damage(Vector3 p, float radius, in Hit h) { }
+        readonly Collider[] near = new Collider[96];
+        public override void Damage(Vector3 p, float radius, in Hit h)
+        {
+            int n = Physics.OverlapSphereNonAlloc(p, radius, near, 1 | 1 << Layer.Prop, QueryTriggerInteraction.Ignore); for (int i = 0; i < n; i++) { var o = near[i].GetComponentInParent<IHurt>(); if (o != null && o.Alive) o.Hurt(h); }
+        }
         public override void Hour(float hour) { }
         public override void Weather(string kind) { }
         // Roughly what the real town does: whatever stands between the camera and the hero keeps only its shadow.

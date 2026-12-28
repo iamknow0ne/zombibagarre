@@ -47,7 +47,7 @@ namespace ZB.Play
             var foe = Horde.Best(Pos, flatAim, d.range + 1.6f, 55, true); s.dir = foe ? Geo.FlatDir(Pos, foe.Pos, flatAim) : flatAim; facing = s.dir;
             float gap = foe ? Geo.FlatDistance(Pos, foe.Pos) - foe.kind.radius - Mathf.Min(1.1f, d.range * .4f) : .5f; velocity = s.dir * Mathf.Clamp(gap / Mathf.Max(.08f, s.contact), 0, 9.5f);
             float half = (s.finisher ? d.finishArc : d.arc) * Mathf.Rad2Deg, side = chain == 1 ? -1 : 1; s.from = -half * side; s.to = half * side;
-            Play("melee" + (chain + 1), s.length); Ev.Swing(d.id, Pos + Vector3.up * 1.2f + s.dir * .6f, s.finisher ? 1 : .6f); GameDev.Began("melee");
+            Play("melee" + (chain + 1), s.length); s.contact = Contact("melee" + (chain + 1), s.length, s.contact); s.cutEnd = Mathf.Max(s.contact + s.length * .16f, s.length * .5f); Ev.Swing(d.id, Pos + Vector3.up * 1.2f + s.dir * .6f, s.finisher ? 1 : .6f); GameDev.Began("melee");
         }
 
         void Cutting(float dt)

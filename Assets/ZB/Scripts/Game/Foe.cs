@@ -46,6 +46,7 @@ namespace ZB.Play
             agent.obstacleAvoidanceType = k.boss ? ObstacleAvoidanceType.NoObstacleAvoidance : ObstacleAvoidanceType.LowQualityObstacleAvoidance; agent.avoidancePriority = k.elite ? 20 : Rng.Range(35, 70);
             agent.enabled = true; if (!agent.isOnNavMesh) agent.Warp(at);
             foreach (var c in GetComponentsInChildren<Collider>(true)) if (c.gameObject.layer == Layer.Limb) Combat.bodies[c] = this;
+            veiled = false; tintLevel = 0; thrust = Vector3.zero; stuckFor = lostFor = 0; flinch = 0; attentionFor = 0; goal = at;
             mind = Mind.Rise; clock = Mathf.Clamp(body.Act("rise"), .2f, 1.4f);
         }
 
@@ -172,9 +173,12 @@ namespace ZB.Play
             float t = burnTick; burnTick = 0;
             Combat.Strike(this, new Blow { amount = 18 * t, type = Dmg.Fire, weapon = burnWeapon, periodic = true, point = Chest, dir = Vector3.up, normal = Vector3.up, limb = Limb.Chest });
         }
-        public void Ignite(float seconds, string weapon) { if (wet > 0 || seconds <= burning) return; burning = seconds; burnWeapon = weapon; }
+        public static System.Action<Body, float> Lit = delegate { }; public static System.Action<Body, Limb> Cut = delegate { };      // for effects
+        public void Ignite(float seconds, string weapon) { if (wet > 0 || seconds <= burning + .4f) return; burning = seconds; Lit(body, seconds); burnWeapon = weapon; }
         public void Quench() { burning = 0; }
         public void Shock(float seconds) { slow = Mathf.Max(slow, seconds); if (!kind.boss) { stun = Mathf.Max(stun, seconds * (kind.elite ? .35f : .7f)); Drop(); } }
+        // Taken off the street without dying.
+        public void Leave() { Tells.Cancel(this); if (agent) agent.enabled = false; if (veiled) { veiled = false; body.Hidden(false); } mind = Mind.Dead; health = 0; }
         public void Hold(float seconds) { Drop(); stun = Mathf.Max(stun, seconds); }
         public virtual void Smoulder(float amount) { }
 
@@ -198,7 +202,10 @@ namespace ZB.Play
             knock += Geo.Flat(b.dir) * (b.shove / (70 * kind.mass)); knock = Vector3.ClampMagnitude(knock, 11);
             if (h.killing) return;
             if (voiceWait > -99 && Rng.Chance(.25f)) Say("pain", Rng.Range(2f, 5f));
-            Maim(h, b); poiseHit += b.amount * .55f + b.shove * .35f;
+            Maim(h, b);
+            // A heavy blow breaks off whatever was being wound up: the body shows it, so the attack must not come out of nowhere.
+            if (b.shove >= (kind.elite || Plated ? 90 : 26) && mind == Mind.Wind) Stagger(.5f);
+            poiseHit += b.amount * .55f + b.shove * .35f;
             if (b.shove > 150 && kind.mass < 2 && b.type == Dmg.Blast) KnockDown(); else if (poiseHit > kind.poise || b.finisher && !kind.elite) Stagger(b.finisher ? 1.1f : .75f);
         }
 
@@ -208,7 +215,7 @@ namespace ZB.Play
             if (kind.boss || b.amount < 10) return; bool cuts = b.type == Dmg.Blade, blast = b.type == Dmg.Blast && b.amount > 55;
             bool leg = b.limb >= Limb.ThighL, arm = b.limb >= Limb.ArmL && b.limb <= Limb.ForearmR;
             if (leg) legHit += b.amount; if (arm) armHit += b.amount;
-            if (!crawl && (legHit > maxHealth * .38f || leg && cuts && Rng.Chance(.45f) || blast && Rng.Chance(.5f))) { var l = leg ? b.limb : Rng.Chance(.5f) ? Limb.ThighL : Limb.ThighR; body.Sever(l, h); Crawl(); }
+            if (!crawl && (legHit > maxHealth * .38f || leg && cuts && Rng.Chance(.45f) || blast && Rng.Chance(.5f))) { var l = leg ? b.limb : Rng.Chance(.5f) ? Limb.ThighL : Limb.ThighR; body.Sever(l, h); Cut(body, l); Crawl(); }
             else if (!armLost && (armHit > maxHealth * .34f || arm && cuts && Rng.Chance(.5f))) { armLost = true; damage *= .7f; body.Sever(arm ? b.limb : Limb.ForearmL, h); }
         }
         void Crawl()
@@ -241,19 +248,22 @@ namespace ZB.Play
             Drop(); mind = Mind.Dead; health = 0; Say("death", 99);
             if (agent) agent.enabled = false;
             bool tears = h.type == Dmg.Blade && h.amount > 45 || h.type == Dmg.Blast || h.limb == Limb.Head && h.amount > 40;
-            if (tears) body.Sever(h.limb == Limb.None || h.limb == Limb.Chest || h.limb == Limb.Belly ? (h.type == Dmg.Blade ? Limb.Head : Rng.Chance(.5f) ? Limb.ForearmL : Limb.ShinR) : h.limb, h);
+            if (tears) { body.Sever(h.limb == Limb.None || h.limb == Limb.Chest || h.limb == Limb.Belly ? (h.type == Dmg.Blade ? Limb.Head : Rng.Chance(.5f) ? Limb.ForearmL : Limb.ShinR) : h.limb, h); if (h.limb == Limb.Head || h.type == Dmg.Blade) Cut(body, Limb.Head); }
             if (kind.id == "volatile") Shots.Later(pos, .35f, 2.6f, damage * 2.4f, .42f);
             Ev.FoeDied(body, h); body.Die(h);
         }
 
         protected void Say(string what, float quiet) { voiceWait = quiet; Ev.Voice(body, what); }
 
-        // Plays an attack so that its blow lands after exactly this many seconds.
-        protected void Play(string action, float contact)
+        // Plays an attack at a speed that lands its blow about when wanted, and answers when it really will.
+        // The cast knows where the blow is in each clip; without it, it is taken to be at FoeKind.Contact.
+        public static System.Func<Body, string, float> ContactOf;
+        protected float Play(string action, float want)
         {
-            string key = kind.id + action;
-            if (!clipLength.TryGetValue(key, out float natural)) clipLength[key] = natural = Mathf.Max(.1f, body.Act(action));
-            body.Act(action, natural * FoeKind.Contact / Mathf.Max(.05f, contact));
+            string key = kind.id + action; bool knows = ContactOf != null;
+            if (!clipLength.TryGetValue(key, out float natural)) { float length = body.Act(action); clipLength[key] = natural = Mathf.Max(.08f, knows ? ContactOf(body, action) : length * FoeKind.Contact); }
+            float rate = Mathf.Clamp(natural / Mathf.Max(.05f, want), .5f, 2.2f); body.Act(action, rate); if (!knows || action == "roar") return want;
+            float real = ContactOf(body, action); clipLength[key] = Mathf.Lerp(natural, real * rate, .5f); return Mathf.Clamp(real, want * .7f, want * 1.4f);
         }
     }
 }

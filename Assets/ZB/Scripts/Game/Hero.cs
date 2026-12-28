@@ -94,8 +94,15 @@ namespace ZB.Play
         // Plays one of the body's actions so that it lasts exactly this long.
         float Play(string action, float seconds)
         {
-            string key = who + action; if (!clips.TryGetValue(key, out float natural)) clips[key] = natural = Mathf.Max(.05f, body.Act(action));
+            string key = who + action + (hands[0] != null ? hands[0].def.id : ""); if (!clips.TryGetValue(key, out float natural)) clips[key] = natural = Mathf.Max(.05f, body.Act(action));
             body.Act(action, natural / Mathf.Max(.05f, seconds)); return seconds;
+        }
+
+        // Seconds until the blow of an action lasting this long: from the cast when it knows, else the usual share.
+        public static System.Func<Body, string, float> ContactOf;
+        float Contact(string action, float seconds, float usual)
+        {
+            string key = who + action + (hands[0] != null ? hands[0].def.id : ""); if (ContactOf == null || !clips.TryGetValue(key, out float natural)) return usual; return Mathf.Clamp(ContactOf(body, action) * seconds / natural, seconds * .12f, seconds * .6f);
         }
 
         // ---------- what the interface reads ----------

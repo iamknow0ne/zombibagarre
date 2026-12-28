@@ -1,0 +1,41 @@
+opt.tips	Tips	Conseils
+opt.autofire	Automatic fire	Tir automatique
+opt.sandbox	Everything unlocked	Tout débloqué
+opt.fov	Field of view	Champ de vision
+opt.zoom	Height from above	Hauteur vue d’en haut
+opt.turn	View from above	Vue d’en haut
+opt.turn.0	Keeps your heading	Garde le cap
+opt.turn.1	Always north	Toujours au nord
+opt.side	Shoulder	Épaule
+opt.side.0	Right	Droite
+opt.side.1	Left	Gauche
+opt.motionBlur	Motion blur	Flou de mouvement
+opt.grain	Film grain	Grain
+opt.sensitivity	Mouse speed	Vitesse de la souris
+opt.mouseAim	Mouse speed, aiming	Souris en visée
+opt.stick	Stick speed	Vitesse du stick
+opt.stickAim	Stick speed, aiming	Stick en visée
+opt.aimHold	Aiming	Visée
+opt.aimHold.0	Hold	Maintenir
+opt.aimHold.1	Toggle	Basculer
+opt.sprintHold	Sprinting	Course
+opt.sprintHold.0	Hold	Maintenir
+opt.sprintHold.1	Toggle	Basculer
+opt.triggers	Trigger resistance	Résistance des gâchettes
+opt.deadMove	Left stick dead zone	Zone morte, stick gauche
+opt.deadLook	Right stick dead zone	Zone morte, stick droit
+opt.light	Controller light	Lumière de la manette
+opt.sway	Camera sway	Balancement de la caméra
+opt.hitstop	Impact pauses	Arrêts sur impact
+opt.flashes	Bright flashes	Flashs lumineux
+opt.focusFx	Focus effects	Effets du sang-froid
+act.melee	Strike, finish	Frapper, achever
+act.sprint	Sprint	Courir
+act.nextthrow	Next throwable	Projectile suivant
+act.last	Last weapon	Arme précédente
+act.offhand	Second gun	Deuxième arme
+act.side	Swap shoulder	Changer d’épaule
+act.up	Forward	Avancer
+act.down	Back	Reculer
+act.left	Left	Gauche
+act.right	Right	Droite

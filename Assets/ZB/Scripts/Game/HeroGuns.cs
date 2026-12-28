@@ -92,6 +92,7 @@ namespace ZB.Play
         {
             if (Arsenal.Get(right).melee || left != null && (Arsenal.Get(left).melee || !Progress.TwoGuns)) left = null;
             if (swing != null) EndSwing();
+            bool first = hands[0] == null; if (!first) body.Act("swap", 2);           // the change happens out of sight, half way through
             foreach (var g in hands) PutAway(g);
             hands[0] = Draw(right, 0); hands[1] = left != null ? Draw(left, 1) : null; body.Hold(hands[0].model, hands[1]?.model); Ev.Weapon(right, "draw"); busy = .26f; sinceShot = 9;
         }
@@ -103,7 +104,7 @@ namespace ZB.Play
         }
         void PutAway(Gun g)
         {
-            if (g == null) return; spareAmmo[AmmoKey(g.def.id, g == hands[1] ? 1 : 0)] = g.ammo; if (g.model) { g.model.transform.SetParent(null); Destroy(g.model.gameObject); } Ev.Weapon(g.def.id, "holster");
+            if (g == null) return; spareAmmo[AmmoKey(g.def.id, g == hands[1] ? 1 : 0)] = g.ammo; if (g.model) { Destroy(g.model.gameObject, .5f); } Ev.Weapon(g.def.id, "holster");
         }
         void WeaponKeys()
         {
@@ -115,7 +116,7 @@ namespace ZB.Play
         public void Switch(string id)
         {
             string now = hands[0].def.id; if (id == now) return; if (Progress.WeaponLock(id) != "") { Ev.Ui("deny"); return; }
-            lastWeapon = now; Carry(id, hands[1]?.def.id); Play("swap", .3f);
+            lastWeapon = now; Carry(id, hands[1]?.def.id);
         }
         static string Beside(string id, int dir)
         {
@@ -126,7 +127,7 @@ namespace ZB.Play
         {
             if (!Progress.TwoGuns || HoldsBlade) { Ev.Ui("deny"); return; } int i = hands[1] == null ? -1 : hands[1].def.index;
             for (i++; i < Arsenal.All.Count; i++) if (!Arsenal.All[i].melee && Progress.WeaponLock(Arsenal.All[i].id) == "") break;
-            Carry(hands[0].def.id, i < Arsenal.All.Count ? Arsenal.All[i].id : null); Play("swap", .3f);
+            Carry(hands[0].def.id, i < Arsenal.All.Count ? Arsenal.All[i].id : null);
         }
         public void RefillAll() { spareAmmo.Clear(); foreach (var g in hands) if (g != null) { g.ammo = Magazine(g.def); if (g.reload > 0) { g.reload = -1; if (g.model) g.model.Reload(-1); } } }
 
@@ -134,7 +135,7 @@ namespace ZB.Play
         public void Learn(string weapon, float amount)
         {
             int i = Arsenal.Get(weapon).index, before = Arsenal.TierFor(mastery[i]); mastery[i] = Mathf.Min(8000, mastery[i] + amount); int after = Arsenal.TierFor(mastery[i]); if (after == before) return;
-            var d = Arsenal.At(weapon, after); Ev.Note(d.name + " " + (after == 3 ? d.signature : Arsenal.TierNames[after]), after == 3 ? d.feature : d.mods[after - 1]); Ev.Ui("level"); rumble.Play(.15f, .4f, 150); evolved = true;
+            var d = Arsenal.At(weapon, after); Ev.Note(d.name + ", " + (after == 3 ? d.signature : Arsenal.TierNames[after]) + "||" + d.name + ", " + (after == 3 ? d.signature : after == 2 ? "élite" : "modifiée"), (after == 3 ? d.feature : d.mods[after - 1]) + "||Nouvelles pièces montées"); Ev.Ui("level"); rumble.Play(.15f, .4f, 150); evolved = true;
         }
         bool evolved;
         // New tier: same gun in the hand, new parts. Waits until the hands are free.
@@ -159,7 +160,7 @@ namespace ZB.Play
             if (g.reload > 0) { Reloading(g, dt, size); if (g.reload > 0 && !(g.ammo > 0 && Controls.Down(trigger) && g.reload > g.reloadTotal * .45f)) return; StopReload(g); }
             bool pulled = Controls.Held(trigger) || Controls.Wants(trigger, .16f) || AutoFire(g); if (!pulled) g.dry = false;
             bool hindered = busy > 0 || staggerFor > 0 || throwing || move == Move.Vault || move == Move.Finish || move == Move.Dodge && !dive && moveT < moveLength * dodgeFireAt;
-            if ((askReload && g.ammo < size || g.ammo <= 0 && g.timer < -.12f) && !hindered) { if (g.ammo <= 0 && pulled && !g.dry) { g.dry = true; Ev.Weapon(g.def.id, "empty"); } StartReload(g); return; }
+            if ((askReload && g.ammo < size || g.ammo <= 0 && (pulled || Settings.On("autoreload")) && g.timer < -.12f) && !hindered) { if (g.ammo <= 0 && pulled && !g.dry) { g.dry = true; Ev.Weapon(g.def.id, "empty"); } StartReload(g); return; }
             if (!pulled || hindered || g.timer > 0 || g.ammo <= 0) return;
             float interval = g.def.interval * stats.fire * (overdriveFor > 0 ? .5f : 1); g.timer = g.timer > -dt ? g.timer + interval : interval; Controls.Used(trigger); Shoot(g, hand);
         }

@@ -41,7 +41,7 @@ namespace ZB.Play
         public void Tick(float dt)
         {
             opening -= dt; recon -= dt; recovery -= dt; breach -= dt; cadence -= dt;
-            if (who == "saint" && recovery <= 0 && hero.health <= hero.stats.maxHealth * .3f && hero.Alive) { recovery = 30; hero.Heal(18); Ev.Note("Last responder", "+18 health"); }
+            if (who == "saint" && recovery <= 0 && hero.health <= hero.stats.maxHealth * .3f && hero.Alive) { recovery = 30; hero.Heal(18); Ev.Note("Last responder||Dernier secours", "+18"); }
         }
         public void Dodged() { if (who == "rook" && recon <= 0) { opening = 3; recon = 5; } }
         public float Against(ref Blow b)

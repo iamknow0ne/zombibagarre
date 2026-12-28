@@ -34,8 +34,9 @@ namespace ZB
         public static readonly float[] Boost = { 1, 1.2f, 1.4f, 1.7f };
         public static readonly List<Family> All = new List<Family>();
 
-        static string Pct(float v) { return (Mathf.Round(v * 1000) / 10).ToString("0.#"); }
-        static string N(float v) { return v.ToString("0.#"); }
+        // The interface translates these sentences by their numbers: keep wording, points and count of numbers as they are.
+        static readonly System.Globalization.CultureInfo inv = System.Globalization.CultureInfo.InvariantCulture;
+        static string Pct(float v) { return (Mathf.Round(v * 1000) / 10).ToString("0.#", inv); }
         static bool Blade(string[] e) { return e.Length > 0 && Arsenal.Get(e[0]).melee; }
         static bool Gun(string[] e) { return !Blade(e); }
         static bool Any(string[] e, Func<string, bool> test) { foreach (var k in e) if (test(k)) return true; return false; }
@@ -51,35 +52,35 @@ namespace ZB
             Add("speed", "Light on your feet", "Mobility", "utility", "boot", b => $"Move {Pct(.1f * b)}% faster. Dodge recovers {Pct(.1f * b)}% faster.", (s, b) => { s.speed *= 1 + .1f * b; s.dodgeWait *= 1 - .1f * b; });
             Add("health", "Second skin", "Survival", "survival", "heart", b => $"+{Mathf.Round(30 * b)} maximum health. Fully recover.", (s, b) => s.maxHealth += Mathf.Round(30 * b));
             Add("reload", "Sleight of hand", "Handling", "utility", "reload", b => $"Reload {Pct(.2f * b)}% faster. Fire {Pct(.08f * b)}% faster.", (s, b) => { s.reload *= 1 - .2f * b; s.fire *= 1 - .08f * b; });
-            Add("magnet", "Field medic", "Recovery", "survival", "magnet", b => $"+{N(1.2f * b)} m pickup reach. Heal {N(b)} per kill.", (s, b) => { s.pickup += 1.2f * b; s.lifeSteal += b; });
-            Add("ordnance", "More bang", "Ordnance", "attack", "bomb", b => $"Gain 2 throwables. They deal {Pct(.3f * b)}% more damage.", (s, b) => s.blast *= 1 + .3f * b);
-            Add("workshop", "Field armourer", "Evolution", "utility", "wrench", b => $"+{Mathf.Round(650 * b)} mastery to each weapon in hand.", (s, b) => { });
-            Add("armour", "Ballistic weave", "Defence", "survival", "shield", b => "+15 points of damage resistance, up to 60%.", (s, b) => s.cardResistance = Mathf.Min(.6f, s.cardResistance + .15f), (e, s) => s.cardResistance < .6f - 1e-4f);
-            Add("regeneration", "Keep breathing", "Recovery", "survival", "pulse", b => $"Recover {N(b)} health each second.", (s, b) => s.regen += b);
-            Add("piercing", "Through and through", "Ballistics", "attack", "pierce", b => "Rounds pierce one more enemy. +5% base weapon damage.", (s, b) => { s.pierce++; s.damage += .05f; }, (e, s) => Any(e, k => !Arsenal.Get(k).melee && k != "arc" && k != "launcher"));
-            Add("critical", "Deadeye", "Precision", "attack", "target", b => "+12 points of critical chance, up to 80% in all.", (s, b) => s.cardCrit = Mathf.Min(.8f, s.cardCrit + .12f), (e, s) => s.cardCrit < .8f - 1e-4f);
-            Add("magazine", "Extended magazines", "Capacity", "utility", "magazine", b => $"+{Pct(.25f * b)}% magazine capacity for both guns.", (s, b) => s.magazine += .25f * b, (e, s) => Gun(e));
-            Add("incendiary", "Dragon's breath", "Incendiary", "attack", "flame", b => $"Shots burn enemies for {N(b)} more seconds.", (s, b) => s.burn += b, (e, s) => Any(e, k => !Arsenal.Get(k).melee && k != "launcher"));
-            Add("frost", "Cold shoulder", "Control", "attack", "snow", b => $"Shots slow enemies by 45% for {N(1.5f * b)} more seconds.", (s, b) => s.frost += 1.5f * b, (e, s) => Any(e, k => !Arsenal.Get(k).melee && k != "arc" && k != "launcher"));
-            Add("blast", "Wide destruction", "Area control", "attack", "blast", b => $"+{Pct(.15f * b)}% explosion and blade radius.", (s, b) => s.blastRadius *= 1 + .15f * b);
-            Add("aegis", "Fresh plates", "Wave armour", "survival", "plates", b => $"+{Mathf.Round(15 * b)} armour at the start of every wave.", (s, b) => s.waveShield += Mathf.Round(15 * b));
-            Add("quartermaster", "Supply line", "Wave supply", "utility", "crate", b => "One more throwable after each cleared wave.", (s, b) => s.waveGrenades++);
-            Add("executioner", "Vital strike", "Critical power", "attack", "skull", b => $"Critical hits gain +{(.2f * b).ToString("0.00")}x damage (base 2x).", (s, b) => s.critPower += .2f * b);
-            Add("headhunter", "Giant killer", "Boss hunter", "attack", "crown", b => $"+{Pct(.2f * b)}% damage against bosses and brutes.", (s, b) => s.elite += .2f * b);
-            Add("brawler", "Point blank", "Close range", "attack", "fist", b => $"Hits within 4 m deal +{Pct(.15f * b)}% damage.", (s, b) => s.close += .15f * b);
-            Add("longshot", "Distant thunder", "Long range", "attack", "scope", b => $"Hits beyond 10 m deal +{Pct(.2f * b)}% damage.", (s, b) => s.far += .2f * b, (e, s) => Any(e, k => !Arsenal.Get(k).melee && k != "flame"));
-            Add("bloodhound", "Blood in the water", "Finishing", "attack", "drop", b => $"+{Pct(.2f * b)}% damage to enemies below half health.", (s, b) => s.wounded += .2f * b);
-            Add("cuts", "Sword saint", "Bladecraft", "attack", "swords", b => $"+{Pct(.2f * b)}% blade damage. Finishers that land heal {Mathf.Round(3 * b)}.", (s, b) => { s.slice += .2f * b; s.finisherHeal += Mathf.Round(3 * b); }, (e, s) => Blade(e));
-            Add("pyromaniac", "Cinder heart", "Fire specialist", "attack", "embers", b => $"+{Pct(.25f * b)}% fire damage, burning included.", (s, b) => s.fireDamage += .25f * b, (e, s) => s.burn > 0 || Any(e, k => k == "flame"));
-            Add("conductor", "High voltage", "Arc specialist", "attack", "bolt", b => $"+{Pct(.25f * b)}% electric damage.", (s, b) => s.electric += .25f * b, (e, s) => Any(e, k => k == "arc"));
-            Add("shatter", "Brittle bones", "Frost specialist", "attack", "crystal", b => $"+{Pct(.2f * b)}% damage to slowed enemies.", (s, b) => s.slowed += .2f * b, (e, s) => s.frost > 0 || Any(e, k => k == "arc"));
-            Add("afterimage", "Ghost step", "Dodge defence", "survival", "ghost", b => $"Each dodge refills {Mathf.Round(6 * b)} more armour.", (s, b) => s.dodgeShield += Mathf.Round(6 * b));
-            Add("dashpower", "Ambush", "Dodge attack", "attack", "arrow", b => $"+{Pct(.15f * b)}% damage for 3 seconds after a dodge.", (s, b) => s.ambush += .15f * b);
-            Add("medicreload", "Breathe between shots", "Reload recovery", "survival", "medical", b => $"Finishing a reload heals {Mathf.Round(2 * b)}.", (s, b) => s.reloadHeal += Mathf.Round(2 * b), (e, s) => Gun(e));
-            Add("scavenger", "Waste nothing", "Supply recovery", "survival", "pack", b => $"Every supply collected heals {Mathf.Round(3 * b)} more.", (s, b) => s.supplyHeal += Mathf.Round(3 * b));
-            Add("student", "Quick study", "Mastery", "utility", "book", b => $"Earn {Pct(.15f * b)}% more mastery from damage.", (s, b) => s.mastery += .15f * b);
+            Add("magnet", "Field medic", "Recovery", "survival", "magnet", b => $"+{(1.2f * b).ToString("0.0", inv)}m pickup reach. Heal {b.ToString("0.0", inv)} HP per kill.", (s, b) => { s.pickup += 1.2f * b; s.lifeSteal += b; });
+            Add("ordnance", "More bang", "Ordnance", "attack", "bomb", b => $"Gain 2 grenades. Grenades deal {Pct(.3f * b)}% more damage.", (s, b) => s.blast *= 1 + .3f * b);
+            Add("workshop", "Field armourer", "Evolution", "utility", "wrench", b => $"+{Mathf.Round(650 * b)} mastery to each equipped weapon type.", (s, b) => { });
+            Add("armour", "Ballistic weave", "Defence", "survival", "shield", b => "+15 percentage points of damage resistance, up to 60%.", (s, b) => s.cardResistance = Mathf.Min(.6f, s.cardResistance + .15f), (e, s) => s.cardResistance < .6f - 1e-4f);
+            Add("regeneration", "Keep breathing", "Recovery", "survival", "pulse", b => $"Recover {b.ToString("0.0", inv)} HP each second.", (s, b) => s.regen += b);
+            Add("piercing", "Through and through", "Ballistics", "attack", "pierce", b => "Projectiles pierce one more enemy. +5% base weapon damage.", (s, b) => { s.pierce++; s.damage += .05f; }, (e, s) => Any(e, k => !Arsenal.Get(k).melee && k != "arc" && k != "launcher"));
+            Add("critical", "Deadeye", "Precision", "attack", "target", b => "+12 percentage points of critical chance. Total chance is capped at 80%.", (s, b) => s.cardCrit = Mathf.Min(.8f, s.cardCrit + .12f), (e, s) => s.cardCrit < .8f - 1e-4f);
+            Add("magazine", "Extended magazines", "Capacity", "utility", "magazine", b => $"+{Pct(.25f * b)}% base magazine capacity for both guns.", (s, b) => s.magazine += .25f * b, (e, s) => Gun(e));
+            Add("incendiary", "Dragon's breath", "Incendiary", "attack", "flame", b => $"Shots burn enemies for {b.ToString("0.0", inv)} additional seconds.", (s, b) => s.burn += b, (e, s) => Any(e, k => !Arsenal.Get(k).melee && k != "launcher"));
+            Add("frost", "Cold shoulder", "Control", "attack", "snow", b => $"Shots slow enemies by 45% for {(1.5f * b).ToString("0.0", inv)} additional seconds.", (s, b) => s.frost += 1.5f * b, (e, s) => Any(e, k => !Arsenal.Get(k).melee && k != "arc" && k != "launcher"));
+            Add("blast", "Wide destruction", "Area control", "attack", "blast", b => $"+{Pct(.15f * b)}% explosion and melee radius.", (s, b) => s.blastRadius *= 1 + .15f * b);
+            Add("aegis", "Fresh plates", "Wave armour", "survival", "plates", b => $"Wave-start shield +{Mathf.Round(15 * b)}. Refills to this allowance at every new wave.", (s, b) => s.waveShield += Mathf.Round(15 * b));
+            Add("quartermaster", "Supply line", "Wave supply", "utility", "crate", b => "Gain one extra grenade after each cleared wave.", (s, b) => s.waveGrenades++);
+            Add("executioner", "Vital strike", "Critical power", "attack", "skull", b => $"Critical hits gain +{(.2f * b).ToString("0.00", inv)}× damage (base 2×).", (s, b) => s.critPower += .2f * b);
+            Add("headhunter", "Giant killer", "Boss hunter", "attack", "crown", b => $"Weapon damage against bosses and brutes +{Pct(.2f * b)}%.", (s, b) => s.elite += .2f * b);
+            Add("brawler", "Point blank", "Close range", "attack", "fist", b => $"Direct weapon hits within 4m deal +{Pct(.15f * b)}% damage.", (s, b) => s.close += .15f * b);
+            Add("longshot", "Distant thunder", "Long range", "attack", "scope", b => $"Direct weapon hits beyond 10m deal +{Pct(.2f * b)}% damage.", (s, b) => s.far += .2f * b, (e, s) => Any(e, k => !Arsenal.Get(k).melee && k != "flame"));
+            Add("bloodhound", "Blood in the water", "Finishing", "attack", "drop", b => $"Direct weapon hits against enemies below half health deal +{Pct(.2f * b)}% damage.", (s, b) => s.wounded += .2f * b);
+            Add("cuts", "Sword saint", "Bladecraft", "attack", "swords", b => $"Blade damage +{Pct(.2f * b)}%. Three-hit finishers heal {Mathf.Round(3 * b)} HP on contact.", (s, b) => { s.slice += .2f * b; s.finisherHeal += Mathf.Round(3 * b); }, (e, s) => Blade(e));
+            Add("pyromaniac", "Cinder heart", "Fire specialist", "attack", "embers", b => $"Weapon fire damage and burn ticks +{Pct(.25f * b)}%.", (s, b) => s.fireDamage += .25f * b, (e, s) => s.burn > 0 || Any(e, k => k == "flame"));
+            Add("conductor", "High voltage", "Arc specialist", "attack", "bolt", b => $"Electric weapon damage +{Pct(.25f * b)}%.", (s, b) => s.electric += .25f * b, (e, s) => Any(e, k => k == "arc"));
+            Add("shatter", "Brittle bones", "Frost specialist", "attack", "crystal", b => $"Direct weapon hits against slowed enemies deal +{Pct(.2f * b)}% damage.", (s, b) => s.slowed += .2f * b, (e, s) => s.frost > 0 || Any(e, k => k == "arc"));
+            Add("afterimage", "Ghost step", "Dodge defence", "survival", "ghost", b => $"Dodge-shield allowance +{Mathf.Round(6 * b)}. Each dodge refills to this allowance.", (s, b) => s.dodgeShield += Mathf.Round(6 * b));
+            Add("dashpower", "Ambush", "Dodge attack", "attack", "arrow", b => $"After a dodge, direct weapon damage +{Pct(.15f * b)}% for 3 seconds.", (s, b) => s.ambush += .15f * b);
+            Add("medicreload", "Breathe between shots", "Reload recovery", "survival", "medical", b => $"Completing a reload heals {Mathf.Round(2 * b)} HP.", (s, b) => s.reloadHeal += Mathf.Round(2 * b), (e, s) => Gun(e));
+            Add("scavenger", "Waste nothing", "Supply recovery", "survival", "pack", b => $"Every collected supply heals {Mathf.Round(3 * b)} extra HP.", (s, b) => s.supplyHeal += Mathf.Round(3 * b));
+            Add("student", "Quick study", "Mastery", "utility", "book", b => $"Earn {Pct(.15f * b)}% more mastery from enemy damage.", (s, b) => s.mastery += .15f * b);
             // The old card repaired your car. There are no cars to drive here yet, so the engineer opens better crates.
-            Add("engineer", "Roadside repair", "Salvage", "utility", "wheel", b => $"Supply crates mend {Mathf.Round(10 * b)} armour and pay {Mathf.Round(10 * b)} more coins.", (s, b) => s.cacheBonus += 10 * b);
+            Add("engineer", "Roadside repair", "Salvage", "utility", "wheel", b => $"Supply crates mend {Mathf.Round(10 * b)} armour and pay {Mathf.Round(10 * b)} more coins.||Les caisses rendent {Mathf.Round(10 * b)} d’armure et {Mathf.Round(10 * b)} pièces de plus.", (s, b) => s.cacheBonus += 10 * b);
         }
 
         public static Family Get(string id) { foreach (var f in All) if (f.id == id) return f; return null; }

@@ -21,7 +21,7 @@ namespace ZB.Play
         public override void Begin(FoeKind k, int seed, Vector3 at, float healthScale)
         {
             base.Begin(k, seed, at, healthScale); returned = Run.wave > 4; speedScale = Difficulty.Now.speed; awake = true; mind = Mind.Hunt; step = Step.Arrive; t = 2.4f; body.Act("roar"); Ev.Voice(body, "roar");
-            Run.boss = body; Run.bossHealth = Run.bossMax = maxHealth; Run.bossPhase = 1; Run.bossName = returned ? "The Bell Warden returns" : "The Bell Warden"; Ev.BossStart(body); Cams.Bump(at, 8, .8f);
+            Run.boss = body; Run.bossHealth = Run.bossMax = maxHealth; Run.bossPhase = 1; Run.bossName = "warden"; Ev.BossStart(body); Cams.Bump(at, 8, .8f);
         }
 
         public override void Think()
@@ -53,18 +53,18 @@ namespace ZB.Play
 
         // ---------- choosing ----------
         void Stalk(float seconds) { open = false; step = Step.Stalk; t = seconds; mind = Mind.Hunt; }
-        void Rest(float seconds, bool bare) { step = Step.Rest; t = seconds * (Raging ? .8f : 1); open = bare; mind = Mind.Recover; if (bare && !taught) { taught = true; Ev.Note("Its heart is open", "Aim for the chest"); } }
+        void Rest(float seconds, bool bare) { step = Step.Rest; t = seconds * (Raging ? .8f : 1); open = bare; mind = Mind.Recover; if (bare && !taught) { taught = true; Ev.Note("Its heart is open||Son cœur est à nu", "Aim for the chest||Visez la poitrine"); } }
 
         void Choose(float d)
         {
             count++; int adds = Horde.alive.Count - 1;
             if (count % 5 == 4 && adds < 5) { step = Step.Summon; Tell("roar", 1.1f); return; }
             if (d < 5.6f && count % 3 != 0) { step = Step.Sweep; Tell("attack", Raging ? .82f : .98f); Tells.Fan(this, pos, face, 5.4f, 108, t); return; }
-            if (d > 6 && sees && count % 2 == 0) { step = Step.Charge; Tell("attack2", 1.15f); dir = face; runLeft = Mathf.Clamp(d + 6, 9, 21); Tells.Lane(this, pos, face, runLeft, 2.7f, 1.15f); return; }
+            if (d > 6 && sees && count % 2 == 0) { step = Step.Charge; Tell("attack2", 1.15f); dir = face; runLeft = Mathf.Clamp(d + 6, 9, 21); Tells.Lane(this, pos, face, runLeft, 2.7f, t); return; }
             if (d > 15) { Stalk(1.2f); count--; return; }
             step = Step.Toll; Tell("roar", 1.2f); Tells.Disc(this, pos, 3.4f, 1.2f);
         }
-        void Tell(string action, float seconds) { mind = Mind.Wind; open = false; t = seconds; Play(action, seconds); Say(action == "roar" ? "roar" : "attack", 3); }
+        void Tell(string action, float seconds) { mind = Mind.Wind; open = false; t = Play(action, seconds); Say(action == "roar" ? "roar" : "attack", 3); }
 
         // ---------- toll ----------
         void Toll()
@@ -97,7 +97,7 @@ namespace ZB.Play
             if (Town.I) Town.I.Damage(pos + face * 3 + Vector3.up, 2.6f, new Hit { amount = 220, force = 900, type = Dmg.Blunt, point = pos + face * 3 + Vector3.up, dir = Vector3.Cross(Vector3.up, face), normal = Vector3.up, weapon = "", by = body });
             float d = Geo.FlatDistance(pos, h.Pos); var to = Geo.FlatDir(pos, h.Pos, face);
             if (d < radius + h.body.radius && Vector3.Angle(face, to) < half + 6) h.Hurt(new Hit { amount = damage, force = 380, type = Dmg.Blunt, point = h.Chest, dir = to, normal = -to, weapon = "", by = body });
-            if (again) { step = Step.Back; Tell("attack", .68f); Tells.Disc(this, pos, 5.8f, .68f); } else Rest(1.25f, false);
+            if (again) { step = Step.Back; Tell("attack", .68f); Tells.Disc(this, pos, 5.8f, t); } else Rest(1.25f, false);
         }
         void Slam(float radius, float amount)
         {
@@ -143,7 +143,7 @@ namespace ZB.Play
         void Crack()
         {
             cracked = true; Tells.Cancel(this); open = false; step = Step.Crack; t = 2; mind = Mind.Wind; agent.velocity = Vector3.zero; Run.bossPhase = 2; ringsLeft = 0;
-            body.Act("roar"); Ev.Voice(body, "roar"); Ev.Broke(Chest, Surf.Metal, 1.5f); Ev.Note("The bell breaks", ""); Clock.Catch(.14f); Cams.Bump(pos, 9, .7f);
+            body.Act("roar"); Ev.Voice(body, "roar"); Ev.Broke(Chest, Surf.Metal, 1.5f); Ev.Note("The bell breaks||La cloche se brise", ""); Clock.Catch(.14f); Cams.Bump(pos, 9, .7f);
         }
         public override void React(in Hit h, in Blow b)
         {

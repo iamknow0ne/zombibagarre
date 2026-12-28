@@ -148,6 +148,8 @@ namespace ZB
                 case GamepadButton.DpadUp: return "Up"; case GamepadButton.DpadDown: return "Down"; case GamepadButton.DpadLeft: return "Left"; default: return "Right";
             }
         }
+        // Raw code of what is bound: 0 nothing, below 1000 a Key, 1000 on a mouse button, 2000 on a pad button.
+        public static int CodeOf(Do a, bool pad) { var b = binds[(int)a]; return pad ? b.pad : b.a != 0 ? b.a : b.b; }
         // For prompts: the button of the device in hand.
         public static string Prompt(Do a) { var b = binds[(int)a]; return Run.device == "gamepad" ? Name(b.pad) : Name(b.a != 0 ? b.a : b.b); }
         public static string NameOf(Do a)

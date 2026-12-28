@@ -31,18 +31,18 @@ namespace ZB.Play
 
         void Prepare(Move m, float seconds, string action)
         {
-            move = m; mind = Mind.Wind; clock = seconds; struckHero = false; Play(action, seconds); if (Rng.Chance(.7f)) Say("attack", Rng.Range(2f, 5f));
+            move = m; mind = Mind.Wind; struckHero = false; clock = Play(action, seconds); if (Rng.Chance(.7f)) Say("attack", Rng.Range(2f, 5f));
         }
         void Finish() { if (token) { token = false; Horde.GiveTurn(this); } mind = Mind.Hunt; wait = kind.wait * Rng.Range(.8f, 1.4f); }
 
         void Swipe() { Prepare(Move.Swipe, kind.windup * Rng.Range(.92f, 1.12f), Rng.Chance(.5f) && kind.id != "runner" ? "attack2" : "attack"); }
-        void Slam() { Prepare(Move.Slam, kind.windup, "attack"); spot = pos + face * 1.1f; Tells.Disc(this, spot, 2.9f, kind.windup); }
+        void Slam() { Prepare(Move.Slam, kind.windup, "attack"); spot = pos + face * 1.1f; Tells.Disc(this, spot, 2.9f, clock); }
         void Burst() { Prepare(Move.Burst, kind.windup, "roar"); Tells.Disc(this, pos, 2.9f, kind.windup); }
         void Spit()
         {
             Prepare(Move.Spit, kind.windup, "spit"); var h = Hero.I;
             // Aims where the hero is going, a little short of perfect.
-            spot = h.Pos + Vector3.ClampMagnitude(Geo.Flat(h.velocity) * .55f, 3); if (Geo.Ground(spot, out var g)) spot = g; Tells.Disc(this, spot, 1.7f, kind.windup + .75f);
+            spot = h.Pos + Vector3.ClampMagnitude(Geo.Flat(h.velocity) * .55f, 3); if (Geo.Ground(spot, out var g)) spot = g; Tells.Disc(this, spot, 1.7f, clock + .75f);
         }
         void StartCharge()
         {

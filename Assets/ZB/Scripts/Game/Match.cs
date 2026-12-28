@@ -7,7 +7,7 @@ namespace ZB.Play
     public static class Match
     {
         public static float coldFor; public static int rerolls; public static bool endless, extracting; public static float extraction;   // 0..1
-        static float streakLeft, clearedIn = -1, deadFor; static int dropCount, cratesWanted; static readonly HashSet<string> told = new HashSet<string>();
+        public static float StreakLeft => Mathf.Clamp01(streakLeft / 3.5f); static float streakLeft, clearedIn = -1, deadFor; static int dropCount, cratesWanted; static readonly HashSet<string> told = new HashSet<string>();
         public static float damageTaken; public static int finishers; public static Vector3 exit;
 
         // ---------- start ----------
@@ -31,7 +31,7 @@ namespace ZB.Play
         public static void NextWave()
         {
             var h = Hero.I; h.armour = Mathf.Max(h.armour, h.stats.waveShield); if (Run.wave > 0) h.grenades += h.stats.waveGrenades; Waves.Begin(Run.wave + 1);
-            if (Run.wave == 1) Tip("start", "Hold together", "Aim for the head. " + Controls.Prompt(Do.Dodge) + " to dodge, " + Controls.Prompt(Do.View) + " to change the camera."); if (Run.wave == 2) Tip("focus", "Focus", Controls.Prompt(Do.Focus) + " slows everything but your aim. Kills refill it."); if (Run.wave == 3) Tip("finish", "Staggered", "Strike a reeling foe with " + Controls.Prompt(Do.Melee) + " to finish it.");
+            if (Run.wave == 1) Tip("start", "Hold together||Tenez bon", "Aim for the head. " + Controls.Prompt(Do.Dodge) + " to dodge, " + Controls.Prompt(Do.View) + " to change the camera.||Visez la tête. " + Controls.Prompt(Do.Dodge) + " pour esquiver, " + Controls.Prompt(Do.View) + " pour changer de vue."); if (Run.wave == 2) Tip("focus", "Focus||Sang-froid", Controls.Prompt(Do.Focus) + " slows everything but your aim. Kills refill it.||" + Controls.Prompt(Do.Focus) + " ralentit tout, sauf votre visée. Tuer le recharge."); if (Run.wave == 3) Tip("finish", "Staggered||Sonné", "Strike a reeling foe with " + Controls.Prompt(Do.Melee) + " to finish it.||Frappez un ennemi sonné avec " + Controls.Prompt(Do.Melee) + " pour l’achever.");
         }
         public static void Tip(string id, string title, string text) { if (Settings.On("tips") && told.Add(id)) Ev.Note(title, text); }
 
@@ -75,7 +75,7 @@ namespace ZB.Play
         static void OpenExit()
         {
             extracting = true; extraction = 0; exit = Town.I.start; float far = 0; foreach (var g in Town.I.caches) { float d = Geo.FlatDistance(g, Hero.I.Pos); if (d > far && d < 60) { far = d; exit = g; } }
-            if (Geo.Ground(exit, out var p)) exit = p; Ev.Note("Extraction", "The truck is waiting. Reach the light."); mark = Tells.Mark(extractKey, 3, new Color(.35f, .75f, .5f)); mark.at = exit; beacon = Supplies.Beacon(exit, new Color(.45f, 1, .65f), 14);
+            if (Geo.Ground(exit, out var p)) exit = p; Ev.Note("Extraction", "The truck is waiting. Reach the light.||Le camion attend. Rejoignez la lumière."); mark = Tells.Mark(extractKey, 3, new Color(.35f, .75f, .5f)); mark.at = exit; beacon = Supplies.Beacon(exit, new Color(.45f, 1, .65f), 14);
         }
         static Tell mark; static GameObject beacon; static readonly object extractKey = new object();
         static void Extract(float dt)
@@ -132,7 +132,7 @@ namespace ZB.Play
         static void Open(float dt)
         {
             if (near == null) { opening = 0; if (!Match.extracting) Run.hint = ""; return; }
-            Run.hint = opening > 0 ? "Opening " + Mathf.RoundToInt(opening * 100) + "%" : "Hold " + Controls.Prompt(Do.Interact) + " to open"; if (!Controls.Held(Do.Interact)) { opening = 0; return; } if (opening == 0) Hero.I.body.Act("interact");
+            Run.hint = opening > 0 ? "Opening " + Mathf.RoundToInt(opening * 100) + "%||Ouverture " + Mathf.RoundToInt(opening * 100) + " %" : "{use} prompt.crate"; if (!Controls.Held(Do.Interact)) { opening = 0; return; } if (opening == 0) Hero.I.body.Act("interact");
             if ((opening += dt / .55f) < 1) return; var at = near.go.transform.position; Object.Destroy(near.go); items.Remove(near); opening = 0; float extra = Hero.I.stats.cacheBonus; Hero.I.armour = Mathf.Min(120, Hero.I.armour + extra); Progress.GainCoins(35 + Mathf.RoundToInt(extra)); Progress.GainXp(20); Ev.Pickup("crate", at); Drop(at + Vector3.right * .6f, "ammo"); Drop(at - Vector3.right * .6f, null); Drop(at + Vector3.forward * .7f, "grenade");
         }
 
@@ -144,7 +144,7 @@ namespace ZB.Play
                 case "health": h.Heal(30 + h.traits.Dressing); break; case "shield": h.armour = Mathf.Min(120, h.armour + 60); break; case "overdrive": h.overdriveFor = 12; break; case "freeze": Match.coldFor = 8; break;
                 case "double": h.doubleFor = 15; break; case "grenade": h.grenades += 2; break; case "ammo": h.RefillAll(); break; case "nova": Combat.Blast(h.Pos + Vector3.up * .3f, 8, 220, Dmg.Blast, null, 0); break;
             }
-            Ev.Pickup(kind, at); h.rumble.Play(.2f, .5f, 140); foreach (var k in Kinds) if (k.id == kind) Ev.Note(k.name, k.text);
+            Ev.Pickup(kind, at); h.rumble.Play(.2f, .5f, 140); 
         }
         public static void Clear() { foreach (var i in items) if (i.go) Object.Destroy(i.go); items.Clear(); near = null; opening = 0; Run.hint = ""; }
         public static bool Nearest(Vector3 from, float reach, out Vector3 at, out bool crate)
