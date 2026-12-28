@@ -87,7 +87,7 @@ namespace ZB.Play
             Focus.Reward(critical || b.limb == Limb.Head || b.finisher);
             Match.Killed(f, h);
             // Bodies drop where they are killed; only blasts and the hammer send them anywhere.
-            var last = h; last.force = Mathf.Min(h.force, b.type == Dmg.Blast ? 200 : b.type == Dmg.Blunt ? 110 : 60); f.Fall(last);
+            var last = h; last.force = Mathf.Min(h.force, b.type == Dmg.Blast ? 105 : b.type == Dmg.Blunt ? 80 : 45); f.Fall(last);
         }
 
         // ---------- pairings: what one weapon does after another ----------

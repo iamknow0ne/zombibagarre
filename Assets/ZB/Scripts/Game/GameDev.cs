@@ -96,6 +96,15 @@ namespace ZB
             return b.ToString();
         }
 
+        // The light version: threads, triangles, draws, over the last 60 frames. Costs nothing itself.
+        static readonly string[] counts = { "Triangles Count", "Draw Calls Count", "SetPass Calls Count", "Shadow Casters Count", "Visible Skinned Meshes Count" }; static Unity.Profiling.ProfilerRecorder[] counting;
+        public static string Times()
+        {
+            if (counting == null) { counting = new Unity.Profiling.ProfilerRecorder[counts.Length]; for (int i = 0; i < counts.Length; i++) counting[i] = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, counts[i], 60); return "again in a second"; }
+            UnityEngine.FrameTimingManager.CaptureFrameTimings(); uint n = UnityEngine.FrameTimingManager.GetLatestTimings(60, timings); var cpu = new List<double>(); double main = 0, render = 0, gpu = 0; for (int i = 0; i < n; i++) { cpu.Add(timings[i].cpuFrameTime); main += timings[i].cpuMainThreadFrameTime; render += timings[i].cpuRenderThreadFrameTime; gpu += timings[i].gpuFrameTime; }
+            if (n == 0) return "no timings"; cpu.Sort(); var b = new StringBuilder("median frame " + cpu[(int)n / 2].ToString("0.0") + " best " + cpu[(int)n / 10].ToString("0.0") + " main " + (main / n).ToString("0.0") + " render " + (render / n).ToString("0.0") + " gpu " + (gpu / n).ToString("0.0") + " alive " + Horde.alive.Count); for (int i = 0; i < counts.Length; i++) b.Append(", " + counts[i].Replace(" Count", "") + " " + counting[i].LastValue); return b.ToString();
+        }
+
         // Where a frame goes: threads first, then the dearest things on the main thread. Call once to listen, again some seconds later for the answer.
         static readonly List<(string name, Unity.Profiling.ProfilerRecorder rec)> all = new List<(string, Unity.Profiling.ProfilerRecorder)>(); static readonly UnityEngine.FrameTiming[] timings = new UnityEngine.FrameTiming[60];
         public static string Frame()

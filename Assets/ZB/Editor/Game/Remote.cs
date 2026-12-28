@@ -29,14 +29,14 @@ namespace ZB.Ed
             switch (line)
             {
                 case "play": if (!UnityEngine.SceneManagement.SceneManager.GetActiveScene().path.EndsWith("Game.unity")) UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/ZB/Scenes/Game.unity"); EditorApplication.isPlaying = true; return "ok"; case "stop": EditorApplication.isPlaying = false; return "ok";
-                case "refresh": AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate); return "ok"; case "status": return "playing " + EditorApplication.isPlaying + " compiling " + EditorApplication.isCompiling + " failed " + EditorUtility.scriptCompilationFailed;
+                case "lods": return JoinLods.Make(); case "refresh": AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate); return "ok"; case "status": return "playing " + EditorApplication.isPlaying + " compiling " + EditorApplication.isCompiling + " failed " + EditorUtility.scriptCompilationFailed;
             }
-            var p = line.Split(' '); if (p[0] == "get") return Get(p[1]); if (p[0] == "shot") { Eye.file = "Captures/" + p[1] + ".jpg"; return "ok"; }
+            var p = line.Split(' '); if (p[0] == "get") return Get(p[1]); if (p[0] == "set") { int k = p[1].LastIndexOf('.'); var o = Find(p[1].Substring(0, k)).GetField(p[1].Substring(k + 1), BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static); o.SetValue(null, Read(p[2], o.FieldType)); return p[1] + " = " + p[2]; } if (p[0] == "shot") { Eye.file = "Captures/" + p[1] + ".jpg"; return "ok"; }
             int dot = p[0].LastIndexOf('.'); var t = Find(p[0].Substring(0, dot)); string name = p[0].Substring(dot + 1); var args = p.Skip(1).ToArray();
             var m = t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static).Where(x => x.Name == name && x.GetParameters().Length >= args.Length).OrderBy(x => x.GetParameters().Length).First(); var ps = m.GetParameters();
             return Convert.ToString(m.Invoke(null, ps.Select((q, i) => i < args.Length ? Read(args[i], q.ParameterType) : q.DefaultValue).ToArray()), CultureInfo.InvariantCulture);
         }
-        static Type Find(string n) { return typeof(Game).Assembly.GetType("ZB." + n) ?? typeof(Game).Assembly.GetType("ZB.Play." + n); }
+        static Type Find(string n) { return typeof(Game).Assembly.GetType("ZB." + n) ?? typeof(Game).Assembly.GetType("ZB.Play." + n) ?? typeof(Game).Assembly.GetType("ZB.Joined." + n); }
         static object Read(string s, Type t) { if (s == "null") return null; return t.IsEnum ? Enum.Parse(t, s) : Convert.ChangeType(s, t, CultureInfo.InvariantCulture); }
         static string Get(string path)
         {

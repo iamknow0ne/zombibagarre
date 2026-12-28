@@ -75,7 +75,7 @@ namespace ZB
         // three settings for the menu: 0 light, 1 normal, 2 everything
         public void Quality(int q)
         {
-            ssr.quality.value = q == 2 ? 2 : 1; ssr.enabled.value = q > 0; ssao.quality.value = q; fog.volumeSliceCount.value = q == 0 ? 40 : q == 1 ? 64 : 96; gi.enable.value = q == 2; Lamps.Shadows = q == 0 ? 2 : q == 1 ? 5 : 8; Lamps.Budget = q == 0 ? 16 : 26; sunData.SetShadowResolution(q == 0 ? 1024 : 2048);
+            ssr.quality.value = q == 2 ? 2 : 1; ssr.enabled.value = q > 0; ssao.quality.value = q; fog.volumeSliceCount.value = q == 0 ? 40 : q == 1 ? 64 : 96; gi.enable.value = q == 2; Lamps.Shadows = q == 0 ? 1 : q == 1 ? 2 : 3; QualitySettings.meshLodThreshold = q == 0 ? 8 : q == 1 ? 5 : 3; Lamps.Budget = q == 0 ? 16 : 26; sunData.SetShadowResolution(q == 0 ? 1024 : 2048);
         }
 #else
         void Build() { Rain(); } void Apply() { Shader.SetGlobalVector(ClimateId, new Vector4(wet, rain, Time.time, Flash)); Shader.SetGlobalVector(WindId, new Vector4(Wind.x, 0, Wind.y, wind)); }
