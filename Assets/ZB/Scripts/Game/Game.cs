@@ -40,9 +40,22 @@ namespace ZB
         static bool Step(IEnumerator e) { try { return e.MoveNext(); } catch (Exception x) { Debug.LogException(x); return false; } }
         IEnumerator BuildTown()
         {
-            building = true; Enter("loading"); Run.loading = 0; yield return null; var town = Town.I ? Town.I : Make.Town(); Town.I = town;
-            var work = town.Build(Run.town, 73); float shown = 0; while (work.MoveNext()) { if (Run.loading <= shown) Run.loading = Mathf.Min(.6f, Run.loading + .004f); shown = Run.loading; yield return work.Current; }
-            Physics.SyncTransforms(); Run.loading = .62f; yield return Nav.Bake(town); yield return Folk.Arrive(); for (int i = 0; i < Loading.Count; i++) { var step = Loading[i](); int beat = 0; while (Step(step)) { Run.loading = .65f + .34f * (i + 1 - Mathf.Exp(-beat++ / 60f)) / Loading.Count; yield return step.Current; } } town.Hour(3); yield return Rehearse(); Run.loading = 1; building = false; Ready = true; Cams.ForgetDrift(); Enter("menu"); if (Progress.problem != "") Ev.Note("Save", Progress.problem);
+            building = true; Enter("loading"); Run.loading = 0; yield return null; Run.town = Campaign.Chosen; yield return Raise(.6f); var town = Town.I;
+            for (int i = 0; i < Loading.Count; i++) { var step = Loading[i](); int beat = 0; while (Step(step)) { Run.loading = .65f + .34f * (i + 1 - Mathf.Exp(-beat++ / 60f)) / Loading.Count; yield return step.Current; } } yield return Rehearse(); Run.loading = 1; building = false; Ready = true; Cams.ForgetDrift(); Enter("menu"); if (Progress.problem != "") Ev.Note("Save", Progress.problem);
+        }
+
+        // Puts up the town in Run.town with its paths and people. `share` is how much of the bar that is worth.
+        IEnumerator Raise(float share)
+        {
+            var town = Town.I ? Town.I : Make.Town(); Town.I = town; var work = town.Build(Run.town, 73); float shown = 0, real = 0; Run.loading = 0;
+            while (work.MoveNext()) { if (Run.loading != shown) real = Run.loading; else real = Mathf.Min(1, real + .006f); shown = Run.loading = Mathf.Min(share, real * share); yield return work.Current; }
+            Physics.SyncTransforms(); Run.loading = share; yield return Nav.Bake(town); yield return Folk.Arrive(); town.Hour(Campaign.Now.hour);
+        }
+        // Leaves one town for another: the old one is taken down and its memory given back before the new one is read.
+        IEnumerator Travel(string to, string hero, string weapon)
+        {
+            building = true; Ready = false; Sweep(); Enter("loading"); Run.loading = 0; yield return null; Folk.Leave(); Nav.Clear(); if (Town.I) Destroy(Town.I.gameObject); yield return null; yield return null; Town.I = null; yield return Resources.UnloadUnusedAssets(); GC.Collect(); yield return null;
+            Run.town = to; yield return Raise(.94f); Cams.ForgetDrift(); Cams.Drift(.02f); for (int i = 0; i < 8; i++) yield return null; Run.loading = 1; building = false; Ready = true; if (hero != null) StartRun(hero, weapon); else Enter("menu");
         }
 
         // Everything that appears for the first time costs a pause: let it happen once behind the loading page, in front of the real lens.
@@ -51,6 +64,7 @@ namespace ZB
             var cast = new List<GameObject>(); Body b = null; try { b = Make.Hero(Survivors.LockOf(Progress.P.hero) == "" ? Progress.P.hero : "rook"); } catch (Exception x) { Debug.LogException(x); } if (b) cast.Add(b.gameObject); Cams.ForgetDrift(); Cams.Drift(.02f); yield return null;
             var foes = new List<Body>(); foreach (var k in new[] { "walker", "runner", "armored" }) { var f = Make.Foe(k, 5); if (f) foes.Add(f); yield return null; } var w = Make.Weapon("carbine", 0); if (w) cast.Add(w.gameObject); Supplies.Drop(Town.I.start, "ammo"); var c = Cams.cam.transform;
             for (int i = 0; i < 14; i++) { Cams.Drift(.02f); int n = 0; if (b) { b.transform.position = c.position + c.forward * 4 - Vector3.up; b.Drive(Vector3.zero, -c.forward, c.position, 0); } if (w) w.transform.position = c.position + c.forward * 2; foreach (var f in foes) { f.transform.position = c.position + c.forward * 6 + c.right * (n++ - 1) - Vector3.up; f.Drive(Vector3.zero, -c.forward, c.position, 0); } if (i == 4 && foes.Count > 0) Ev.Impact(foes[0].transform.position + Vector3.up, -c.forward, c.forward, Surf.Flesh, Dmg.Bullet); if (i == 6) Ev.Impact(c.position + c.forward * 3, Vector3.up, Vector3.down, Surf.Stone, Dmg.Bullet); yield return null; }
+            if (foes.Count > 1) { var last = foes[foes.Count - 1]; foes.RemoveAt(foes.Count - 1); var h = new Hit { amount = 99, force = 40, type = Dmg.Bullet, point = last.transform.position + Vector3.up * 1.6f, dir = c.forward, normal = -c.forward, killing = true, weapon = "carbine", limb = Limb.Head }; last.Sever(Limb.Head, h); last.Die(h); for (int i = 0; i < 6; i++) yield return null; Swept(); }     // the first death
             foreach (var f in foes) Horde.TakeAway(f); foreach (var g in cast) Destroy(g); Supplies.Clear(); Tells.Clear(); yield return null;
         }
 
@@ -66,7 +80,7 @@ namespace ZB
 
         void StartRun(string hero, string weapon)
         {
-            if (!Ready || building) return; wantedHero = Survivors.LockOf(hero) == "" ? hero : "rook"; wantedWeapon = Arsenal.Has(weapon) && Progress.WeaponLock(weapon) == "" ? weapon : "carbine"; Progress.P.hero = wantedHero; Progress.P.weapon = wantedWeapon; Sweep();
+            if (!Ready || building) return; string town = Campaign.Chosen; if (Town.I.id != town) { StartCoroutine(Travel(town, hero, weapon)); return; } wantedHero = Survivors.LockOf(hero) == "" ? hero : "rook"; wantedWeapon = Arsenal.Has(weapon) && Progress.WeaponLock(weapon) == "" ? weapon : "carbine"; Progress.P.hero = wantedHero; Progress.P.weapon = wantedWeapon; Sweep();
             Run.hero = wantedHero; Run.difficulty = Difficulty.All[(int)Settings.Get("difficulty")].id; Match.Begin(); var at = Town.I.start; if (Nav.Sample(at, out var p, 8)) at = p; var h = Hero.Create(wantedHero, wantedWeapon, at + Vector3.up * .03f, rumble);
             Physics.SyncTransforms(); Focus.Reset(); Cams.Behind(h); Controls.Forget(); Enter("play"); Run.lull = 3.5f; Supplies.Crates(2);
         }

@@ -164,7 +164,7 @@ namespace ZB
         // The people who stayed keep their counters in front of a house: the nearest honest wall to where they would like to be.
         void Fronts()
         {
-            fronts.Clear(); var s = new Vector2(start.x, start.z); var wish = plan.folk ?? (id == "saint-roch" ? new Dictionary<string, float[]> { ["mara"] = new[] { -18f, -23f }, ["lenoir"] = new[] { -44f, 0f }, ["nocturne"] = new[] { 46f, -1f } } : new Dictionary<string, float[]> { ["mara"] = new[] { s.x, s.y - 26 }, ["lenoir"] = new[] { s.x - 34, s.y }, ["nocturne"] = new[] { s.x + 34, s.y } });
+            fronts.Clear(); var s = new Vector2(start.x, start.z); var wish = plan.folk ?? (id == "saint-roch" ? new Dictionary<string, float[]> { ["mara"] = new[] { -18f, -23f }, ["lenoir"] = new[] { -44f, 0f }, ["nocturne"] = new[] { 46f, -1f } } : id == "port-des-cendres" ? new Dictionary<string, float[]> { ["mara"] = new[] { -52f, 11f }, ["lenoir"] = new[] { 9f, 13f }, ["nocturne"] = new[] { -64f, 20f } } : new Dictionary<string, float[]> { ["mara"] = new[] { s.x, s.y - 26 }, ["lenoir"] = new[] { s.x - 34, s.y }, ["nocturne"] = new[] { s.x + 34, s.y } });
             foreach (var w in wish)
             {
                 var want = new Vector2(w.Value[0], w.Value[1]); float best = 9999; Vector3 at = start; Vector2 face = Vector2.up; foreach (var b in plan.buildings)

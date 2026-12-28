@@ -4,24 +4,34 @@ using UnityEngine;
 // The campaign as data, and the director that decides who comes, from where and when.
 namespace ZB.Play
 {
-    public sealed class District { public string id, name, subtitle, boss, condition, bias; public bool built; }
+    // A town of the campaign. Names are "town.<id>" in the interface's table; waves are in Waves.Of; `level` is how many waves harder it starts.
+    public sealed class District { public string id, boss; public int level; public float hour = 3; public bool built; }
 
     public static class Campaign
     {
-        // Eight towns of four waves in the old game. Only Saint-Roch stands today; it is played twice through (waves 1 to 8), then extraction, then endless.
-        public const int TownWaves = 8, AllWaves = 32;
+        // Each town: eight waves, a warden in the fourth and the eighth, extraction, then the next town opens and this one can be held for ever.
+        public const int TownWaves = 8;
         public static readonly District[] Districts =
         {
-            new District { id = "saint-roch", name = "Saint-Roch", subtitle = "The quarantined quarter", boss = "warden", condition = "A quiet street. Until it isn't.", bias = "walker", built = true },
-            new District { id = "port-des-cendres", name = "Port des Cendres", subtitle = "The abandoned docks", boss = "dredger", condition = "Fast packs. Ranged fire. Nowhere to hide.", bias = "runner" },
-            new District { id = "les-serres", name = "Les Serres", subtitle = "The infected gardens", boss = "bloom", condition = "Acid spitters and volatile growth.", bias = "spitter" },
-            new District { id = "la-fonderie", name = "La Fonderie", subtitle = "The last furnace", boss = "cinder", condition = "Armoured hordes. One final extraction.", bias = "armored" },
-            new District { id = "canopee-noire", name = "Canopée Noire", subtitle = "The lost jungle", boss = "root", condition = "Dense growth. Burning paths.", bias = "volatile" },
-            new District { id = "les-dents-blanches", name = "Les Dents Blanches", subtitle = "The mountain pass", boss = "avalanche", condition = "Rock faces and frozen switchbacks.", bias = "armored" },
-            new District { id = "terres-rouges", name = "Terres Rouges", subtitle = "The badlands", boss = "reaper", condition = "Open ground. Volatile fuel.", bias = "runner" },
-            new District { id = "marais-mort", name = "Marais Mort", subtitle = "The drowned frontier", boss = "fen", condition = "One final stand beyond the marsh.", bias = "spitter" },
+            new District { id = "saint-roch", boss = "warden", built = true }, new District { id = "port-des-cendres", boss = "dredger", level = 3, built = true },
+            new District { id = "les-serres", boss = "bloom", level = 6 }, new District { id = "la-fonderie", boss = "cinder", level = 9 }, new District { id = "canopee-noire", boss = "root", level = 12 },
+            new District { id = "les-dents-blanches", boss = "avalanche", level = 15 }, new District { id = "terres-rouges", boss = "reaper", level = 18 }, new District { id = "marais-mort", boss = "fen", level = 21 },
         };
-        public static District ForWave(int wave) { return Districts[Mathf.Clamp((wave - 1) / 4, 0, Districts.Length - 1)]; }
+        // Can this build show that town? A browser that has not brought its files yet says no.
+#if ZB_WEB
+        public static System.Func<string, bool> Here = id => id == "saint-roch";
+#else
+        public static System.Func<string, bool> Here = id => true;
+#endif
+        public static District Get(string id) { foreach (var d in Districts) if (d.id == id) return d; return Districts[0]; }
+        public static District Now => Get(Town.I ? Town.I.id : Run.town);
+        public static bool Playable(string id) { var d = Get(id); return d.id == id && d.built && Here(id); }
+        public static District Next { get { int i = System.Array.IndexOf(Districts, Now) + 1; return i < Districts.Length && Playable(Districts[i].id) ? Districts[i] : null; } }
+        public static bool Opened(string id) { return Playable(id) && (id == Districts[0].id || Progress.P.towns.Contains(id) || Settings.On("sandbox")); }
+        public static List<string> Open { get { var l = new List<string>(); foreach (var d in Districts) if (Opened(d.id)) l.Add(d.id); return l; } }
+        // Where the next night begins: the town last chosen, as long as it stands and is open.
+        public static string Chosen => Opened(Progress.P.town) ? Progress.P.town : Districts[0].id;
+        public static void Left() { var n = Next; if (n == null || Progress.P.towns.Contains(n.id)) return; Progress.P.towns.Add(n.id); Progress.Save(true); Ev.Note("camp.opened", "town." + n.id); }
     }
 
     public sealed class WavePlan
@@ -36,7 +46,23 @@ namespace ZB.Play
         public static WavePlan Plan => plan; public static bool Fighting { get; private set; }
 
         // Saint-Roch, wave by wave. Each brings one new idea and leaves room to learn it.
-        static WavePlan Of(int w)
+        static WavePlan Of(int w) { return Campaign.Now.id == "port-des-cendres" && w <= 8 ? Port(w) : w <= 8 ? Quarter(w) : Endless(w); }
+        // Port des Cendres: fewer of the slow, more that run and spit, and nowhere to stand with one's back to the water.
+        static WavePlan Port(int w)
+        {
+            switch (w)
+            {
+                case 1: return new WavePlan { title = "Low tide||Marée basse", count = 26, together = 15, gap = .85f, weather = "fog", mix = new[] { ("walker", .68f, 45), ("runner", .32f, 7) } };
+                case 2: return new WavePlan { title = "Ropes in the fog||Des cordes dans la brume", note = "They spit from the containers||Ils crachent depuis les conteneurs", count = 36, together = 21, gap = .7f, weather = "fog", mix = new[] { ("walker", .48f, 45), ("runner", .38f, 10), ("spitter", .14f, 4) } };
+                case 3: return new WavePlan { title = "Fish market||La criée", note = "Fuel burns longer than they do||Le carburant brûle plus longtemps qu’eux", count = 46, together = 27, gap = .6f, weather = "rain", mix = new[] { ("walker", .38f, 45), ("runner", .38f, 12), ("spitter", .2f, 5), ("volatile", .04f, 2) } };
+                case 4: return new WavePlan { title = "The Dredger||La Drague", note = "It comes up from the water||Elle remonte de l’eau", count = 20, together = 12, gap = 2.2f, boss = "dredger", weather = "storm", mix = new[] { ("walker", .4f, 6), ("runner", .42f, 5), ("spitter", .18f, 2) } };
+                case 5: return new WavePlan { title = "Rust||Rouille", note = "Dockers in harness, brutes behind them||Des dockers harnachés, des brutes derrière", count = 58, together = 34, gap = .46f, weather = "clear", mix = new[] { ("walker", .32f, 45), ("runner", .34f, 13), ("spitter", .16f, 5), ("armored", .1f, 4), ("brute", .08f, 3) } };
+                case 6: return new WavePlan { title = "Night tide||Marée de nuit", count = 70, together = 40, gap = .4f, weather = "rain", mix = new[] { ("walker", .3f, 45), ("runner", .34f, 14), ("spitter", .16f, 6), ("volatile", .1f, 5), ("armored", .06f, 3), ("brute", .04f, 2) } };
+                case 7: return new WavePlan { title = "Nobody sails||Personne n’appareille", count = 88, together = 45, gap = .32f, weather = "fog", mix = new[] { ("walker", .28f, 45), ("runner", .36f, 16), ("spitter", .15f, 6), ("volatile", .09f, 5), ("armored", .07f, 4), ("brute", .05f, 3) } };
+                default: return new WavePlan { title = "The cable snaps||Le câble lâche", count = 26, together = 14, gap = 2, boss = "dredger", health = 1.45f, weather = "storm", mix = new[] { ("walker", .25f, 45), ("runner", .4f, 6), ("spitter", .2f, 3), ("volatile", .15f, 3) } };
+            }
+        }
+        static WavePlan Quarter(int w)
         {
             switch (w)
             {
@@ -57,11 +83,11 @@ namespace ZB.Play
             int n = w - 8; bool bell = w % 4 == 0; float heavy = Mathf.Min(.16f, .06f + n * .008f);
             return new WavePlan
             {
-                title = "Endless, " + n + "||Sans fin, " + n, count = bell ? 20 + n : Mathf.Min(150, 84 + n * 5), together = bell ? 16 : Horde.Most, gap = Mathf.Max(.28f, .5f - n * .012f), boss = bell ? "warden" : null, health = bell ? 1.8f + n * .12f : 1, weather = n % 3 == 0 ? "storm" : n % 3 == 1 ? "rain" : "fog",
-                mix = new[] { ("walker", .4f, 45), ("runner", .24f, 13), ("spitter", .09f, 5), ("brute", heavy, 4), ("armored", .11f, 6), ("volatile", .1f, 6) }
+                title = "Endless, " + n + "||Sans fin, " + n, count = bell ? 20 + n : Mathf.Min(150, 84 + n * 5), together = bell ? 16 : Horde.Most, gap = Mathf.Max(.28f, .5f - n * .012f), boss = bell ? Campaign.Now.boss : null, health = bell ? 1.8f + n * .12f : 1, weather = n % 3 == 0 ? "storm" : n % 3 == 1 ? "rain" : "fog",
+                mix = new[] { ("walker", Campaign.Now.level > 0 ? .3f : .4f, 45), ("runner", Campaign.Now.level > 0 ? .3f : .24f, 13), ("spitter", Campaign.Now.level > 0 ? .13f : .09f, 5), ("brute", heavy, 4), ("armored", .11f, 6), ("volatile", .1f, 6) }
             };
         }
-        static float HealthOf(int w) { return (1 + (w - 1) * .085f) * Difficulty.Now.health; }
+        static float HealthOf(int w) { return (1 + (w - 1 + Campaign.Now.level) * .085f) * Difficulty.Now.health; }
 
         // ---------- starting ----------
         public static void Begin(int w)
@@ -81,7 +107,7 @@ namespace ZB.Play
         }
         static void Boss()
         {
-            var at = Gate(18, 40); if (!Nav.Sample(at, out at, 12, 1.15f)) at = Town.I.start; var f = Horde.Spawn(plan.boss, at, plan.health * Difficulty.Now.health); if (!f) GameDev.Problem("the boss found no place to stand");
+            var at = Harbour.I ? Harbour.I.bossGate : Gate(18, 40); if (!Nav.Sample(at, out at, 12, 1.15f)) at = Town.I.start; var f = Horde.Spawn(plan.boss, at, plan.health * Difficulty.Now.health); if (!f) GameDev.Problem("the boss found no place to stand");
         }
         // Called by the Warden and by GameDev: one more, outside the plan.
         public static Foe Extra(string kind, Vector3 at) { var f = Horde.Spawn(kind, at, HealthOf(Mathf.Max(1, Run.wave))); if (f && Fighting) { extras++; Run.foesTotal++; } return f; }

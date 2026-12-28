@@ -85,7 +85,7 @@ namespace ZB.Play
         {
             foreach (var q in Quests.All)
             {
-                if (q.metric != "fetch") continue; bool want = Quests.Active(q) && !Quests.Done(q), has = fetches.TryGetValue(q.id, out var g) && g; if (want == has) continue;
+                if (q.metric != "fetch") continue; bool want = Quests.Active(q) && !Quests.Done(q) && Quests.Local(q), has = fetches.TryGetValue(q.id, out var g) && g; if (want == has) continue;
                 if (!want) { Object.Destroy(g); fetches.Remove(q.id); continue; } g = Supplies.Look(q.npc == "lenoir" ? "health" : "grenade"); g.transform.position = SpotOf(q); g.transform.localScale *= 1.25f; var l = Supplies.Beacon(g.transform.position, new Color(1, .8f, .5f), 4); l.transform.SetParent(g.transform, true); fetches[q.id] = g;
             }
         }

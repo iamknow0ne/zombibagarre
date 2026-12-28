@@ -7,7 +7,7 @@ namespace ZB.Play
 {
     public sealed class Quest
     {
-        public string id, npc, metric, gear, relic, requires, hero, recruits, street; public int target = 1, coins, xp; public bool late;   // late: offered and counted from the fifth wave on
+        public string id, npc, metric, gear, relic, requires, hero, recruits, street, town; public int target = 1, coins, xp; public bool late;   // late: offered and counted from the fifth wave on
         public string Name => "q." + id; public string Text => "q." + id + ".t";
     }
 
@@ -31,7 +31,12 @@ namespace ZB.Play
             Add("mara", "armoured", "heavy", 6, 180, 240, "warden-legs-2", "enforcer"); Add("mara", "wardrobe", "outfit", 3, 70, 110); Add("mara", "night-courier", "deliver", 1, 130, 200, null, null, true, "lenoir");
             Add("nocturne", "signal", "relay", 1, 110, 160); Add("nocturne", "atlas", "quarters", 4, 120, 180); Add("nocturne", "survey", "quarters", 9, 200, 280, "scout-chest-2", "atlas"); Add("nocturne", "bell", "boss", 1, 260, 320, null, "signal", false, null, "ash");
             Add("nocturne", "night-atlas", "latequarters", 3, 190, 280, null, null, true); Add("nocturne", "covenant", "boss", 2, 400, 460, "reaper-chest-3", "bell", false, null, "storm");
+
+            foreach (var q in All) if (q.metric == "fetch") q.town = "saint-roch";      // these name its streets
+            Add("mara", "port-engine", "fetch", 1, 170, 230, "warden-legs-3", null, false, "hangars").town = "port-des-cendres"; Add("lenoir", "port-spit", "spitter", 10, 180, 240, "scout-legs-3").town = "port-des-cendres"; Add("lenoir", "port-lamp", "rescue", 2, 190, 250, null, "port-spit").town = "port-des-cendres"; Add("nocturne", "port-dredger", "boss:dredger", 1, 320, 380, "reaper-legs-3").town = "port-des-cendres";
         }
+        // Can anything be done about it in the town that stands?
+        public static bool Local(Quest q) { return q.town == null || Town.I && Town.I.id == q.town; }
         public static Quest Get(string id) { foreach (var q in All) if (q.id == id) return q; return null; }
 
         // ---------- where each stands ----------
@@ -41,7 +46,7 @@ namespace ZB.Play
         public static Quest ChapterOf(string hero) { foreach (var q in All) if (q.hero == hero && !Claimed(q.id)) return q; return null; }
         public static bool Offered(Quest q)
         {
-            if (Claimed(q.id) || Accepted(q.id)) return false; if (q.hero != null) return ChapterOf(Run.hero) == q; return (q.requires == null || Claimed(q.requires)) && (!q.late || Run.wave >= LateWave);
+            if (Claimed(q.id) || Accepted(q.id)) return false; if (q.hero != null) return ChapterOf(Run.hero) == q; return (q.requires == null || Claimed(q.requires)) && Local(q) && (!q.late || Run.wave >= LateWave);
         }
         public static (int done, int of) Progressed(Quest q)
         {
@@ -56,7 +61,7 @@ namespace ZB.Play
         public static bool Ready(Quest q) { return Accepted(q.id) && !Claimed(q.id) && Done(q); }
         public static bool Active(Quest q) { return Accepted(q.id) && !Claimed(q.id) && (q.hero == null || q.hero == Run.hero); }
         public static bool Wanted(string metric) { foreach (var q in All) if (Active(q) && q.metric == metric && !Done(q)) return true; return false; }
-        public static Quest Tracked { get { var q = Get(P.tracked); if (q != null && Active(q)) return q; foreach (var o in All) if (Active(o)) return o; return null; } }
+        public static Quest Tracked { get { var q = Get(P.tracked); if (q != null && Active(q) && Local(q)) return q; foreach (var o in All) if (Active(o) && Local(o)) return o; return null; } }
 
         // ---------- what the player does about them ----------
         public static void Accept(Quest q) { if (!Offered(q)) return; P.accepted.Add(q.id); P.tracked = q.id; Progress.Save(true); if (q.metric == "wave") Reach(Run.wave); Street.Refresh(); }
@@ -75,7 +80,7 @@ namespace ZB.Play
         {
             foreach (var q in All)
             {
-                if (q.metric != metric || !Active(q) || only != null && q.id != only || q.late && Run.wave < LateWave) continue; if (Done(q)) continue; Progress.AddCount(q.id, n); Tell(q);
+                if (q.metric != metric || !Active(q) || !Local(q) || only != null && q.id != only || q.late && Run.wave < LateWave) continue; if (Done(q)) continue; Progress.AddCount(q.id, n); Tell(q);
             }
         }
         public static void Reach(int wave) { foreach (var q in All) if (q.metric == "wave" && Active(q) && !Done(q)) { Progress.SetCount(q.id, Mathf.Max(Progress.CountOf(q.id), wave)); if (Done(q)) Tell(q); } }
@@ -85,13 +90,13 @@ namespace ZB.Play
         public static void Look() { foreach (var q in All) if ((q.metric == "contacts" || q.metric == "quarters" || q.metric == "outfit" || q.metric == "events") && Active(q)) { if (Done(q)) { if (told.Add(q.id)) Tell(q); } else told.Remove(q.id); } }
         public static void Killed(Foe f)
         {
-            Count("kills"); if (f.kind.id == "runner") Count("runner"); if (f.kind.id == "brute" || f.kind.id == "armored") Count("heavy"); if (f.kind.boss) Count("boss");
+            Count("kills"); if (f.kind.id == "runner") Count("runner"); if (f.kind.id == "brute" || f.kind.id == "armored") Count("heavy"); if (f.kind.id == "spitter") Count("spitter"); if (f.kind.boss) { Count("boss"); Count("boss:" + f.kind.id); }
         }
 
         // ---------- where to go for it ----------
         public static bool Where(Quest q, out Vector3 at, out string icon)
         {
-            at = Vector3.zero; icon = "target"; if (q == null || !Town.I) return false; if (Done(q)) { icon = "check"; return Folk.Where(q.npc, out at); }
+            at = Vector3.zero; icon = "target"; if (q == null || !Town.I) return false; if (Done(q)) { icon = "check"; return Folk.Where(q.npc, out at); } if (!Local(q)) return false;
             switch (q.metric)
             {
                 case "contacts": foreach (var f in Folk.Ids) if (!Progress.Saw(f) && Folk.Where(f, out at)) return true; return false;

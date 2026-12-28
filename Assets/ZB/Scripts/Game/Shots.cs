@@ -201,6 +201,7 @@ namespace ZB.Play
             {
                 float t = Mathf.Min(left, 1 / 60f); if (f.rests && f.vel == Vector3.zero) break;
                 if (!StepThrown(ref f.pos, ref f.vel, t, out var r)) continue;
+                if (Harbour.Sea(r.point)) { Ev.Impact(r.point, Vector3.up, f.vel, Surf.Water, Dmg.Blunt); return true; }      // gone, and its fuse with it
                 if (f.thrown.shatters) { Ev.Impact(r.point, r.normal, f.vel, Surf.Glass, Dmg.Fire); Explode(f.thrown, f.pos, f.damage); return true; }
                 if (f.age > .1f) Ev.Impact(r.point, r.normal, f.vel, Surf.Metal, Dmg.Blunt); f.rests = true;
             }
@@ -237,7 +238,7 @@ namespace ZB.Play
 
         public static void AddFire(Vector3 at, float radius, float seconds)
         {
-            if (Combat.Damp(at)) return; foreach (var f in fires) if (Geo.FlatDistance(f.at, at) < radius * .6f) return;
+            if (Combat.Damp(at) || Harbour.Sea(at)) return; foreach (var f in fires) if (Geo.FlatDistance(f.at, at) < radius * .6f) return;
             if (fires.Count > 20) fires.RemoveAt(0); fires.Add(new Patch { at = at, radius = radius, left = seconds }); Ev.Fire(at, radius, seconds);
         }
         static void Burning(float dt)

@@ -30,7 +30,7 @@ namespace ZB.Joined
         static List<LoreInfo> LoreList()
         {
             var l = new List<LoreInfo>(); var p = Progress.P; void Add(string group, string id, string picture, bool known) { l.Add(new LoreInfo { group = group, id = id, picture = picture, unseen = !known && !Settings.On("sandbox") }); }
-            Add("town", "lore.town", "town", true); foreach (var who in new[] { "mara", "lenoir", "nocturne" }) Add("town", "lore." + who, who, Progress.Saw(who)); Add("town", "lore.lamps", "town", p.runs >= 2 || p.bestWave >= 3); Add("town", "lore.cordon", "town", p.bestWave >= 4);
+            Add("town", "lore.town", "town", true); foreach (var who in new[] { "mara", "lenoir", "nocturne" }) Add("town", "lore." + who, who, Progress.Saw(who)); if (Campaign.Playable("port-des-cendres")) Add("town", "lore.port", "town", p.towns.Contains("port-des-cendres")); Add("town", "lore.lamps", "town", p.runs >= 2 || p.bestWave >= 3); Add("town", "lore.cordon", "town", p.bestWave >= 4);
             foreach (var s in Survivors.All) Add("people", "hero." + s.id, "hero_" + s.id, Survivors.LockOf(s.id) == "");
             foreach (var f in new[] { "walker", "runner", "spitter", "brute", "armored", "volatile" }) Add("foes", "foe." + f, "foe_" + f, Progress.Saw(f)); foreach (var b in new[] { "warden", "dredger", "bloom", "cinder" }) Add("wardens", "boss." + b, "boss_" + b, Progress.Saw(b)); return l;
         }

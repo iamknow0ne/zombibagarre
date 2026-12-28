@@ -29,8 +29,8 @@ namespace ZB.Joined
             Shots.Look = LookOfShot; Shots.Launched = (t, id) => { if (id != "acid") Fx.Trace(t, ArmsName(id)); }; Supplies.Look = LookOfSupply;
             AudioData.Rain = () => Climate.I ? Climate.I.rain : 0; AudioData.Lamps = () => lamps; AudioData.Fires = () => fires;
             Words(); PlugUi(); Hero.Dressed = DressHero; Folk.Paint = PaintFolk;
-            Quarters.Read = () => { var s = SaintRoch.S; if (!s || s.plan == null || s.plan.streets == null) return null; var l = new List<Quarters.Street_>(); foreach (var k in s.plan.streets) l.Add(new Quarters.Street_ { id = k.Key, w = k.Value.w, p = System.Array.ConvertAll(k.Value.p, q => new Vector2(q[0], q[1])) }); return l; };
-            MapPage.Plan = TownPlan;
+            Quarters.Read = () => { var s = SaintRoch.S; if (!s || s.plan == null) return null; var l = new List<Quarters.Street_>(); if (s.plan.streets == null || s.plan.streets.Count == 0) return Drawn(s.id); foreach (var k in s.plan.streets) l.Add(new Quarters.Street_ { id = k.Key, w = k.Value.w, p = System.Array.ConvertAll(k.Value.p, q => new Vector2(q[0], q[1])) }); return l; };
+            MapPage.Plan = TownPlan; FoeKind.BodyOf = id => CastPool.Kinds.ContainsKey(id) ? id : FoeKind.Get(id).boss ? "warden" : "walker";      // a body of its own is used as soon as the cast has one
         }
 
         // ---------- loading and new runs ----------
@@ -44,11 +44,23 @@ namespace ZB.Joined
             if (!(b is HeroBody h)) return; Color skin = new Color(.93f, .69f, .55f), hair = new Color(.06f, .045f, .035f); if (who == "mara") hair = new Color(.17f, .055f, .025f); if (who == "lenoir") hair = new Color(.30f, .29f, .27f); if (who == "nocturne") { skin = new Color(.86f, .66f, .55f); hair = new Color(.012f, .012f, .014f); } h.Living(skin, hair);
         }
         static PlanOfTown drawn; static string drawnOf;
+        // Quarters of a town whose plan names no streets: Resources/Join/towns.txt, "town, id, width, points".
+        static List<Quarters.Street_> Drawn(string town)
+        {
+            var l = new List<Quarters.Street_>(); var f = Resources.Load<TextAsset>("Join/towns"); if (!f) return l; var inv = System.Globalization.CultureInfo.InvariantCulture;
+            foreach (var line in f.text.Split('\n')) { var c = line.Trim().Split('\t'); if (c.Length < 4 || c[0] != town) continue; var n = System.Array.ConvertAll(c[3].Split(' '), x => float.Parse(x, inv)); var p = new Vector2[n.Length / 2]; for (int i = 0; i < p.Length; i++) p[i] = new Vector2(n[i * 2], n[i * 2 + 1]); l.Add(new Quarters.Street_ { id = c[1], w = float.Parse(c[2], inv), p = p }); } return l;
+        }
         static PlanOfTown TownPlan()
         {
             var s = SaintRoch.S; if (!s || s.plan == null) return null; if (drawn != null && drawnOf == s.id) return drawn; drawnOf = s.id; drawn = new PlanOfTown { radius = Mathf.Max(60, s.bounds.extents.x + 2) }; float far = drawn.radius + 6;
             foreach (var b in s.plan.buildings) { var c = b.p[0]; if (Mathf.Abs(c[0]) < far && Mathf.Abs(c[1]) < far) drawn.houses.Add((System.Array.ConvertAll(b.p, q => new Vector2(q[0], q[1])), b.ruin)); }
-            foreach (var p in s.plan.props) if ((string)p[0] is "tree" or "pollard" or "young") drawn.trees.Add(new Vector2(System.Convert.ToSingle(p[1]), System.Convert.ToSingle(p[3]))); drawn.streets.AddRange(Quarters.all); return drawn;
+            foreach (var p in s.plan.props) if ((string)p[0] is "tree" or "pollard" or "young") drawn.trees.Add(new Vector2(System.Convert.ToSingle(p[1]), System.Convert.ToSingle(p[3]))); drawn.streets.AddRange(Quarters.all);
+            if (s.plan.port != null)
+            {
+                foreach (var l in s.plan.port.barrier) drawn.shore.Add(System.Array.ConvertAll(l, q => new Vector2(q[0], q[1]))); var h = s.plan.port.hall; drawn.houses.Add((new[] { new Vector2(h[0], h[1]), new Vector2(h[2], h[1]), new Vector2(h[2], h[3]), new Vector2(h[0], h[3]) }, false));
+                foreach (var p in s.plan.props) { string n = (string)p[0]; var size = n.StartsWith("conteneur") ? new Vector2(2.5f, 6.1f) : n.StartsWith("wagon") ? new Vector2(3, 9) : n == "chalutier" ? new Vector2(5.5f, 19) : n == "phare" ? new Vector2(7, 7) : n.StartsWith("cuve") ? new Vector2(5, 5) : Vector2.zero; if (size.x == 0) continue; float a = System.Convert.ToSingle(p[4]) * Mathf.Deg2Rad; Vector2 at = new Vector2(System.Convert.ToSingle(p[1]), System.Convert.ToSingle(p[3])), x = new Vector2(Mathf.Cos(a), -Mathf.Sin(a)) * size.x / 2, z = new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * size.y / 2; drawn.houses.Add((new[] { at - x - z, at + x - z, at + x + z, at - x + z }, false)); }
+            }
+            return drawn;
         }
         // The clothes take the colour of what is worn: upper body, belt and legs have their own tint in the cast's sheets.
         static void DressHero(Body b) { if (b is HeroBody h) h.Dye(Gear.Cloth("chest"), Gear.Cloth("legs"), Gear.Cloth("head"), Gear.Worn("chest") != "scout-chest-0" || Gear.Outfit > 1 || Progress.P.dye != "olive"); }
@@ -67,7 +79,7 @@ namespace ZB.Joined
         }
         static void Swept() { CastPool.Clear(); Fx.Clear(); }
 
-        static void OnPhase(string phase) { if (phase == "menu") { FindBeds(); ApplyAll(); } }
+        static Climate sky; static void OnPhase(string phase) { if (phase == "menu" || phase == "play" && sky != Climate.I) { sky = Climate.I; FindBeds(); ApplyAll(); } }
         static void FindBeds()
         {
             lamps.Clear(); var l = FindAnyObjectByType<Lamps>(); if (l) foreach (Transform t in l.transform) if (t.name == "spot") lamps.Add(t.position); FindFires();

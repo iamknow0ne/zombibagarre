@@ -21,8 +21,8 @@ namespace ZB
         // what the player has met: kinds of infected, wardens, people, quarters of a town ("saint-roch/halles")
         public List<string> seen = new List<string>();
         // clothes, relics, contracts, people who joined
-        public List<string> owned = new List<string>(), relics = new List<string>(), accepted = new List<string>(), claimed = new List<string>(), recruits = new List<string>(); public List<Pair> counts = new List<Pair>();
-        public string head = "", chest = "scout-chest-0", legs = "", relic = "", dye = "olive", tracked = "";
+        public List<string> owned = new List<string>(), relics = new List<string>(), accepted = new List<string>(), claimed = new List<string>(), recruits = new List<string>(), towns = new List<string>(); public List<Pair> counts = new List<Pair>();
+        public string head = "", chest = "scout-chest-0", legs = "", relic = "", dye = "olive", tracked = "", town = "saint-roch";
     }
 
     public static class Progress
@@ -76,7 +76,8 @@ namespace ZB
         static Profile Clean(Profile p)
         {
             p.xp = Mathf.Clamp(p.xp, 0, 1000000); p.coins = Mathf.Clamp(p.coins, 0, 1000000);
-            p.skills ??= new List<string>(); p.attributes ??= new List<Pair>(); p.shop ??= new List<Pair>(); p.settings ??= new List<Pair>(); p.binds ??= new List<BindPair>(); p.seen ??= new List<string>(); Gear.Clean(p); Play.Quests.Clean(p);
+            p.skills ??= new List<string>(); p.attributes ??= new List<Pair>(); p.shop ??= new List<Pair>(); p.settings ??= new List<Pair>(); p.binds ??= new List<BindPair>(); p.seen ??= new List<string>(); Gear.Clean(p); Play.Quests.Clean(p); p.towns ??= new List<string>(); if (string.IsNullOrEmpty(p.town)) p.town = "saint-roch"; if (p.wins > 0 && !p.towns.Contains("port-des-cendres")) p.towns.Add("port-des-cendres");     // whoever left Saint-Roch before the harbour was built
+
             // a save from before the dossier was kept: what that night must have shown
             void Must(string id, bool so) { if (so && !p.seen.Contains(id)) p.seen.Add(id); } Must("walker", p.kills > 0); Must("runner", p.bestWave >= 2); Must("spitter", p.bestWave >= 3); Must("warden", p.bestWave >= 4 || p.bosses > 0); Must("brute", p.bestWave >= 5); Must("armored", p.bestWave >= 5); Must("volatile", p.bestWave >= 6);
             int budget = Earned(LevelOf(p.xp).level);

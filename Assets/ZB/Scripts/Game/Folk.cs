@@ -29,6 +29,7 @@ namespace ZB.Play
             Quarters.Begin(); foreach (var b in bodies.Values) if (b) UnityEngine.Object.Destroy(b.gameObject); bodies.Clear();
             foreach (var id in Ids) { if (!Where(id, out var at)) continue; Body b = null; try { b = Living(looks[id], id); } catch (Exception e) { Debug.LogException(e); } yield return null; if (!b) continue; b.transform.SetPositionAndRotation(at, Quaternion.Euler(0, Town.I.fronts[id].yaw, 0)); foreach (var c in b.GetComponentsInChildren<Collider>(true)) c.enabled = false; b.name = id; bodies[id] = b; b.gameObject.SetActive(false); yield return null; }
         }
+        public static void Leave() { foreach (var b in bodies.Values) if (b) UnityEngine.Object.Destroy(b.gameObject); bodies.Clear(); }
         public static void Begin() { filed = rumours = envelopes = tonics = 0; lines.Clear(); near = ""; Quests.Story(); Marks.way = null; Show(false); }
         public static float Tonic => tonics * 25;
         public static bool Out => Run.lull > 0 && Run.wave > 0;                       // the street is clear

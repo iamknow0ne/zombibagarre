@@ -1,0 +1,11 @@
+port-des-cendres	quai	6	10 42 38 44 64 46
+port-des-cendres	bars	4	-94 7 -70 7 -46 7
+port-des-cendres	filets	5	-58 40 -44 36 -32 30
+port-des-cendres	phare	4	-70 62 -76 72 -80 80
+port-des-cendres	conteneurs	5	46 3 70 3 92 3
+port-des-cendres	rails	4	32 -58 32 -30 31 -6
+port-des-cendres	depot	5	60 -45 78 -45 94 -42
+port-des-cendres	criee	5	-64 -52 -38 -53 -12 -52
+port-des-cendres	hangars	4	-88 -64 -56 -64 -24 -65
+port-des-cendres	chantier	5	-92 -40 -84 -32 -76 -26
+port-des-cendres	cale	5	68 38 76 46 80 52

@@ -84,7 +84,7 @@ namespace ZB.Ui
     // ---------- mission order: who, with what, how hard ----------
     public class PlayPage : Page
     {
-        string hero, gun, level; readonly Dictionary<string, VisualElement> heads = new Dictionary<string, VisualElement>(); VisualElement go, gunPic; Label gunName, gunKind, levelName, levelText, orderName, orderPerk, levelPill; List<GunInfo> guns; string[] levels;
+        string hero, gun, level, town; List<string> towns; Label townName, townText; readonly Dictionary<string, VisualElement> heads = new Dictionary<string, VisualElement>(); VisualElement go, gunPic; Label gunName, gunKind, levelName, levelText, orderName, orderPerk, levelPill; List<GunInfo> guns; string[] levels;
         protected override VisualElement FirstChoice => heads.TryGetValue(hero, out var e) ? e : go;
 
         protected override void Build(VisualElement top)
@@ -94,6 +94,7 @@ namespace ZB.Ui
             Parts.Head(top, Txt.T("play.title")); var scroll = Kit.Scroll(top, "play-main"); if (!UiRoot.Tall) scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden; var main = Kit.Div(scroll, "play-row"); var row = Kit.Div(main, "heroes"); heads.Clear();
             foreach (var h in heroes) Portrait(row, h);
             var sheet = Kit.Pic(main, "Art/sheet", "order"); Kit.Text(sheet, Txt.T("play.order"), "order-head"); Kit.Div(sheet, "rule"); orderName = Kit.Text(sheet, "", "order-name"); orderPerk = Kit.Text(sheet, "", "order-perk");
+            towns = Play.Campaign.Open; town = Play.Campaign.Chosen; if (towns.Count > 1) { var t = Field(sheet, "play.town", d => { town = towns[(towns.IndexOf(town) + d + towns.Count) % towns.Count]; Progress.P.town = town; Progress.Save(); Ev.Ui("click"); Refresh(); }); townName = Kit.Text(t, "", "order-value"); townText = Kit.Text(t, "", "order-note order-kind"); } else townName = townText = null;
             var g = Field(sheet, "play.weapon", d => Step(d)); gunPic = Kit.Div(g, "gun order-gun"); gunName = Kit.Text(g, "", "order-value"); gunKind = Kit.Text(g, "", "order-note order-kind");
             var l = Field(sheet, "play.level", d => Level(d)); levelName = Kit.Text(l, "", "order-value"); levelText = Kit.Text(l, "", "order-note order-note-tall");
             go = Kit.Div(sheet, "go"); Kit.Pic(go, "Art/swipe_0", "swipe always"); Kit.Text(go, Txt.T("play.go"), "go-text"); Kit.Press(go, Leave);
@@ -122,7 +123,7 @@ namespace ZB.Ui
         void Refresh()
         {
             foreach (var h in heads) h.Value.On("picked", h.Key == hero); orderName.Say(Txt.T("hero." + hero + ".full")); orderPerk.Say(Txt.T("hero." + hero + ".perk")); Kit.Show(gunPic, "Guns/" + gun); gunName.Say(Txt.T("gun." + gun)); gunKind.Say(Txt.T("gun." + gun + ".kind"));
-            levelName.Say(Txt.T("diff." + level)); levelText.Say(Txt.T("diff." + level + ".t"));
+            levelName.Say(Txt.T("diff." + level)); if (townName != null) { townName.Say(Txt.T("town." + town)); townText.Say(Txt.T("town." + town + ".t")); } levelText.Say(Txt.T("diff." + level + ".t"));
         }
         void Leave() { Ev.Ui("go"); PlayerPrefs.SetString("zb.hero", hero); PlayerPrefs.SetString("zb.gun", gun); Cmd.Start(hero, gun); }
     }

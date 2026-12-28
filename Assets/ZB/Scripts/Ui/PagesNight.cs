@@ -68,7 +68,7 @@ namespace ZB.Ui
         protected override void Build(VisualElement top)
         {
             shown = t > 2.2f; var who = UiData.Heroes().Find(h => h.id == Run.hero); big = Kit.Text(top, Txt.T(who != null && who.she ? "end.dead.f" : "end.dead"), "dead-word"); card = Kit.Pic(top, UiRoot.Tall ? "Art/sheet" : "Art/sheet_wide", "deathcard"); var edge = Kit.Div(card, "black-edge"); var a = Kit.Div(edge, "death-left"); bool she = who != null && who.she;
-            Kit.Text(a, Txt.T("end.notice"), "death-head"); Kit.Text(a, Txt.T("hero." + Run.hero + ".full"), "death-name"); int m = 187 + (int)(Run.time / 60); Kit.Text(a, Txt.T(she ? "end.dead.line.f" : "end.dead.line", Run.wave, Txt.French ? (m / 60) + "\u00A0h\u00A0" + (m % 60).ToString("00") : (m / 60) + ":" + (m % 60).ToString("00")), "death-line"); Kit.Text(a, Txt.T("end.no"), "death-line death-no"); Kit.Pic(edge, "Art/hero_" + Run.hero, "death-photo");
+            Kit.Text(a, Txt.T("end.notice"), "death-head"); Kit.Text(a, Txt.T("hero." + Run.hero + ".full"), "death-name"); int m = 187 + (int)(Run.time / 60); Kit.Text(a, VictoryPage.Here(Txt.T(she ? "end.dead.line.f" : "end.dead.line", Run.wave, Txt.French ? (m / 60) + "\u00A0h\u00A0" + (m % 60).ToString("00") : (m / 60) + ":" + (m % 60).ToString("00"))), "death-line"); Kit.Text(a, Txt.T("end.no"), "death-line death-no"); Kit.Pic(edge, "Art/hero_" + Run.hero, "death-photo");
             var b = Kit.Div(edge, "death-right"); EndParts.Summary(b); var row = Kit.Div(b, "death-row"); again = Parts.InkButton(row, Txt.T("end.again"), () => Cmd.Restart()); Parts.InkButton(row, Txt.T("end.home"), () => Cmd.Quit());
             stamp = Kit.Pic(card, "Art/stamp_dead_" + (Txt.French ? "fr" : "en"), "stamp death-stamp"); card.Seen(shown); if (shown) { big.AddToClassList("up"); Nav.Begin(again); }
         }
@@ -93,11 +93,13 @@ namespace ZB.Ui
     // ---------- the notice everyone was waiting for ----------
     public class VictoryPage : Page
     {
+        // The table says Saint-Roch; the night may have been somewhere else.
+        public static string Here(string s) { return Town.I ? s.Replace("Saint-Roch", Txt.T("town." + Town.I.id)) : s; }
         VisualElement again; protected override VisualElement FirstChoice => again;
         protected override void Build(VisualElement top)
         {
-            var n = Kit.Pic(top, UiRoot.Phone && !UiRoot.Tall ? "Art/sheet_wide" : "Art/sheet", "lifted"); var a = Kit.Div(n, "lifted-a"); Kit.Text(a, Txt.T("notice.sub"), "notice-sub"); Kit.Text(a, Txt.T("end.won"), "lifted-head"); Kit.Div(a, "rule"); Kit.Text(a, Txt.T("end.won.line"), "notice-body"); Kit.Text(a, Txt.T("notice.sign"), "notice-sign");
-            var b = Kit.Div(n, "lifted-b"); EndParts.Summary(b); var row = Kit.Div(b, "death-row"); again = Parts.InkButton(row, Txt.T("end.home"), () => Cmd.Quit()); Parts.InkButton(row, Txt.T("end.again"), () => Cmd.Restart()); Kit.Pic(n, "Art/stamp_post_" + (Txt.French ? "fr" : "en"), "stamp lifted-stamp");
+            var n = Kit.Pic(top, UiRoot.Phone && !UiRoot.Tall ? "Art/sheet_wide" : "Art/sheet", "lifted"); var a = Kit.Div(n, "lifted-a"); Kit.Text(a, Txt.T("notice.sub"), "notice-sub"); Kit.Text(a, Txt.T("end.won"), "lifted-head"); Kit.Div(a, "rule"); Kit.Text(a, Here(Txt.T("end.won.line")), "notice-body"); Kit.Text(a, Txt.T("notice.sign"), "notice-sign");
+            var b = Kit.Div(n, "lifted-b"); EndParts.Summary(b); var row = Kit.Div(b, "death-row"); var onward = Play.Campaign.Next; if (onward != null) again = Parts.InkButton(row, Txt.T("end.onward", Txt.T("town." + onward.id)), () => { Progress.P.town = onward.id; Progress.Save(); Cmd.Start(Run.hero, Progress.P.weapon); }); var home = Parts.InkButton(row, Txt.T("end.home"), () => Cmd.Quit()); if (onward == null) again = home; Parts.InkButton(row, Txt.T("end.again"), () => Cmd.Restart()); Kit.Pic(n, "Art/stamp_post_" + (Txt.French ? "fr" : "en"), "stamp lifted-stamp");
         }
         public override void Back() { }
     }

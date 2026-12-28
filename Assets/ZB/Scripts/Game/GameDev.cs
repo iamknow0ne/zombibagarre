@@ -25,6 +25,9 @@ namespace ZB
         // Small picture, no frame limit: soak runs go several times faster.
         public static string Fast(bool on = true) { Eye.width = on ? 480 : 1920; Eye.height = on ? 270 : 1080; Application.targetFrameRate = on ? 400 : 60; QualitySettings.vSyncCount = 0; return "fast " + on; }
         public static string Size(int w, int h) { Eye.width = w; Eye.height = h; return w + " x " + h; }
+        // Another town, open or not: GameDev.Go port-des-cendres
+        public static string Go(string town, string hero = "rook", string weapon = "carbine") { if (!Progress.P.towns.Contains(town)) Progress.P.towns.Add(town); Progress.P.town = town; Cmd.Start(hero, weapon); return "on the road to " + town; }
+        public static string Memory() { return "meshes " + Resources.FindObjectsOfTypeAll<Mesh>().Length + ", textures " + Resources.FindObjectsOfTypeAll<Texture>().Length + ", materials " + Resources.FindObjectsOfTypeAll<Material>().Length + ", objects " + UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length + ", allocated " + UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576 + " MB, graphics " + UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver() / 1048576 + " MB, things " + Thing.All.Count; }
         public static string At(float x, float z, float yaw = 0) { var p = new Vector3(x, 0, z); p.y = Town.I.Height(p); if (Nav.Sample(p, out var q, 6)) p = q; Hero.I.Place(p); Hero.I.facing = Geo.FromYaw(yaw); Cams.Face(yaw); return p.ToString(); }
         public static string View(string v) { Cmd.SwitchView(v); return v; }
         public static string God(bool on = true) { god = on; return "god " + on; }

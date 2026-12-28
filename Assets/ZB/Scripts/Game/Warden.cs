@@ -21,7 +21,7 @@ namespace ZB.Play
         public override void Begin(FoeKind k, int seed, Vector3 at, float healthScale)
         {
             base.Begin(k, seed, at, healthScale); returned = Run.wave > 4; speedScale = Difficulty.Now.speed; awake = true; mind = Mind.Hunt; step = Step.Arrive; t = 2.4f; body.Act("roar"); Ev.Voice(body, "roar");
-            Run.boss = body; Run.bossHealth = Run.bossMax = maxHealth; Run.bossPhase = 1; Run.bossName = "warden"; Ev.BossStart(body); Cams.Bump(at, 8, .8f);
+            Run.boss = body; Run.bossHealth = Run.bossMax = maxHealth; Run.bossPhase = 1; Run.bossName = k.id; Ev.BossStart(body); Cams.Bump(at, 8, .8f);
         }
 
         public override void Think()
@@ -143,7 +143,7 @@ namespace ZB.Play
         void Crack()
         {
             cracked = true; Tells.Cancel(this); open = false; step = Step.Crack; t = 2; mind = Mind.Wind; agent.velocity = Vector3.zero; Run.bossPhase = 2; ringsLeft = 0;
-            body.Act("roar"); Ev.Voice(body, "roar"); Ev.Broke(Chest, Surf.Metal, 1.5f); Ev.Note("The bell breaks||La cloche se brise", ""); Clock.Catch(.14f); Cams.Bump(pos, 9, .7f);
+            body.Act("roar"); Ev.Voice(body, "roar"); Ev.Broke(Chest, Surf.Metal, 1.5f); Ev.Note(kind.id == "dredger" ? "The cable snaps||Le câble lâche" : "The bell breaks||La cloche se brise", ""); Clock.Catch(.14f); Cams.Bump(pos, 9, .7f);
         }
         public override void React(in Hit h, in Blow b)
         {

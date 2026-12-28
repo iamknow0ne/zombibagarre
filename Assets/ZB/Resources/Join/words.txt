@@ -302,3 +302,29 @@ q.covenant.t	Bring down the warden twice more. Some things only believe it the s
 tip.folk	Someone is up	Quelqu’un veille
 tip.folk.t	Between two waves, Mara, Lenoir and Nocturne open their counters. Follow their marks.	Entre deux vagues, Mara, Lenoir et Nocturne ouvrent leur comptoir. Suivez leurs marques.
 outfit.nothing	Nothing to put on yet. Mara, Lenoir and Nocturne all have something for sale.	Rien à mettre pour l’instant. Mara, Lenoir et Nocturne ont chacun de quoi vous habiller.
+camp.opened	The road goes on	La route continue
+play.town	Where	Où
+town.saint-roch.t	Narrow streets, a square, a bell	Des rues étroites, une place, une cloche
+town.port-des-cendres.t	Open quays, fog, fuel. Runners and spitters	Quais ouverts, brume, carburant. Coureurs et cracheurs
+end.onward	On to {0}	Vers {0}
+lore.port	Port des Cendres	Port des Cendres
+lore.port.t	The canal ends here. When the quarantine closed the roads, the harbour stayed open for one more night, and everyone who still had a car tried to reach it. The boats left half empty. Nobody has explained the ash that fell on the water the next morning.	Le canal s’arrête ici. Quand la quarantaine a fermé les routes, le port est resté ouvert une nuit de plus, et tous ceux qui avaient encore une voiture ont voulu l’atteindre. Les bateaux sont partis à moitié vides. Personne n’a expliqué la cendre tombée sur l’eau le lendemain.
+rue.quai	Grand Quai	Grand Quai
+rue.bars	Quai des Bars	Quai des Bars
+rue.filets	Cale aux Filets	Cale aux Filets
+rue.phare	Môle du Phare	Môle du Phare
+rue.conteneurs	Container yard	Parc à conteneurs
+rue.rails	Goods line	Voie des wagons
+rue.depot	Fuel depot	Dépôt de carburant
+rue.criee	Fish market	La Criée
+rue.hangars	The sheds	Les Hangars
+rue.chantier	Boatyard	Chantier naval
+rue.cale	The slipway	La Cale sèche
+q.port-engine	One good engine	Un moteur qui tourne
+q.port-engine.t	There is a crate of injectors behind the sheds. With those, one of these boats might still leave.	Il y a une caisse d’injecteurs derrière les hangars. Avec ça, un de ces bateaux pourrait encore partir.
+q.port-spit	Clear the air	Purifier l’air
+q.port-spit.t	Put down 10 spitters. The fog carries what they cough up.	Abattez 10 cracheurs. La brume transporte ce qu’ils crachent.
+q.port-lamp	Those who missed the boat	Ceux qui ont raté le bateau
+q.port-lamp.t	Two people are still waiting with their luggage. Bring them to me.	Deux personnes attendent encore avec leurs bagages. Amenez-les-moi.
+q.port-dredger	The cable in the water	Le câble dans l’eau
+q.port-dredger.t	Something went down in a cage and came back up wearing it. Bring down the Dredger.	Quelque chose est descendu dans une cage et l’a remontée sur son dos. Abattez la Drague.

@@ -141,10 +141,12 @@ namespace ZB.Ui
                 p.strokeColor = new Color(ink.r, ink.g, ink.b, b.ruin ? .4f : .82f); p.lineWidth = thin; p.BeginPath(); for (int k = 0; k < q.Length; k++) { var a = q[k] + new Vector2(J(), J()); var z = q[(k + 1) % q.Length] + new Vector2(J(), J()); p.MoveTo(a); p.LineTo(Vector2.Lerp(a, z, .5f) + new Vector2(J(), J()) * .5f); p.LineTo(z); } p.Stroke();
             }
             if (part != 0) return; p.fillColor = new Color(ink.r, ink.g, ink.b, .34f); foreach (var t in plan.trees) { var q = At(t); if (!In(q)) continue; p.BeginPath(); p.Arc(q, Mathf.Max(1.4f, 1.5f * scale), 0, 360); p.Fill(); }
+            // the edge of the water: one firm line, and behind it three that fade away
+            foreach (var l in plan.shore) for (int k = 0; k < 4; k++) { p.strokeColor = new Color(.13f, .24f, .30f, k == 0 ? .95f : .42f - k * .1f); p.lineWidth = k == 0 ? thin * 2.2f : thin; p.BeginPath(); bool pen = false; for (int i = 0; i + 1 < l.Length; i++) { var d = (l[i + 1] - l[i]).normalized; var o = new Vector2(-d.y, d.x) * (k * 2.1f * plan.sea); p.MoveTo(At(l[i] + o)); p.LineTo(At(l[i + 1] + o)); pen = true; } if (pen) p.Stroke(); }
             p.strokeColor = red; p.lineWidth = thin * 2; float R = plan.radius + 1; var corner = new[] { new Vector2(-R, -R), new Vector2(R, -R), new Vector2(R, R), new Vector2(-R, R) }; p.BeginPath(); for (int s = 0; s < 4; s++) for (int k = 0; k < 22; k++) { Vector2 a = corner[s], z = corner[(s + 1) % 4]; p.MoveTo(At(Vector2.Lerp(a, z, k / 22f))); p.LineTo(At(Vector2.Lerp(a, z, (k + .58f) / 22f)) + new Vector2(0, (k * 7 % 3 - 1) * .8f)); } p.Stroke();     // the cordon
         }
     }
-    public class PlanOfTown { public float radius = 112; public readonly List<(Vector2[] p, bool ruin)> houses = new List<(Vector2[], bool)>(); public readonly List<Vector2> trees = new List<Vector2>(); public readonly List<Quarters.Street_> streets = new List<Quarters.Street_>(); }
+    public class PlanOfTown { public float radius = 112, sea = 1; public readonly List<(Vector2[] p, bool ruin)> houses = new List<(Vector2[], bool)>(); public readonly List<Vector2> trees = new List<Vector2>(); public readonly List<Vector2[]> shore = new List<Vector2[]>(); public readonly List<Quarters.Street_> streets = new List<Quarters.Street_>(); }
 
     // ---------- pins in the picture: people, the contract being followed, whatever will not wait ----------
     public class Pins
