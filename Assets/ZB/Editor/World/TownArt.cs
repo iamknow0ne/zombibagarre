@@ -128,7 +128,33 @@ namespace ZB.Ed
             Town("loin", "", 0, "06090B", 0, .2f, 0, 1, Vector4.zero); Glow(Town("lampe_froide", "", 0, "F0F4F4", 0, .6f), new Color(.70f, .90f, 1), 1700); Glow(Town("neon_froid", "", 0, "E0E8E4", 0, .8f), new Color(.80f, 1, .93f), 460);
         }
 
-        public static string NewProps() { int n = 0; foreach (var d in Directory.GetDirectories(Art + "World/Props")) { string id = Path.GetFileName(d); if (!File.Exists(P + id + ".prefab")) { Props(id); n++; } } return "new props " + n; }
+        // The scans are far denser than a street full of them can bear. Every shape above its allowance gets a lighter twin, and the prefab points at that.
+        const string Soft = "^(boulder|concrete_road_barrier|potted_plant|nettle_plant|cardboard_box|stone_01|dead_tree|trashbag|root_cluster|planter_box|lion_head|gothic_statue)"; // things without crisp joinery: barrels and crates fall apart when thinned
+        public static string Lighten()
+        {
+            var log = new System.Text.StringBuilder(); foreach (var file in Directory.GetFiles(P, "*.prefab"))
+            {
+                string id = Path.GetFileNameWithoutExtension(file); if (!System.Text.RegularExpressions.Regex.IsMatch(id, Soft)) continue; string store = Art + "World/Props/" + id + "/" + id + "_light.asset"; var g = PrefabUtility.LoadPrefabContents(file); bool any = false; foreach (var f in g.GetComponentsInChildren<MeshFilter>())
+                {
+                    var m = f.sharedMesh; if (!m || m.name.EndsWith("_light")) continue; int n = Count(m, 0); var r = f.GetComponent<MeshRenderer>(); bool leaf = r && r.sharedMaterials.Any(x => x && x.shader.name.Contains("Leaf")); var s = Vector3.Scale(m.bounds.size, f.transform.lossyScale); float size = Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z)); int parts = g.GetComponentsInChildren<MeshFilter>().Length;
+                    int most = id.StartsWith("boulder") ? 2200 : leaf ? 5200 : size < .5f ? 1500 : size < 1.2f ? 3000 : 4500; if (id.StartsWith("potted")) most = 3500; if (n <= most * 1.25f) continue; var q = Object.Instantiate(m); MeshLodUtility.GenerateMeshLods(q, 9); int l = 0; while (l < q.lodCount - 1 && Count(q, l) > most * 1.15f) l++; var o = Compact(q, l); Object.DestroyImmediate(q); o.name = m.name + "_light"; if (!File.Exists(store)) AssetDatabase.CreateAsset(o, store); else AssetDatabase.AddObjectToAsset(o, store); f.sharedMesh = o; any = true; log.Append($"{id} {n}>{Count(o, 0)} ");
+                }
+                if (any) PrefabUtility.SaveAsPrefabAsset(g, file); PrefabUtility.UnloadPrefabContents(g);
+            }
+            AssetDatabase.SaveAssets(); return log.Length == 0 ? "all light" : log.ToString();
+        }
+        static int Count(Mesh m, int lod) { long c = 0; for (int s = 0; s < m.subMeshCount; s++) c += m.lodCount > 1 ? m.GetLod(s, lod).indexCount : m.GetIndexCount(s); return (int)(c / 3); }
+        static Mesh Compact(Mesh m, int lod)
+        {
+            var map = new Dictionary<int, int>(); var from = new List<int>(); int parts = m.subMeshCount; var idx = new List<int>[parts]; using (var all = Mesh.AcquireReadOnlyMeshData(m))
+            {
+                var d = all[0]; bool wide = d.indexFormat == IndexFormat.UInt32; var i32 = wide ? d.GetIndexData<uint>() : default; var i16 = wide ? default : d.GetIndexData<ushort>();
+                for (int s = 0; s < parts; s++) { int at = (int)m.GetSubMesh(s).indexStart, n = (int)m.GetSubMesh(s).indexCount; if (m.lodCount > 1) { var r = m.GetLod(s, lod); at += (int)r.indexStart; n = (int)r.indexCount; } int bias = m.GetSubMesh(s).baseVertex; idx[s] = new List<int>(n); for (int k = 0; k < n; k++) { int v = (wide ? (int)i32[at + k] : i16[at + k]) + bias; if (!map.TryGetValue(v, out int q)) { map[v] = q = from.Count; from.Add(v); } idx[s].Add(q); } }
+            }
+            var o = new Mesh { indexFormat = from.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; T[] Pick<T>(T[] a) => a == null || a.Length == 0 ? null : from.Select(v => a[v]).ToArray(); o.vertices = Pick(m.vertices); if (Pick(m.normals) is { } nn) o.normals = nn; if (Pick(m.tangents) is { } tt) o.tangents = tt; if (Pick(m.uv) is { } uu) o.uv = uu; if (Pick(m.colors32) is { } cc) o.colors32 = cc; o.subMeshCount = parts; for (int s = 0; s < parts; s++) o.SetTriangles(idx[s], s); o.RecalculateBounds(); return o;
+        }
+
+        public static string NewProps() { int n = 0; foreach (var f in Directory.GetFiles(Art + "World/Props", "*_light.asset", SearchOption.AllDirectories)) if (!System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(f), Soft)) { AssetDatabase.DeleteAsset(f); Props(Path.GetFileName(f).Replace("_light.asset", "")); } foreach (var d in Directory.GetDirectories(Art + "World/Props")) { string id = Path.GetFileName(d); if (!File.Exists(P + id + ".prefab")) { Props(id); n++; } } return "new props " + n; }
 
         // Scanned things from Poly Haven become prefabs with the town's own surface.
         public static string Props(string only)

@@ -156,6 +156,7 @@ o = new('echelle_quai'); [o.tube('rouille', [(x, .25, 0), (x, -2.4, 0)], .03, 5)
 o = new('mat_quai'); o.lathe('gris_mat', [(.26, 0), (.26, .5), (.17, .6), (.10, 9.6)], 12); o.bx('gris_mat', 0, 9.55, 0, 2.7, .1, .12)
 for s in (-1, 1): o.bx('gris_mat', s * 1.25, 9.36, -.28, .46, .16, .72); o.bx('lampe_froide', s * 1.25, 9.33, -.3, .38, .035, .56)
 o = new('tube_neon'); o.bx('gris_mat', 0, .05, 0, 1.6, .07, .2); [o.tube('neon_froid', [(-.74, .02, z), (.74, .02, z)], .02, 6) for z in (-.05, .05)]
+o = new('suspension'); o.bx('gris_mat', 0, .06, 0, 1.7, .10, .26); [o.quad('gris_mat', (-.85, .07, s * .13), (.85, .07, s * .13), (.85, -.02, s * .24), (-.85, -.02, s * .24), (0, .8, s * .6), None, K0) for s in (-1, 1)]; [o.quad('blanc', (-.85, .065, s * .13), (.85, .065, s * .13), (.85, -.022, s * .235), (-.85, -.022, s * .235), (0, -.8, -s * .6), None, K0) for s in (-1, 1)]; [o.tube('neon_froid', [(-.78, .025, z), (.78, .025, z)], .019, 6) for z in (-.06, .06)]; [o.tube('noir_mat', [(x, .16, 0), (x, 2.4, 0)], .008, 3) for x in (-.6, .6)]
 def crate(o, x, y, z, mat, yaw=0., open_=True, k=1.):
     q = Part(); W, D, Hh = .80 * k, .46 * k, .27 * k; t = .025
     for s in (-1, 1): q.bx(mat, 0, .0, s * (D / 2 - t / 2), W, Hh, t); q.bx(mat, s * (W / 2 - t / 2), 0, 0, t, Hh, D - 2 * t); q.bx(mat, 0, Hh - .04, s * D / 2, W + .02, .04, .03)

@@ -5,7 +5,7 @@ import concurrent.futures as cf, os
 import numpy as np
 from fetch import surface, prop, safe, get, info, HERE
 SURF = 'container_side rusty_metal_04 weathered_plank_siding metal_plate'.split()
-PROP = 'lifebuoy life_jacket ocean_buoy lateral_sea_marker boulder_01 wicker_basket_01 industrial_storage_cart worn_metal_rack plastic_container caged_hanging_light'.split()
+PROP = 'lifebuoy life_jacket ocean_buoy lateral_sea_marker boulder_01 wicker_basket_01 industrial_storage_cart worn_metal_rack plastic_container'.split()
 RES = os.path.join(HERE, '../../Assets/ZB/Resources/World/')
 
 def read_hdr(b):

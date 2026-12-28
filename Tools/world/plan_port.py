@@ -240,7 +240,7 @@ for i in range(150):
 [under_roof(*q) for q in (('hand_truck', -45, -35, 40), ('chariot', -17.6, -35.4, 200, 1.3), ('worn_metal_rack', -62.8, -26, 180), ('worn_metal_rack', -60.6, -26, 180), ('television_02', -58, -40, 70), ('trashbag', -64.6, -44.8, 0), ('trashbag', -64, -45, 80), ('caisses0', -11.4, -30, 90), ('caisses3', -11.4, -35.4, 90), ('bac', -30.6, -21.4, 0), ('bac', -29.1, -21.4, 4), ('caisses1', -44.4, -21.5, 0), ('caisses1', -58.6, -44.6, 0))]
 lights = [['point', -23.7, W + 5.1, 29.2, 1, .74, .46, 620, 15], ['point', -23.7, W + 5.6, 40.4, 1, .82, .62, 260, 10], ['point', 91.5, W + 4.4, 66.6, .8, .92, 1, 240, 12], ['feu', 93, .3, -36.4, 1.25], ['feu', 91.2, .2, -38, .7], ['feu', 98.6, .1, -33.4, .55]]
 for i in range(7):
-    for z in (-39.5, -26.5): x = hx0 + 7 * i + 7; put('caged_hanging_light', x, z, 0 if i % 2 else 90, 1, 4.5); (i * 2 + (z > -30)) % 5 != 3 and lights.append(['neon', x, 4.5, z, 'tired' if (i * 3 + (z > -30)) % 5 == 1 else 'steady'])
+    for z in (-39.5, -26.5): x = hx0 + 7 * i + 7; put('suspension', x, z, 0 if i % 2 else 90, 1, 4.5); (i * 2 + (z > -30)) % 5 != 3 and lights.append(['neon', x, 4.5, z, 'tired' if (i * 3 + (z > -30)) % 5 == 1 else 'steady'])
 
 # ---- quays: what the fishermen left
 def along(line_, off, step, names, r=.5, jit=.4, t0=1.):
@@ -310,7 +310,7 @@ stamp(c_, 0, 0, 0, 0, (0, 0, 0), True)
 # weeds where nobody treads: foot of walls, between the rails
 for _ in range(210):
     q = [(rnd(-100, 100), SH + rnd(.3, 1.)), (hx0 - rnd(.3, .9), rnd(hz0, hz1)), (rnd(hx0, hx1), hz0 - rnd(.3, .8)), (30 + rnd(-.5, .5), rnd(-72, 38)), (35 + rnd(-.5, .5), rnd(-72, 30)), (dx0 - rnd(.2, .7), rnd(dz0, dz1)), (rnd(dx0, dx1), dz1 + rnd(.2, .7)), (rnd(dx0, dx1), dz0 - rnd(.2, .7)), (rnd(98, 100.4), rnd(-70, 60)), (-99.4, rnd(-70, 56))][RNG.randint(10)]
-    free_at(*q, .3) and put(['weed_plant_02', 'nettle_plant', 'weed_plant_02', 'grass_bermuda_01'][RNG.randint(4)], *q, rnd(0, 360), rnd(.5, 1.1))
+    free_at(*q, .3) and put(['weed_plant_02', 'weed_plant_02', 'weed_plant_02', 'grass_bermuda_01', 'grass_bermuda_01', 'grass_bermuda_01', 'weed_plant_02', 'nettle_plant'][RNG.randint(8)], *q, rnd(0, 360), rnd(.5, 1.1))
 # the mole: pots, ropes, a bench for those who used to wait there
 for n, x, z, y in (('casiers1', -90, 72, 80), ('casiers0', -94.6, 80, 95), ('filet_tas1', -71, 78, 0), ('cordage', -68, 90, 0), ('cordage', -92, 92, 0), ('painted_wooden_bench', -74, 95, 150), ('painted_wooden_bench', -89, 95.6, 205), ('lifebuoy', -76.6, 79.4, 30), ('caisses2', -86.4, 77, 20), ('wooden_barrels_01', -64.8, 73.4, 0), ('Barrel_02', -65.6, 76, 0), ('canot_ber', -91, 66, 82), ('bobine', -72.6, 65.6, 30), ('palettes', -78, 66.4, 12), ('ancre', -84.4, 71.4, 200), ('sechoir', -68.6, 84, 78)): item(n, x, z, y, 1, 0, 1.1)
 

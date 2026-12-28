@@ -9,5 +9,5 @@ zsh $L ed stop | head -1
 r=$(zsh Tools/world/check.sh 8); echo $r; [[ $r = *error* ]] && { echo ROUND OVER; exit; }
 zsh $L refresh; zsh $L ed open | head -1
 [[ $* = *mats* ]] && zsh $L ed TownArt.Mats
-[[ $* = *props* ]] && zsh $L ed TownArt.NewProps
+[[ $* = *props* ]] && zsh $L ed TownArt.NewProps; [[ $* = *light* ]] && zsh $L ed TownArt.Lighten | cut -c1-3000
 zsh $L start 600; uptime; echo ROUND OVER
