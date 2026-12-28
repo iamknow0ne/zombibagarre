@@ -71,7 +71,7 @@ namespace ZB
         // A tank that went up stays as a torn shell with a long fire in it.
         void Gutted(Bounds b)
         {
-            var w = def.wreck == "-" ? null : Kit.Get(def.wreck); if (w != null) { var r = rs[0]; r.GetComponent<MeshFilter>().sharedMesh = w.mesh; r.sharedMaterials = w.mats; } else Char(); Blaze(1e9f); Flames.Light(new Vector3(b.center.x, b.min.y + 1.2f, b.center.z), 2.3f, 1e9f, transform); foreach (float a in new[] { .4f, 2.6f, 4.4f }) Flames.Light(new Vector3(b.center.x + Mathf.Cos(a) * (b.extents.x + .6f), b.min.y + .1f, b.center.z + Mathf.Sin(a) * (b.extents.z + .6f)), .9f, 45, transform, false); Ev.Broke(b.center, Surf.Metal, 6);
+            var w = def.wreck == "-" ? null : Kit.Get(def.wreck); if (w != null) { var r = rs[0]; r.GetComponent<MeshFilter>().sharedMesh = w.mesh; r.sharedMaterials = w.mats; } else Char(); burning = 1e9f; Flames.Light(new Vector3(b.center.x, b.min.y + 1.2f, b.center.z), 2.3f, 1e9f, transform); foreach (float a in new[] { .4f, 2.6f, 4.4f }) Flames.Light(new Vector3(b.center.x + Mathf.Cos(a) * (b.extents.x + .6f), b.min.y + .1f, b.center.z + Mathf.Sin(a) * (b.extents.z + .6f)), .9f, 45, transform, false); Ev.Broke(b.center, Surf.Metal, 6);
         }
 
         IEnumerator Burst(float wait)
