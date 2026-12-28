@@ -6,8 +6,11 @@ from build import *
 
 class Skin:
     """The outside of what is already worn: things are laid on it and take its weights."""
-    def __init__(s, c, parts=None):
-        ps = [p for p in (parts or c.parts) if not p.alpha]; s.V = np.concatenate([p.V for p in ps]); s.W = np.concatenate([p.W for p in ps]); s.N = np.concatenate([mh.normals(p.V, p.F) for p in ps]); s.t = cKDTree(s.V); s.c = c
+    def __init__(s, c, parts=None, noarms=False, limb=None):
+        ps = [p for p in (parts or c.parts) if not p.alpha]; s.V = np.concatenate([p.V for p in ps]); s.W = np.concatenate([p.W for p in ps]); s.N = np.concatenate([mh.normals(p.V, p.F) for p in ps]); s.c = c
+        if noarms: k = s.W[:, [i for i, n in enumerate(NAMES) if n[:4] in ('armL', 'armR', 'armT', 'fore', 'hand', 'thum', 'inde', 'mid1', 'mid2', 'mid3', 'ring', 'pink')]].sum(1) < .3; s.V, s.W, s.N = s.V[k], s.W[k], s.N[k]
+        if limb: k = s.W[:, [IDX[n] for n in limb]].sum(1) > .45; s.V, s.W, s.N = s.V[k], s.W[k], s.N[k]
+        s.t = cKDTree(s.V)
     def out(s, p, axis, r=.028):
         """Push point p outwards from an axis point until it lies on the clothes."""
         d = p - axis; L = np.linalg.norm(d); d = d / max(L, 1e-6); v = s.V - axis; a = v @ d; k = (np.linalg.norm(v - np.outer(a, d), axis=1) < r) & (a > 0) & (a < L + .16); return axis + d * (a[k].max() if k.any() else L), d

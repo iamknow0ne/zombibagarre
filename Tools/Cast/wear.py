@@ -14,8 +14,23 @@ def worn(V, F, base, amount=.35):
     for _ in range(3): X = np.array([X[j].mean(0) for j in nb])
     h = ((V - X) * N).sum(1); h = h / max(np.percentile(np.abs(h), 92), 1e-6); return np.array(base) * (1 + amount * np.clip(h, -1, 1.2))[:, None]
 
+def tailor_uv(c, V, F, W):
+    """Pattern pieces in metres: the trunk unrolled round the body, each sleeve round its arm. Splits only at the seams."""
+    ids = lambda s: [i for i, n in enumerate(NAMES) if n in ('arm' + s, 'armT' + s, 'fore' + s, 'foreT' + s, 'hand' + s)]; U = np.zeros((len(V), 3, 2)); cen = J(c, 'hips'); a = np.arctan2(V[:, 0] - cen[0], cen[2] - V[:, 2]); U[:, 0] = np.stack([a * .17, V[:, 1]], 1)
+    for k, s in ((1, 'L'), (2, 'R')):
+        A, E, H = J(c, 'arm' + s), J(c, 'fore' + s), J(c, 'hand' + s); fore = np.linalg.norm(V - H, axis=1) < np.linalg.norm(V - A, axis=1); o = np.where(fore[:, None], E, A); ax = np.where(fore[:, None], H - E, E - A); L = np.linalg.norm(ax, axis=1, keepdims=True); ax = ax / L; d = V - o; y = (d * ax).sum(1); r = d - ax * y[:, None]; e1 = np.cross(ax, [0, 0, 1.]); e1 /= np.linalg.norm(e1, axis=1, keepdims=True); e2 = np.cross(ax, e1); U[:, k] = np.stack([np.arctan2((r * e2).sum(1), (r * e1).sum(1)) * .065, y + fore * np.linalg.norm(E - A)], 1)
+    w = np.stack([1 - W[:, ids('L')].sum(1) - W[:, ids('R')].sum(1), W[:, ids('L')].sum(1), W[:, ids('R')].sum(1)], 1); T, FT, key = [], [], {}
+    for f in F:
+        k = int(w[f].sum(0).argmax()); q = U[f, k].copy(); turn_ = 2 * np.pi * (.17 if k == 0 else .065); u0 = q[0, 0]; q[:, 0] -= np.round((q[:, 0] - u0) / turn_) * turn_; g = []
+        for v, (x, y) in zip(f, q):
+            j = (v, k, round(x, 3))
+            if j not in key: key[j] = len(T); T.append((x, y))
+            g.append(key[j])
+        FT.append(g)
+    return np.array(T), FT
+
 def sewn(c, name, spec, col, tex, detail, dscale=5., kind=CLOTH, thick=.004, wear=.35, tails=None, **k):
-    V, F, T, FT = sew.garment(c, name, spec); W = sew.skin(c, V)
+    V, F, T, FT = sew.garment(c, name, spec); W = sew.skin(c, V); T, FT = tailor_uv(c, V, F, W)
     if tails: W = tails(V, W)
     # give the cloth a turned edge and an inside
     N = mh.normals(V, F); n = len(V); rim = [e for e, m in edges(F).items() if m == 1]; r = rims(F); inner = V - N * thick; m = {v: n + i for i, v in enumerate(r)}; ring2 = V[r] - N[r] * thick - (V[r] - V[r]).copy(); V2 = np.vstack([V, ring2]); F2 = [list(f) for f in F]; FT2 = [list(f) for f in FT]; T2 = np.vstack([T, np.zeros((len(r), 2))]); own_ = {frozenset((a, b)): (a, b) for f in F for a, b in zip(f, f[1:] + f[:1])}
@@ -67,7 +82,7 @@ def scarf(c, col, tex, detail, turns=2, thick=.030, drop=.0, seed=3, ends=True, 
             for j in range(m): A = lambda i, j: b + (i % n) * m + j % m; F.append([A(i, j), A(i, j + 1), A(i + 1, j + 1), A(i + 1, j)])
     V = np.array(V); p = Part('scarf', V, F, np.array(T), None, None, frays=False, tex=tex, detail=detail, dscale=6., **k); p = outward(p, np.concatenate([V[i * m:(i + 1) * m].mean(0)[None] for i in range(len(V) // m)])); W = np.zeros((len(V), len(NAMES))); W[:, IDX['neck']] = .45; W[:, IDX['upper']] = .55; p.W = W; p.col = worn(p.V, p.F, col, .30); c.parts.append(p)
     if ends:
-        sk = Skin(c)
+        sk = Skin(c, None, True)
         for i, (x, L) in enumerate(((.030, .24), (-.035, .17))):
             y0 = neck[1] - .045; q, U, S = strap(sk, [(x * .4, y0, .3), (x, y0 - L * .5, .3), (x * 1.5, y0 - L, .3)], lambda p: p * [1, 1, 0], w=.085, t=.010, n=16, lift=.004, name='scarfend', kind=CLOTH, tex=tex, detail=detail, dscale=6., col=np.array(col) * .95); c.parts.append(q)
 

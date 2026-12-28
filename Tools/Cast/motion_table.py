@@ -19,8 +19,8 @@ T('brun0', 'walk', 'zb_run*0', lo=.5, hi=2.5, min=2.2)
 for i, s in enumerate(['z_crawl*0', 'z_crawl2*0', 'z_crawl*1']): T('zcrawl%d' % i, 'walk', s, lo=1.0, hi=5, min=.18)
 for i, s in enumerate(['zi_sway*0', 'zi_twitch*0', 'zi_look*0', 'zi_sway*1', 'zi_twitch*1', 'zi_look*1']): T('zidle%d' % i, 'idle', s, lo=3)
 # what they do
-A = [('za_claw:0', .3, 1.7), ('za_claw2:1', .7, 2.0), ('zq_lunge:0', .85, 2.35), ('zq_over:0', .75, 1.9), ('zq_left:0', .6, 1.85), ('zq_bite:0', 0, 1.9), ('zq_two:0', .8, 2.3), ('zq_lunge:1', .85, 2.3)]
-for i, (s, a, b) in enumerate(A): T('zatk%d' % i, 'hit', s, a=a, b=b)
+A = [('zq_lunge:0', .85, 2.35), ('zq_over:0', .75, 1.9), ('zq_lunge:1', .85, 2.3), ('zq_left:0', .6, 1.85), ('zq_bite:0', 0, 1.9), ('zq_two:0', .8, 2.3), ('za_claw:0', .3, 1.7)]
+for i, (s, a, b) in enumerate(A): T('zatk%d' % i, 'hit', s, a=a, b=b, square=1)
 T('bsmash', 'hit', 'zb_smash:0', a=1.5, b=3.7); T('bswipe', 'hit', 'zb_swipe:0', a=0, b=2.4, bones=('handR',)); T('broar', 'act', 'zb_roar:0', a=.4, b=3.6); T('bleap', 'act', 'zb_leap:0', a=1.2, b=3.4); T('bstomp', 'act', 'zq_stomp:0', a=.2, b=2.2)
 T('zroar', 'act', 'za_scream:0', a=.4, b=2.6); T('zspit', 'act', 'za_vomit:1', a=.4, b=2.6); T('zvomit', 'act', 'za_vomit:0', a=.5, b=2.9); T('zburst', 'act', 'za_burst:0', a=.2, b=2.4); T('zleap', 'act', 'zq_jump:0', a=.35, b=2.1)
 T('zrise0', 'act', 'z_rise_f:0', a=1.0, b=5.2); T('zrise1', 'act', 'z_rise_b:0', a=2.2, b=5.4)

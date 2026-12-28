@@ -87,8 +87,16 @@ for i in range(8):
     P_ = lambda r, y, t: (r * math.cos(t), y, r * math.sin(t))
     for (r0, y0), (r1, y1) in (((5.1, 4.32), (3.2, 5.3)), ((3.2, 5.3), (1.2, 5.75)), ((1.2, 5.75), (.0, 6.6))): n = np.cross(np.subtract(P_(r0, y0, b), P_(r0, y0, a)), np.subtract(P_(r1, y1, a), P_(r0, y0, a))); n = n if n[1] > 0 else -n; o.quad('zinc', P_(r0, y0, a), P_(r0, y0, b), P_(r1, y1, b), P_(r1, y1, a), n, None, K0); o.quad('boiserie_blanche', P_(r0, y0 - .06, a), P_(r0, y0 - .06, b), P_(r1, y1 - .06, b), P_(r1, y1 - .06, a), -n, None, K0)
 for i in range(4): o.bx(W_, 0, .22 * i, -(5.55 - .3 * i), 2.2, .22, .32 + .6)
-o = new('etal'); [o.lathe('acier', [(.018, 0), (.018, 2.3 + (.25 if z > 0 else 0))], 6, (x, z)) for x in (-1.2, 1.2) for z in (-.8, .8)]; o.bx('bois', 0, .82, 0, 2.4, .04, 1.3); o.bx('toile_kaki', 0, .15, -.66, 2.4, .68, .02)
-xs = np.linspace(-1.35, 1.35, 13); zs = np.linspace(-1.05, .95, 7); P = np.array([[(x, 2.36 + .13 * (z + 1) - .07 * math.sin((x + 1.35) / 2.7 * pi * 4) ** 2 - .05 * math.sin((z + 1) / 2 * pi), z) for x in xs] for z in zs]); u = np.array([[(x * 1.1, (z + 1.05) / 2) for x in xs] for z in zs]); o.grid('banne1', P, u); o.grid('banne1', P - (0, .01, 0), u, True)
+for k_ in range(4):
+  o = new('etal%d' % k_); [o.lathe('acier', [(.018, 0), (.018, 2.3 + (.25 if z > 0 else 0))], 6, (x, z)) for x in (-1.2, 1.2) for z in (-.8, .8)]; o.bx('bois', 0, .82, 0, 2.4, .04, 1.3); o.bx('toile_kaki', 0, .15, -.66, 2.4, .68, .02)
+  xs = np.linspace(-1.35, 1.35, 13); zs = np.linspace(-1.05, .95, 7); P = np.array([[(x, 2.36 + .13 * (z + 1) - .07 * math.sin((x + 1.35) / 2.7 * pi * 4) ** 2 - .05 * math.sin((z + 1) / 2 * pi), z) for x in xs] for z in zs]); u = np.array([[(x * 1.1, (z + 1.05) / 2) for x in xs] for z in zs]); o.grid('banne%d' % k_, P, u); o.grid('banne%d' % k_, P - (0, .01, 0), u, True)
+
+o = new('guirlande'); f_ = lambda x: -.55 * (1 - (x / 6) ** 2); o.tube('noir_mat', [(x, f_(x), 0) for x in np.linspace(-6, 6, 25)], .009, 4)
+for i in range(30):
+    x = -5.8 + i * .4; c = ('rouge', 'blanc', 'jaune', 'bleu')[i % 4]
+    if i % 5 == 4: o.lathe('ampoule' if i % 10 == 4 else 'feu_eteint', [(0, f_(x) - .11), (.034, f_(x) - .08), (.03, f_(x) - .03), (0, f_(x))], 7, (x, 0)); continue
+    if R.rand() < .12: continue
+    y, tw = f_(x), R.uniform(-.09, .09); V = [(x - .13, y, 0), (x + .13, y, 0), (x + tw * .4, y - R.uniform(.24, .34), tw)]; [o.raw(c, V, [(0, 0, s)] * 3, [(0, 0), (.2, 0), (.1, .3)], [[0, 1, 2]]) for s in (-1, 1)]
 
 # ---------------------------------------------------------------- church: tower porch, nave, apse
 C = 'eglise_mur'; T_ = 'pierre_b'; o = new('eglise')

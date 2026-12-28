@@ -121,8 +121,8 @@ namespace ZB
         // Street lamps: sodium on the poles, warmer and weaker lanterns on walls and in the square. A few are dying.
         void Lamp(Transform root, string kind, Vector3 at, float yaw)
         {
-            at.y = Height(at); var q = Quaternion.Euler(0, yaw, 0); float r = UnityEngine.Random.value; var mood = r < .13f ? Lamps.Mood.Tired : Lamps.Mood.Steady; bool dark = r > .93f; bool led = UnityEngine.Random.value < .22f; var sodium = led ? new Color(.86f, .93f, 1) : new Color(1, .60f + .07f * UnityEngine.Random.value, .27f); // the town had begun to change its lamps
-            if (kind == "lampadaire") { Thing.Make("candelabre_zb", root, at, yaw, 1); if (!dark) Lamps.Spot(at + q * new Vector3(0, 6.05f, -1.55f), Quaternion.Euler(90, yaw, 0), sodium, 3300, 21, 144, true, mood, true); }
+            at.y = Height(at); var q = Quaternion.Euler(0, yaw, 0); float r = UnityEngine.Random.value; var mood = r < .13f ? Lamps.Mood.Tired : Lamps.Mood.Steady; bool dark = r > .93f; bool led = UnityEngine.Random.value < .28f; var sodium = led ? new Color(.86f, .93f, 1) : new Color(1, .66f + .06f * UnityEngine.Random.value, .36f); // the town had begun to change its lamps
+            if (kind == "lampadaire") { Thing.Make("candelabre_zb", root, at, yaw, 1); if (!dark) Lamps.Spot(at + q * new Vector3(0, 6.05f, -1.55f), Quaternion.Euler(90, yaw, 0), sodium, 2300, 21, 144, true, mood, true); }
             else if (kind == "lanterne") { Thing.Make("lanterne", root, at, yaw, 1); Lamps.Point(at + Vector3.up * 3.55f, new Color(1, .64f, .32f), 620, 16, true, mood, true); }
             else { Thing.Make("console_zb", root, at + Vector3.up * 3.5f, yaw, 1); if (!dark) Lamps.Point(at + Vector3.up * 3.7f + q * new Vector3(0, 0, -.72f), sodium, 560, 15, true, mood, true); }
         }
@@ -157,9 +157,13 @@ namespace ZB
 #endif
         }
 
+#if !ZB_WEB
         readonly List<HDAdditionalReflectionData> probes = new(); float shot = -99;
         // The stills belong to the light they were taken in: take them again when the hour has moved on.
         IEnumerator Retake() { yield return new WaitForSeconds(.4f); foreach (var p in probes) { p.RequestRenderNextUpdate(); yield return null; yield return null; } }
+#else
+        float shot = -99; IEnumerator Retake() { yield break; }
+#endif
 
         // ---------------------------------------------------------------- what the others ask
         float HouseGround(Vector2 p) => HeightAt(p);

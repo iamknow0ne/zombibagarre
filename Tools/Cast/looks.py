@@ -136,7 +136,7 @@ def extras(c, x):
     from kit import Skin
     import kit, wear as wr
     from heroes import lin, HIDE, DARK
-    sk = Skin(c) if c.parts else None; h = c.P[IDX['hips']][1]
+    sk = Skin(c, None, True) if c.parts else None; h = c.P[IDX['hips']][1]
     if x.get('belt') or x.get('chainbelt'): wr.belt(c, sk, h + .075, .045, DARK)
     if x.get('apron'):
         V, F, T = [], [], []; nx = 13; rows = np.linspace(c.P[IDX['chest']][1] + .10, h - .34, 20)

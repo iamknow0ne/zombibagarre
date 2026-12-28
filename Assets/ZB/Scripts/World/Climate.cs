@@ -47,7 +47,7 @@ namespace ZB
             ssr = Add<ScreenSpaceReflection>(); ssr.enabled.Override(true); ssr.usedAlgorithm.Override(ScreenSpaceReflectionAlgorithm.PBRAccumulation); ssr.quality.Override(1); ssr.minSmoothness = .52f; ssr.smoothnessFadeStart = .66f;
             ssao = Add<ScreenSpaceAmbientOcclusion>(); ssao.intensity.Override(1.5f); ssao.radius.Override(1.6f); ssao.directLightingStrength.Override(.2f); ssao.quality.Override(1);
             var cs = Add<ContactShadows>(); cs.enable.Override(true); cs.length.Override(.12f); cs.maxDistance.Override(30); var ms = Add<MicroShadowing>(); ms.enable.Override(true); ms.opacity.Override(.8f);
-            var sh = Add<HDShadowSettings>(); sh.maxShadowDistance.Override(70); sh.cascadeShadowSplitCount.Override(3); sh.cascadeShadowSplit0.Override(.16f); sh.cascadeShadowSplit1.Override(.42f);
+            var sh = Add<HDShadowSettings>(); sh.maxShadowDistance.Override(56); sh.cascadeShadowSplitCount.Override(2); sh.cascadeShadowSplit0.Override(.36f);
             gi = Add<GlobalIllumination>(); gi.enable.Override(false); gi.quality.Override(1); gi.fullResolutionSS.Override(false);
             bloom = Add<Bloom>(); bloom.intensity.Override(.17f); bloom.scatter.Override(.70f); bloom.threshold.Override(0); bloom.quality.Override(1); var tone = Add<Tonemapping>(); tone.mode.Override(TonemappingMode.External); tone.lutTexture.Override(Film.Lut()); tone.lutContribution.Override(1);
             lens = Add<FilmLens>(); foreach (var p in lens.parameters) p.overrideState = true; lens.amount.value = 1; lens.highlight.value = .62f; lens.shadow.value = .80f; lens.detail.value = 1.15f; lens.halation.value = .16f; lens.night.value = .35f;

@@ -89,7 +89,7 @@ def rag(sk, c, a, b, L, col, seed, bones):
     rs = np.random.RandomState(seed); h = c.P[IDX['hips']]; nx, ny = 11, 16; V, T, F = [], [], []; ph = rs.rand(4) * 6
     for j in range(ny):
         for i in range(nx):
-            x = np.radians(a + (b - a) * i / (nx - 1)); d = np.array([np.sin(x), 0, np.cos(x)]); y = h[1] + .10 - L * j / (ny - 1) * (1 - .25 * rs.rand() * (j == ny - 1)); s, _ = sk.out(d * .6 + [0, max(y, h[1] - .06), h[2]], np.array([0, max(y, h[1] - .06), h[2]]), .05); s = s + d * (.012 + .05 * j / ny + .012 * np.sin(i * 1.3 + ph[0]) * j / ny); s[1] = y; V.append(s); T.append(((b - a) / 57 * .25 * i / nx, y))
+            x = np.radians(a + (b - a) * i / (nx - 1)); d = np.array([np.sin(x), 0, np.cos(x)]); y = h[1] + .10 - L * j / (ny - 1) * (1 - .25 * rs.rand() * (j == ny - 1)); s, _ = sk.out(d * .6 + [0, max(y, h[1] - .06), h[2]], np.array([0, max(y, h[1] - .06), h[2]]), .05); s = s + d * (.012 + .035 * j / ny + .012 * np.sin(i * 1.3 + ph[0]) * j / ny); s[1] = y; V.append(s); T.append(((b - a) / 57 * .25 * i / nx, y))
     for j in range(ny - 1):
         for i in range(nx - 1): q = j * nx + i; F.append([q, q + 1, q + nx + 1, q + nx])
     p = Part('rag', V, F, T, None, None, kind=CLOTH, tex='own_canvas', detail=D_LINEN, dscale=5., col=col); return p
@@ -108,7 +108,7 @@ def warden_look():
     c.parts.append(box(at + R @ np.array([0, .655, 0]), R, (.52, .085, .10), 'yoke', .12, 9, 0, .004, 8, bone='upper', kind=CLOTH, tex='own_wood', detail=D_CANVAS, dscale=2., col=lin('4a3a2c'))); 
     for x in (-.17, 0, .17): c.parts.append(ring(at + R @ np.array([x, .630, 0]), np.stack([R[:, 1], R[:, 2], R[:, 0]], 1), .068, .010, 18, name='strapiron', kind=METAL, tex='own_iron', detail=D_LEATHER, col=(.25, .21, .18), bone='upper'))
     # chains: twice round the trunk, over the shoulder, down the right arm to the clapper
-    sk = Skin(c, [p for p in c.parts if p.name in ('body', 'bell')])
+    sk = Skin(c, [p for p in c.parts if p.name in ('body', 'bell')], True)
     def wrap(pts, axis, n=120): C = catmull(pts, n); return np.array([(lambda s: s[0] + s[1] * .016)(sk.out(p, axis(p), .05)) for p in C])
     t = np.linspace(0, 1, 26); P1 = [(np.sin(x * 4 * np.pi) * .5, u[1] + .02 - x * .34 + .05 * np.sin(x * 4 * np.pi + 1), u[2] + np.cos(x * 4 * np.pi) * .5) for x in t]; ax = lambda p: np.array([0, p[1], u[2] - .02]); q = chain(c, wrap(P1, ax, 260), .034, .0072); q.W = sk.w(q.V, 6); c.parts.append(q)
     A, E, H_ = c.P[IDX['armR']], c.P[IDX['foreR']], c.P[IDX['handR']]; ax2 = H_ - E; o1 = np.cross(ax2, [0, 0, 1.]); o1 /= np.linalg.norm(o1); o2 = np.cross(ax2 / np.linalg.norm(ax2), o1); P2 = [E + ax2 * (.15 + .75 * x) + (o1 * np.cos(x * 28) + o2 * np.sin(x * 28)) * .25 for x in np.linspace(0, 1, 40)]; q = chain(c, wrap(P2, lambda p: E + ax2 * np.clip((p - E) @ ax2 / (ax2 @ ax2), 0, 1), 220), .028, .0060); q.W = sk.w(q.V, 6); c.parts.append(q)
@@ -123,7 +123,7 @@ def warden_look():
         for s in range(3): c.extra.append((f'chainb{i}{s}', 'upper' if s == 0 else f'chainb{i}{s - 1}', r0 + [0, -s * L2 / 3, 0]))
         q = chain(c, np.array([r0 + [0, -x * L2, 0] for x in np.linspace(0, 1, 20)]), .028, .0058); y = np.clip((r0[1] - q.V[:, 1]) / (L2 / 3), 0, 2.99); W = np.zeros((len(q.V), len(NAMES) + b1 + 3)); W[np.arange(len(y)), len(NAMES) + b1 + y.astype(int)] = 1; q.W = W; c.parts.append(q)
     # what is left of his cassock, a rope belt, a stole
-    sk = Skin(c, [p for p in c.parts if p.name == 'body']); black = lin('2a2627'); b2 = len(c.extra); angs = (0, 60, 120, 180, 240, 300)
+    sk = Skin(c, [p for p in c.parts if p.name == 'body'], True); black = lin('2a2627'); b2 = len(c.extra); angs = (0, 60, 120, 180, 240, 300)
     for k, a in enumerate(angs):
         d = np.array([np.sin(np.radians(a)), 0, np.cos(np.radians(a))])
         for s in range(2): c.extra.append((f'tail{k}{s}', 'hips' if s == 0 else f'tail{k}{s - 1}', h * [1, 0, 1] + d * .15 + [0, h[1] + .06 - s * .22, 0]))

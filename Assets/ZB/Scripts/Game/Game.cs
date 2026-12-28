@@ -36,11 +36,13 @@ namespace ZB
         static void OnSetting(string id) { if (id == "difficulty" && Run.phase != "play") Run.difficulty = Difficulty.All[(int)Settings.Get("difficulty")].id; }
 
         // ---------- loading ----------
+        // One failing step must not leave the player in front of a loading bar for ever.
+        static bool Step(IEnumerator e) { try { return e.MoveNext(); } catch (Exception x) { Debug.LogException(x); return false; } }
         IEnumerator BuildTown()
         {
             building = true; Enter("loading"); Run.loading = 0; yield return null; var town = Town.I ? Town.I : Make.Town(); Town.I = town;
             var work = town.Build(Run.town, 73); float shown = 0; while (work.MoveNext()) { if (Run.loading <= shown) Run.loading = Mathf.Min(.6f, Run.loading + .004f); shown = Run.loading; yield return work.Current; }
-            Physics.SyncTransforms(); Run.loading = .62f; yield return Nav.Bake(town); for (int i = 0; i < Loading.Count; i++) { var step = Loading[i](); int beat = 0; while (step.MoveNext()) { Run.loading = .65f + .34f * (i + 1 - Mathf.Exp(-beat++ / 60f)) / Loading.Count; yield return step.Current; } } Run.loading = 1; town.Hour(3); building = false; Ready = true; Cams.ForgetDrift(); Enter("menu"); if (Progress.problem != "") Ev.Note("Save", Progress.problem);
+            Physics.SyncTransforms(); Run.loading = .62f; yield return Nav.Bake(town); for (int i = 0; i < Loading.Count; i++) { var step = Loading[i](); int beat = 0; while (Step(step)) { Run.loading = .65f + .34f * (i + 1 - Mathf.Exp(-beat++ / 60f)) / Loading.Count; yield return step.Current; } } Run.loading = 1; town.Hour(3); building = false; Ready = true; Cams.ForgetDrift(); Enter("menu"); if (Progress.problem != "") Ev.Note("Save", Progress.problem);
         }
 
         // ---------- phases ----------

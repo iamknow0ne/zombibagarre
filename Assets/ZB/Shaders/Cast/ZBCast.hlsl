@@ -166,7 +166,7 @@ void CastSurf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV0, 
     // ---- light bursting through the volatile ones ----
     if (r1.w > .01 && kind != K_EYE)
     {
-        float4 gc = zbRow(Row, 51); float cr = smoothstep(.80, .97, n1.g * .55 + n2.g * .5) * smoothstep(.30, .62, n1.r); cr = max(cr, smoothstep(.80, .98, zbNoise(rest * 2.1 + seed).g) * .8);
+        float4 gc = zbRow(Row, 51); float4 gn = zbNoise(rest * 2.1 + seed + (n2.rgb - .5) * .06); float cr = smoothstep(.86, 1.0, gn.g - (1 - n3.g) * .10) * smoothstep(.50, .70, n1.r + (n2.r - .5) * .4);
         if (kind == K_SKIN) { Emis += gc.rgb * cr * cr * r1.w * 9; alb = lerp(alb, float3(.06, .02, .01), smoothstep(.1, .6, cr) * .7); }
         else Emis += gc.rgb * cr * cr * r1.w * 1.6;
     }

@@ -99,14 +99,14 @@ def paint(name, S):
     if name in ('bronze', 'iron', 'wood'):
         n1, n2 = noise(70, 21, S) * .6 + noise(22, 22, S) * .4, noise(5, 23, S) * .6 + noise(2, 24, S) * .4; yy, xx = np.mgrid[0:S, 0:S] / S
         if name == 'bronze':   # dark cast metal, verdigris in runs, rubbed bright on the high spots
-            run = soft(noise(16, 25, S) * .5 + nd_y(noise(9, 26, S), 90) * 1.4 + n1 * .5, .2, 1.3); base = np.array([.30, .185, .085]) * (1 + .22 * n1 + .10 * n2)[..., None]; green = np.array([.20, .36, .29]) * (1 + .2 * n2)[..., None]; c = mix(base, green, (run * .75)[..., None]); dark = soft(n1 - n2 * .3, .7, 1.8); c = c * (1 - .55 * dark)[..., None]; return np.clip(c, 0, 1) ** (1 / 2.2), one, nrm_of(n2 * .35 + run * .8 + n1 * .6, .9), np.stack([1 - run * .85, one, o, .52 + .10 * n1 - .30 * run], 2)
+            run = soft(noise(16, 25, S) * .5 + nd_y(noise(9, 26, S), 90) * 1.4 + n1 * .5, .2, 1.3); base = np.array([.185, .112, .048]) * (1 + .22 * n1 + .10 * n2)[..., None]; green = np.array([.085, .165, .130]) * (1 + .2 * n2)[..., None]; c = mix(base, green, (run * .55)[..., None]); dark = soft(n1 - n2 * .3, .7, 1.8); c = c * (1 - .55 * dark)[..., None]; return np.clip(c, 0, 1) ** (1 / 2.2), one, nrm_of(n2 * .35 + run * .8 + n1 * .6, .9), np.stack([1 - run * .85, one, o, .52 + .10 * n1 - .30 * run], 2)
         if name == 'iron': rust = soft(n1 + n2 * .5, -.4, 1.0); c = mix(np.array([.42, .42, .43]) * (1 + .15 * n2)[..., None], np.array([.55, .30, .16]) * (1 + .3 * n2)[..., None], (rust * .8)[..., None]); return np.clip(c, 0, 1) ** (1 / 2.2), one, nrm_of(n2 * .8, .9), np.stack([1 - rust * .8, one, o, .50 - .28 * rust], 2)
         g = np.sin((yy * 38 + noise(60, 27, S) * .5) * 6.283) * .5 + nd_x(noise(1.5, 28, S), 60) * .6; L = .5 * (1 + .22 * g + .12 * n1); return gray(np.stack([L] * 3, 2)), one, nrm_of(g * .8, 1.), np.stack([o, one, o, .22 + .04 * n1], 2)
     if name in ('fuzz', 'curl'):   # hairs seen end-on: random dots, each with its own height in the alpha
-        r = np.random.RandomState(5); a = np.zeros((S, S)); n_ = 26000 if name == 'fuzz' else 5200; y, x = r.randint(0, S, (2, n_)); v = r.uniform(.45, 1, n_); R = 1.35 if name == 'fuzz' else 5.0; rr = int(R * 2) + 1
+        r = np.random.RandomState(5); a = np.zeros((S, S)); n_ = 70000 if name == 'fuzz' else 6500; y, x = r.randint(0, S, (2, n_)); v = r.uniform(.45, 1, n_); R = 1.9 if name == 'fuzz' else 6.0; rr = int(R * 2) + 1
         for dy in range(-rr, rr + 1):
             for dx in range(-rr, rr + 1): w = np.clip(1.25 - np.hypot(dx, dy) / (R * 1.5), 0, 1); np.maximum.at(a, ((y + dy) % S, (x + dx) % S), v * w)
-        L = .5 * (.7 + .6 * a); return gray(np.stack([L] * 3, 2)), a, flat_, np.stack([o, one, o, one * .35], 2)
+        L = .5 * (.7 + .6 * a); a = .30 + .70 * a; return gray(np.stack([L] * 3, 2)), a, flat_, np.stack([o, one, o, one * .35], 2)
     if name == 'plait':  # strands running along a braid
         yy, xx = np.mgrid[0:S, 0:S] / S; L = .5 * (.75 + .35 * np.sin((xx * 26 + .8 * np.sin(yy * 60)) * 6.283) * .5 + .12 * noise(1.2, 3, S)); return gray(np.stack([L] * 3, 2)), one, nrm_of(L * 6, .7), np.stack([o, one, o, one * .42], 2)
     if name == 'lens': yy, xx = np.mgrid[0:S, 0:S] / S; c = np.stack([.10 + .05 * yy, .085 + .04 * yy, .05 + .02 * yy], 2); return c, one, flat_, np.stack([o, one, o, one * .96], 2)

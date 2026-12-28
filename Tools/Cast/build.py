@@ -62,6 +62,14 @@ def edges(F):
     return c
 def rims(F): return np.array(sorted({v for e, n in edges(F).items() if n == 1 for v in e}), int)
 
+def hems(p):
+    """Open edges that hang free: bottoms and cuffs, not waistbands."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    r = rims(p.F)
+    if not len(r): return r
+    E = np.array(list(edges(p.F))); n = len(p.V); _, lab = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (n, n)), False); cnt = np.bincount(lab); mid = np.bincount(lab, p.V[:, 1]) / np.maximum(cnt, 1); arm = p.W[:, [i for i, m in enumerate(NAMES) if m[:4] in ('arm' + 'L', 'arm' + 'R', 'armT', 'fore', 'hand')]].sum(1)
+    return r[(p.V[r, 1] < mid[lab[r]]) | (arm[r] > .5)]
+
 def shade(parts):
     """Ambient occlusion per vertex, by casting rays among the solid parts."""
     import trimesh
@@ -103,7 +111,7 @@ def write(c, slices, lookmeta=None):
                 q.append(j)
             for i in range(1, len(q) - 1): F.append((q[0], q[i + 1], q[i]))
         vi = np.array(vi); ti = np.array(ti); n = len(vi); V = p.V[vi]
-        r = rims(p.F); ed = cKDTree(p.V[r]).query(p.V)[0] if len(r) and p.frays else np.full(len(p.V), 1.)
+        r = hems(p) if p.frays else rims(p.F); ed = cKDTree(p.V[r]).query(p.V)[0] if len(r) and p.frays else np.full(len(p.V), 1.)
         if p.edge is not None: ed = p.edge
         elif p.frays: ed = np.where(p.V[:, 1] > c.P[IDX['upper']][1] - .02, 1., ed)   # hems and cuffs fray, collars do not
         W = p.W[vi]; o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w /= np.maximum(w.sum(1, keepdims=True), 1e-9)

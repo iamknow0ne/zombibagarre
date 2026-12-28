@@ -22,7 +22,7 @@ namespace ZB.Cast
         public static string Studio(string light = "day")
         {
             CastSystem.Ready(); if (set && mood == light) return light; if (set) Object.DestroyImmediate(set);
-            foreach (var g in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (g && g.transform.parent == null && g.name.StartsWith("castdev")) Object.DestroyImmediate(g);
+            foreach (var g in Resources.FindObjectsOfTypeAll<GameObject>()) if (g && g.scene.IsValid() && g.transform.parent == null && g.name.StartsWith("castdev")) Object.DestroyImmediate(g);
             foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) l.enabled = false;
             mood = light; set = new GameObject("castdev studio") { hideFlags = HideFlags.DontSave }; bool night = light == "night";
             var fl = GameObject.CreatePrimitive(PrimitiveType.Cube); fl.transform.SetParent(set.transform); fl.transform.position = new Vector3(0, -.5f, 0); fl.transform.localScale = new Vector3(60, 1, 60); fl.layer = Layer.Ground;
@@ -33,12 +33,12 @@ namespace ZB.Cast
             }
             if (night)
             {   // a sodium lamp ahead, cold moon from behind, a red sign to one side
-                L(LightType.Spot, new Vector3(-2.6f, 5.2f, 2.2f), new Vector3(0, 0, 0), 420, new Color(1, .62f, .28f), 14, 110); L(LightType.Directional, Vector3.zero, new Vector3(.45f, -.8f, 1f), 1.1f, new Color(.55f, .70f, 1)); L(LightType.Spot, new Vector3(4.5f, 2.6f, -1.5f), new Vector3(0, 1, 0), 75, new Color(1, .16f, .10f), 10, 80); L(LightType.Spot, new Vector3(-4.8f, 2.5f, -3f), new Vector3(0, 1.1f, 0), 90, new Color(.25f, 1, .55f), 10, 80);
+                L(LightType.Spot, new Vector3(-2.6f, 5.2f, 2.2f), new Vector3(0, 0, 0), 300, new Color(1, .68f, .38f), 14, 110); L(LightType.Directional, Vector3.zero, new Vector3(.45f, -.8f, 1f), 1.6f, new Color(.60f, .74f, 1)); L(LightType.Spot, new Vector3(4.5f, 2.6f, -1.5f), new Vector3(0, 1, 0), 26, new Color(1, .20f, .12f), 10, 80); L(LightType.Spot, new Vector3(-4.8f, 2.5f, -3f), new Vector3(0, 1.1f, 0), 24, new Color(.35f, 1, .65f), 10, 80);
             }
             else { L(LightType.Directional, Vector3.zero, new Vector3(.55f, -.75f, -.6f), 9, new Color(1, .95f, .88f)); L(LightType.Directional, Vector3.zero, new Vector3(-.7f, -.25f, -.35f), 2.2f, new Color(.7f, .82f, 1)).shadows = LightShadows.None; L(LightType.Directional, Vector3.zero, new Vector3(-.3f, -.5f, 1), 5f, new Color(.95f, .97f, 1)).shadows = LightShadows.None; }
             var v = set.AddComponent<Volume>(); v.isGlobal = true; v.priority = 40; var p = v.profile = ScriptableObject.CreateInstance<VolumeProfile>();
             var env = p.Add<VisualEnvironment>(true); env.skyType.Override((int)SkyType.Gradient); env.skyAmbientMode.Override(SkyAmbientMode.Dynamic); var sky = p.Add<GradientSky>(true); float k = night ? .055f : 1.1f; sky.top.Override(new Color(.45f, .55f, .75f) * k); sky.middle.Override(new Color(.42f, .45f, .52f) * k); sky.bottom.Override(new Color(.20f, .19f, .19f) * k);
-            var ex = p.Add<Exposure>(true); ex.mode.Override(ExposureMode.Fixed); ex.fixedExposure.Override(night ? -.8f : .3f); var tm = p.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES); p.Add<Bloom>(true).intensity.Override(.12f); p.Add<MotionBlur>(true).intensity.Override(0);
+            var ex = p.Add<Exposure>(true); ex.mode.Override(ExposureMode.Fixed); ex.fixedExposure.Override(night ? -2.3f : .3f); var tm = p.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES); p.Add<Bloom>(true).intensity.Override(.12f); p.Add<MotionBlur>(true).intensity.Override(0);
             var ao = p.Add<ScreenSpaceAmbientOcclusion>(true); ao.intensity.Override(1.1f); ao.radius.Override(.6f); var sh = p.Add<HDShadowSettings>(true); sh.maxShadowDistance.Override(40); if (night) { var r = p.Add<ScreenSpaceReflection>(true); r.enabled.Override(true); }
             CastSystem.devWet = night ? .85f : 0; var cg = new GameObject("cam"); cg.transform.SetParent(set.transform); cam = cg.AddComponent<Camera>(); cam.allowHDR = true; cam.nearClipPlane = .05f; cam.farClipPlane = 120; var hd = cg.AddComponent<HDAdditionalCameraData>(); hd.antialiasing = HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing; hd.TAAQuality = HDAdditionalCameraData.TAAQualityLevel.High; hd.clearColorMode = HDAdditionalCameraData.ClearColorMode.Color; hd.backgroundColorHDR = night ? new Color(.010f, .013f, .02f) : new Color(.16f, .165f, .175f); cam.enabled = false; return light;
         }
@@ -68,11 +68,11 @@ namespace ZB.Cast
         public static string Snap(string name, int w = 1440, int h = 810) { return Save(Take(w, h), name); }
 
         // ---- people ----
-        public static void Clear() { foreach (var p in Resources.FindObjectsOfTypeAll<Person>()) if (p && p.gameObject.scene.IsValid() && !on.Contains(p)) { CastSystem.Leave(p); Object.DestroyImmediate(p.gameObject); } foreach (var b in on) if (b) { if (b is FoeBody f) { f.gameObject.SetActive(true); CastSystem.Leave(f); Object.DestroyImmediate(f.gameObject); } else Object.DestroyImmediate(b.gameObject); } on.Clear(); CastPool.Clear(); }
+        public static void Clear() { foreach (var x in Resources.FindObjectsOfTypeAll<CapsuleBody>()) if (x.gameObject.scene.IsValid()) Object.DestroyImmediate(x.gameObject); foreach (var x in Resources.FindObjectsOfTypeAll<WeaponModel>()) if (x.gameObject.scene.IsValid() && !x.transform.parent) Object.DestroyImmediate(x.gameObject); foreach (var p in Resources.FindObjectsOfTypeAll<Person>()) if (p && p.gameObject.scene.IsValid() && !on.Contains(p)) { CastSystem.Leave(p); Object.DestroyImmediate(p.gameObject); } foreach (var b in on) if (b) { if (b is FoeBody f) { f.gameObject.SetActive(true); CastSystem.Leave(f); Object.DestroyImmediate(f.gameObject); } else Object.DestroyImmediate(b.gameObject); } on.Clear(); CastPool.Clear(); }
         static Body Bring(string who, int seed, Vector3 at, float yaw)
         {
             if (who.StartsWith("hero:")) { var w = who.Substring(5).Split('+'); var h = (HeroBody)HeroBody.Make(w[0]); h.transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); h.Drive(Vector3.zero, h.transform.forward, at + h.transform.forward * 8 + Vector3.up * 1.4f, 0); if (w.Length > 1) h.Hold(Prop(w[1]), w[1] == "pair" || w[1] == "dual" ? Prop(w[1]) : null); on.Add(h); return h; }
-            Body b; var q = who.Split(':'); if (new[] { "rook", "saint", "torque", "vesper" }.Contains(who)) b = Make.Hero(who); else if (CastPool.Kinds.ContainsKey(q[0]) && q.Length == 1) b = CastPool.Foe(who, seed); else b = CastPool.Exact(q[0], q.Length > 1 ? q[1] : "walker", seed);
+            Body b; var q = who.Split(':'); if (new[] { "rook", "saint", "torque", "vesper" }.Contains(who)) b = HeroBody.Make(who); else if (CastPool.Kinds.ContainsKey(q[0]) && q.Length == 1) b = CastPool.Foe(who, seed); else b = CastPool.Exact(q[0], q.Length > 1 ? q[1] : "walker", seed);
             b.transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); b.Drive(Vector3.zero, b.transform.forward, at + b.transform.forward * 8 + Vector3.up * 1.4f, 0); on.Add(b); return b;
         }
         // plain weapons with the markers the real ones will have: hero:rook+carbine
@@ -106,9 +106,9 @@ namespace ZB.Cast
         // LineUp night front "postman suit:runner rook"
         public static IEnumerator LineUp(string light, string view, string names)
         {
-            Studio(light); Clear(); var l = names.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries); float gap = view == "top" ? 1.5f : .95f;
+            Studio(light); Clear(); var l = names.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries); float gap = names.Contains("warden") ? 2.6f : view == "top" ? 1.5f : .95f;
             for (int i = 0; i < l.Length; i++) { var t = l[i].Split('@'); Bring(t[0], i + 1, new Vector3((i - (l.Length - 1) / 2f) * gap, 0, 0), t.Length > 1 ? float.Parse(t[1]) : 0); }   // name@degrees turns someone round
-            Run(.6f); yield return null; Look(view, Vector3.zero, 0, view == "top" ? 1 : l.Length > 6 ? l.Length / 6.3f : Mathf.Max(1, l.Length / 3.6f)); yield return l.Length > 6 && view != "top" ? Snap("lineup_" + light + "_" + view, 1600, 520) : Snap("lineup_" + light + "_" + view);
+            Run(.6f); yield return null; Look(view, names.Contains("warden") ? Vector3.up : Vector3.zero, 0, view == "top" ? 1 : l.Length > 6 ? l.Length / 6.3f : Mathf.Max(names.Contains("warden") ? 2.4f : 1, l.Length / 3.6f)); yield return l.Length > 6 && view != "top" ? Snap("lineup_" + light + "_" + view, 1600, 520) : Snap("lineup_" + light + "_" + view);
         }
         // Close day head "postman" 20
         public static IEnumerator Close(string light, string part, string who, float yaw = 0, float far = 1)
@@ -140,7 +140,7 @@ namespace ZB.Cast
         // Bench 45 25: milliseconds the cast's own code takes per frame with so many alive and dead, and what a spawn costs
         public static string Bench(int alive = 45, int dead = 25)
         {
-            Studio("night"); Clear(); var sb = new StringBuilder(); var w = new System.Diagnostics.Stopwatch(); var it = CastPool.Warm(2); while (it.MoveNext()) { } string[] kinds = { "walker", "walker", "walker", "runner", "spitter", "brute", "armored", "volatile" };
+            Studio("night"); Clear(); var sb = new StringBuilder(); var w = new System.Diagnostics.Stopwatch(); var it = CastPool.Warm(3); while (it.MoveNext()) { } string[] kinds = { "walker", "walker", "walker", "runner", "spitter", "brute", "armored", "volatile" };
             var hit = new Hit { amount = 40, force = 60, dir = Vector3.back, limb = Limb.Chest }; float worst = 0; for (int i = 0; i < alive + dead; i++) { w.Restart(); var b = CastPool.Foe(kinds[i % kinds.Length], i + 1); worst = Mathf.Max(worst, (float)w.Elapsed.TotalMilliseconds); sb.Append(i == 0 ? "first spawn " + w.Elapsed.TotalMilliseconds.ToString("0.00") + " ms, " : ""); b.transform.position = new Vector3(i % 10 - 4.5f, 0, i / 10 * 1.3f - 4); on.Add(b); }
             sb.Append("worst spawn " + worst.ToString("0.00") + " ms; "); for (int i = 0; i < 20; i++) CastSystem.Step(1 / 60f); for (int i = 0; i < dead; i++) { hit.point = on[alive + i].chest.position; on[alive + i].Die(hit); } for (int i = 0; i < 90; i++) { Simulate(1 / 60f); CastSystem.Step(1 / 60f); }
             long mem = System.GC.GetTotalMemory(false); w.Restart(); for (int i = 0; i < 200; i++) { for (int k = 0; k < alive; k++) on[k].Drive(on[k].transform.forward * (k % 3 == 0 ? 3.5f : .7f), on[k].transform.forward, Vector3.up, 0); CastSystem.Step(1 / 60f); } sb.Append("pose " + (w.Elapsed.TotalMilliseconds / 200).ToString("0.000") + " ms a frame, garbage " + (System.GC.GetTotalMemory(false) - mem) / 200 + " bytes a frame"); Look("top", Vector3.zero); Snap("crowd_top"); Look("shoulder", new Vector3(0, 0, -6)); Snap("crowd_shoulder"); return sb.ToString();

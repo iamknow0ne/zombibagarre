@@ -15,7 +15,11 @@ def img(p, box=None, size=None, mode='RGB'):
 def nrm_of(h, k):  # height -> normal, uv up
     gy, gx = np.gradient(h); return np.stack([.5 - gx * k, .5 + gy * k], 2)
 def lum(a): return a[..., :3] @ [.3, .59, .11]
-def noise(s, seed, n=None): n = n or S; x = nd.gaussian_filter(np.random.RandomState(seed).randn(n, n), s, mode='wrap'); return x / x.std()
+def noise(s, seed, n=None):
+    n = n or S
+    if s >= 16:   # wide clouds: drawn small and enlarged, wrapping round
+        m = n // 8; q = np.pad(noise(s / 8, seed, m), 4, mode='wrap'); x = np.asarray(Image.fromarray(q.astype(np.float32)).resize(((m + 8) * 8,) * 2, Image.BICUBIC))[32:-32, 32:-32]; return x / x.std()
+    x = nd.gaussian_filter(np.random.RandomState(seed).randn(n, n), s, mode='wrap'); return x / x.std()
 def mix(a, b, t): return a * (1 - t) + b * t
 def soft(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 

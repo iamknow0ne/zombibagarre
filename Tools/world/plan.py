@@ -311,6 +311,7 @@ for k, (_, w, sw) in STREETS.items(): # lamps every 24 m, changing sides
             if max(abs(p)) < 126 and not (abs(p[0]) < 36 and -13.5 < p[1] < -8): lamps.append(['lampadaire', round(p[0], 2), round(p[1], 2), round(yaw_front(-s * side), 1)]); side = -side
             t += 19
         else: t += 3
+for t in (114, 132, 150, 164): p, d, s_ = beside('grande', t, -4.75); lamps.append(['lampadaire', round(p[0], 2), round(p[1], 2), round(yaw_front(s_), 1)])
 for x, z in ((-20, 0), (22, 0), (-20, 20), (22, 20), (-9, -4.5), (11.5, -5), (-8.5, 24.5), (11, 24), (-33.5, 11), (35, 9)): lamps.append(['lanterne', x, z, 0])
 for k, (_, w) in LANES.items(): # wall lanterns
     t, side = 7., 1
@@ -331,7 +332,7 @@ def car(model, x, z, h, state='parked', force=False):
     if not force and (any(f.intersects(t) for t in taken) or f.intersects(built)): return False
     taken.append(f.buffer(.35)); cars.append([model, round(float(x), 2), round(float(z), 2), round(yaw_nose(unit(h)), 1), state]); return True
 car('berline', -54, -12.4, (1, .22), 'fire', True); car('citadine', -49.6, -16.4, (-.6, 1), 'wreck', True); car('fourgon', 22, -14.6, (1, -.35), 'open', True); car('citadine', 31, 27.5, (.5, 1), 'wreck', True); car('berline', 47, -33, (.12, 1), 'open', True); car('fourgon', 53, -15.6, (1, .1), 'parked', True)
-car('citadine', 95.5, 26, (.25, -1), 'fire', True); car('berline', -99, 58, (.1, 1), 'open', True); car('citadine', -14, -95, (-1, .3), 'wreck', True); car('berline', 64.3, -74.5, (0, 1), 'open', True); car('fourgon', 76.6, -77.6, (0, -1), 'parked', True); car('citadine', 60, 92.6, (1, .5), 'open', True); car('citadine', -37, 74, (.2, 1), 'fire', True); car('berline', -70, -54.4, (1, -.2), 'wreck', True); car('citadine', 86, -88, (1, .9), 'wreck', True)
+car('citadine', 95.5, 26, (.25, -1), 'fire', True); car('berline', -99, 58, (.1, 1), 'open', True); car('citadine', -14, -95, (-1, .3), 'wreck', True); car('berline', 64.3, -70.4, (0, 1), 'open', True); car('fourgon', 76.7, -72.6, (0, -1), 'parked', True); car('citadine', 60, 92.6, (1, .5), 'open', True); car('citadine', -37, 74, (.2, 1), 'fire', True); car('berline', -70, -54.4, (1, -.2), 'wreck', True); car('citadine', 86, -88, (1, .9), 'wreck', True)
 for k, share in (('sud', .62), ('ouest', .34), ('est', .34), ('nord', .40), ('moulin', .42), ('gare', .38), ('parc', .5), ('mail', .3), ('halle', .26), ('pompe', .25), ('grande', .16)):
     w = STREETS[k][1]
     for side in (1, -1):
@@ -346,7 +347,7 @@ def item(name, x, z, yaw=None, s=1., y=0., r=.5, force=False):
     taken.append(Point(x, z).buffer(r)); put(name, x, z, rnd(0, 360) if yaw is None else yaw, s, y); return True
 
 # ---- the market square: stalls left standing, benches round the fountain
-for x, z, y in ((-29, 3, 90), (-29, 8, 90), (-29, 13.4, 96), (-22.5, 4.5, -90), (-22.5, 9.6, -84), (-16, 14.5, 90), (-16.4, 20, 84), (24.5, 12.5, 90), (24.2, 18, 95), (31, 8.5, -90), (31, 16.5, -88)): item('etal', x, z, y, 1, 0, 1.4)
+for x, z, y in ((-29, 3, 90), (-29, 8, 90), (-29, 13.4, 96), (-22.5, 4.5, -90), (-22.5, 9.6, -84), (-16, 14.5, 90), (-16.4, 20, 84), (24.5, 12.5, 90), (24.2, 18, 95), (31, 8.5, -90), (31, 16.5, -88)): item('etal%d' % (abs(int(x * 3 + z)) % 4), x, z, y, 1, 0, 1.4)
 for x, z in ((-27, 5.6), (-24, 12), (-19, 17), (-14, 18), (26.6, 15), (29, 12), (-31, 10.5), (28.6, 20)):
     for n in RNG.choice(['plastic_crate_01', 'plastic_crate_02', 'wooden_crate_01', 'wooden_crate_02', 'cardboard_box_01', 'plastic_crate_03'], 4): item(str(n), x + rnd(-1.3, 1.3), z + rnd(-1.3, 1.3), None, rnd(.9, 1.1), 0, .32)
 for a in range(0, 360, 60): c, s_ = math.cos(math.radians(a + 30)), math.sin(math.radians(a + 30)); item('banc', 1 + 8.4 * c, 9 + 8.4 * s_, yaw_front((c, s_)), 1, 0, 1)
@@ -357,6 +358,16 @@ for t in np.arange(100, 172, 1.55):
     if min(abs(p[0] - c) for c in (-14, 1, 13.6)) > 2.4 and plaza.union(walk).buffer(-.2).contains(Point(p)) and not Point(p).within(keep_clear): item('potelet', p[0], p[1], 0, 1, 0, .12)
 for x, z, y in ((9, -4, 20), (-7, -2, 100), (12.5, 22, 60)): item('barriere_metal', x, z, y, 1, 0, 1)
 item('old_military_crate', 7, 25.5, 20, 1, 0, .7); item('wooden_military_crate', 8.6, 26.1, 75, 1, 0, .7); item('sacs_sable', 9, 28.4, 180, 1, 0, 1.6); item('sacs_sable', -9, 28.4, 180, 1, 0, 1.6); item('brasero', 5.4, 29.5, 0); item('tente', 12.4, 34.0 - .4, 0, 1, 0, 0, True) if False else None
+
+# ---- the summer fair was never taken down: garlands across the Grande Rue and from lamp to lamp round the square
+def garland(a, b, y):
+    a, b = A_(a, float), A_(b, float); d = b - a; L = np.hypot(*d); m = (a + b) / 2; put('guirlande', m[0], m[1], math.degrees(math.atan2(-d[1], d[0])), L / 12, y)
+for t in (46, 72, 100, 126, 146, 162, 206):
+    p, d, s_ = beside('grande', t, 0); w = 7.3
+    if built.distance(Point(p + s_ * w)) < 1.2 and built.distance(Point(p - s_ * w)) < 1.2: garland(p + s_ * w, p - s_ * w, 5.6)
+SQ = [(-20, 0), (-9, -4.5), (11.5, -5), (22, 0), (35, 9), (22, 20), (11, 24), (-8.5, 24.5), (-20, 20), (-33.5, 11)]
+for i in range(10):
+    if i not in (1, 6): garland(SQ[i], SQ[(i + 1) % 10], 3.75)
 
 # ---- the army checkpoint on the Grande Rue
 for x, z, y in ((61, -16.6, 90), (61, -14.4, 88), (61.2, -12.3, 93), (68, -12.0, 90), (68.1, -9.8, 86), (67.9, -7.6, 91), (75.4, -17.4, 90), (75.3, -15.2, 92)): item('concrete_road_barrier', x, z, y, 1, 0, .9)
@@ -369,8 +380,8 @@ for x, z, y in ((54.4, -16.2, 90), (54.3, -13.8, 90), (90.8, -11.2, 80), (90.9, 
 put('ruban', 52.6, -8.6, 80); put('ruban', 91.6, -14.8, 90); put('gyro', 86.2, -21.2, 0, 1, 3.4)
 
 # ---- petrol station
-item('auvent', 70.5, -75.5, 0, 1, 0, 0, True); [item('pompe', x, z, 90, 1, .2, .5, True) for x in (67.1, 73.9) for z in (-77.2, -73.8)]; item('garage', 71, -90.4, 180, 1, 0, 0, True); item('panneau_prix', 53.4, -61.4, -60, 1, 0, .8); taken.append(sbox_ := box(62.4, -99, 79.6, -81.2))
-for n, x, z in (('Barrel_01', 60.6, -88), ('Barrel_01', 60.1, -87.2), ('Barrel_02', 61.2, -86.9), ('small_lpg_tank', 81.4, -84.2), ('small_lpg_tank', 81.9, -84.6), ('propane_tank', 82.6, -84.1), ('old_tyre', 82.2, -87.4), ('old_tyre', 82.9, -86.9), ('metal_trash_can', 61.6, -80.4), ('power_box_01', 80.9, -89.2), ('old_military_compressor', 77.4, -80.2), ('metal_toolbox', 72.8, -81), ('hand_truck', 66.4, -80.4), ('metal_jerrycan', 69.4, -79.2), ('plastic_crate_01', 64.6, -80.6), ('corbeille', 63.6, -72.2), ('trashbag', 61.8, -81.6), ('trashbag', 62.3, -82.2)): item(n, x, z, None, 1, 0, .35)
+item('auvent', 70.5, -71.2, 0, 1, 0, 0, True); [item('pompe', x, z, 90, 1, .2, .5, True) for x in (67.1, 73.9) for z in (-72.9, -69.5)]; item('garage', 71, -82.4, 180, 1, 0, 0, True); item('panneau_prix', 53.4, -61.4, -60, 1, 0, .8); taken.append(sbox_ := box(62.2, -92, 79.8, -81.8))
+for n, x, z in (('Barrel_01', 60.6, -88), ('Barrel_01', 60.1, -87.2), ('Barrel_02', 61.2, -86.9), ('small_lpg_tank', 81.4, -84.2), ('small_lpg_tank', 81.9, -84.6), ('propane_tank', 82.6, -84.1), ('old_tyre', 82.2, -87.4), ('old_tyre', 82.9, -86.9), ('metal_trash_can', 61.4, -80.4), ('power_box_01', 81, -89.2), ('old_military_compressor', 77.4, -80.2), ('metal_toolbox', 72.8, -81), ('hand_truck', 65, -78.4), ('metal_jerrycan', 69.4, -79.2), ('plastic_crate_01', 64.6, -80.6), ('corbeille', 63.6, -72.2), ('trashbag', 61.8, -81.6), ('trashbag', 62.3, -82.2)): item(n, x, z, None, 1, 0, .35)
 for x, z, y in ((56.4, -92.2, 0), (89, -62.5, 90), (57.5, -62.4, 10)): item('concrete_road_barrier_02', x, z, y, 1, 0, .9)
 
 # ---- the park: benches, railings, a camp that did not last
@@ -411,9 +422,9 @@ for k, v in {**STREETS, **LANES}.items():
 for k, t, side in (('grande', 58, 1), ('grande', 118, -1), ('ouest', 60, 1), ('nord', 88, -1), ('est', 70, -1), ('sud', 70, 1), ('moulin', 30, 1), ('gare', 62, -1), ('mail', 82, 1), ('halle', 80, -1)):
     p, d, s_ = beside(k, t, side * (STREETS[k][1] + .5)); item(['panneau_stop', 'panneau_sens', 'panneau_p', 'panneau_dir', 'panneau_attention'][RNG.randint(5)], *p, yaw_front(-d * side))
 for k, t, o, y in (('mail', 30, 1.2, 80), ('halle', 28, -1.4, 95), ('sud', 88, .4, 10), ('ouest', 78, -.8, 70), ('nord', 66, 1., 20), ('est', 118, .6, 100), ('pompe', 30, -.7, 15), ('parc', 28, .8, 170)): p, d, s_ = beside(k, t, o); item('barricade', *p, y, 1, 0, 1.2)
-for k, t in (('ouest', 98), ('est', 60), ('nord', 110), ('sud', 44), ('moulin', 52), ('gare', 40), ('mail', 58), ('halle', 66)): p, d, s_ = beside(k, t, rnd(-1.5, 1.5)); put('water_manhole_cover', *p, rnd(0, 360), 1, .012)
+for k, t in (('ouest', 98), ('est', 60), ('nord', 110), ('sud', 44), ('moulin', 52), ('gare', 40), ('mail', 58), ('halle', 66)): p, d, s_ = beside(k, t, rnd(-1.5, 1.5)); put('water_manhole_cover', *p, rnd(0, 360), 1, -.030)
 for k in STREETS:
-    for t in np.arange(6, line[k].length - 4, 17.): p, d, s_ = beside(k, t, rnd(-.9, .9)); put('water_manhole_cover', *p, rnd(0, 360), 1, .010) if max(abs(p)) < 112 else None
+    for t in np.arange(6, line[k].length - 4, 17.): p, d, s_ = beside(k, t, rnd(-.9, .9)); put('water_manhole_cover', *p, rnd(0, 360), 1, -.032) if max(abs(p)) < 112 else None
 for x, z in ((-62, 44.6), (74, 33.4), (-19.6, 74), (-4.6, -34)): item('brasero', x, z)
 
 # ---- beyond the last houses: gardens and a line of trees, so that a fallen house does not open on nothing
@@ -443,7 +454,7 @@ for i in yards:
     P_ = Polygon(raw[i][0]); wall_line(P_.boundary.difference(open_.buffer(.35)).difference(built.buffer(.22)), 3.1); c = P_.centroid; e = min(((A_(raw[i][0][k]) + raw[i][0][(k + 1) % len(raw[i][0])]) / 2 for k in range(len(raw[i][0])) if raw[i][1][k]), key=lambda m: c.distance(Point(m)), default=A_([c.x, c.y])); back = unit(A_([c.x, c.y]) - e); g = A_([c.x, c.y]) + back * .8; way = LineString([e, g]); gates.append([round(float(g[0]), 2), round(float(g[1]), 2)])
     for n in ('trashbag', 'trashbag', 'industrial_pastic_container', 'old_tyre', 'wooden_crate_01', 'metal_trash_can'): q_ = (c.x + rnd(-3.4, 3.4), c.y + rnd(-3.4, 3.4)); way.distance(Point(q_)) > 1.7 and P_.buffer(-.7).contains(Point(q_)) and item(n, *q_, None, 1, 0, .4)
 wall_line(yard_c.boundary.difference(path_c.buffer(.8)).difference(box(-3, 60, 3, 79)), .85)
-for x, z in ((-28, 24), (14, 4), (8.4, 26.8), (66, -10), (84, -13.5), (70.5, -80.4), (-66, -70), (-76, -84), (0, 88), (-70, 41.6), (70, 34), (-2.4, -46), (-96, -30), (94, 60), (-60, 93), (20, -93), (40, -60), (-38, -40)): caches.append([x, z])
+for x, z in ((-28, 24), (14, 4), (8.4, 26.8), (66, -10), (84, -13.5), (70.5, -78.6), (-66, -70), (-76, -84), (0, 88), (-70, 41.6), (70, 34), (-2.4, -46), (-96, -30), (94, 60), (-60, 93), (20, -93), (40, -60), (-38, -40)): caches.append([x, z])
 papers, blood = [], []
 for _ in range(1500):
     x, z = rnd(-108, 108), rnd(-104, 104); i, j = int((z + E) / cs), int((x + E) / cs); p = Point(x, z)

@@ -20,7 +20,7 @@ namespace ZB.Cast
             ["spitter"] = new Kind { looks = new[] { "bloated", "gorged" }, scale = 1.04f, width = 1.15f, glow = .35f, glowColour = Bile, blood = .7f },
             ["armored"] = new Kind { looks = new[] { "riot", "soldier" }, scale = 1.02f, width = 1.15f, uniform = true, tatter = .5f, crooked = .6f },
             ["volatile"] = new Kind { looks = new[] { "swollen", "blister" }, scale = 1.08f, width = 1.25f, glow = 1, glowColour = Ember, nerves = 2, blood = .6f },
-            ["warden"] = new Kind { looks = new[] { "warden" }, scale = 2.05f, width = 1.5f, heavy = true, uniform = true, crooked = .25f, nerves = .4f, tatter = .9f, blood = .8f, sick = .8f, eyes = 1.2f, glow = .25f, glowColour = Ember },
+            ["warden"] = new Kind { looks = new[] { "warden" }, scale = 2.05f, width = 1.5f, heavy = true, uniform = true, crooked = .25f, nerves = .4f, tatter = .9f, blood = .8f, sick = .8f, eyes = 1.4f, glow = .07f, glowColour = Ember },
         };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -46,11 +46,12 @@ namespace ZB.Cast
         }
 
         // Builds everything a wave needs, a little per frame.
-        public static IEnumerator Warm(int perLook = 3)
+        public static IEnumerator Warm(int perLook = 2)
         {
             CastSystem.Ready(); Gore.Warm(); yield return null; var done = new HashSet<string>();
             foreach (var k in Kinds.Values) foreach (var l in k.looks)
-            { if (!done.Add(l)) continue; Wardrobe.Look(l); yield return null; for (int i = 0; i < perLook; i++) { Return(FoeBody.Make(Wardrobe.Look(l), 0)); yield return null; } }
+            { if (!done.Add(l)) continue; Wardrobe.Look(l); yield return null; int n = l == "warden" ? 1 : k.looks.Length > 6 ? perLook : perLook * 2 + 1; for (int i = 0; i < n; i++)   // rare looks turn up more often each
+                { Return(FoeBody.Make(Wardrobe.Look(l), 0)); yield return null; } }
         }
 
         // ---- the dead ----

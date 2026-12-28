@@ -14,7 +14,7 @@ namespace ZB.Cast
         // arms
         float aimW, hot, armed, breath; Vector3 kick, kickVel; float weaponYaw, weaponPitch; Vector3 gunPos; Quaternion gunRot = Quaternion.identity;
         // actions
-        string acting = ""; int act = -1; float actAt, actRate = 1, actW, actLen; bool full; float landing;
+        string acting = ""; bool striking; int act = -1; float actAt, actRate = 1, actW, actLen; bool full; float landing;
         readonly Quaternion[] G = new Quaternion[Rig.Count]; readonly Vector3[] P = new Vector3[Rig.Count]; readonly Quaternion[] Q = new Quaternion[Rig.Count];
         Sway[] sways; Transform magazine; Transform magParent; Vector3 magPos, magHome; Quaternion magRot;
 
@@ -25,7 +25,7 @@ namespace ZB.Cast
 
         void Begin()
         {
-            radius = .32f; facing = transform.forward; Rows.Set(row, 0, new Vector4(0, 0, .55f, .37f)); Rows.Set(row, 7, new Vector4(1, 1, 1, 0));
+            radius = .32f; facing = transform.forward; Rows.Set(row, 0, new Vector4(0, 0, .55f, .37f)); Rows.Set(row, 7, new Vector4(1, 1, 1, 0)); var hair = id == "rook" ? new Vector4(.075f, .040f, .020f, 1) : new Vector4(.014f, .011f, .010f, 1); Rows.Set(row, 6, hair);
             foreach (var z in zones) z.t.gameObject.layer = Layer.Limb; slot = CastSystem.Join(this); posing = true; sways = Sway.Find(this);
             string[] n = { "hip", "back", "backL", "thigh" }; for (int i = 0; i < 4; i++) { holster[i] = new GameObject("holster " + n[i]).transform; holster[i].SetParent(bones[i == 0 || i == 3 ? Rig.Hips : Rig.Upper], false); }
             holster[0].localPosition = new Vector3(-.16f, .06f, .02f); holster[0].localRotation = Quaternion.Euler(38, 170, 0); holster[1].localPosition = new Vector3(.10f, .16f, -.21f); holster[1].localRotation = Quaternion.LookRotation(new Vector3(-.55f, -1, 0), Vector3.back);
@@ -49,7 +49,7 @@ namespace ZB.Cast
 
         public override float Act(string a, float rate = 1)
         {
-            if (dead) return 0; float len; act = -1; full = false; acting = a; actAt = 0; actW = 0; actRate = rate;
+            if (dead) return 0; float len; act = -1; full = false; acting = a; striking = a.StartsWith("melee", System.StringComparison.Ordinal); actAt = 0; actW = 0; actRate = rate;
             switch (a)
             {
                 case "reload": len = (hold == null || hold.melee ? .5f : hold.name == "shotgun" ? 2.2f : hold.name == "launcher" ? 2.6f : hold.name == "pistol" || hold.name == "pair" ? 1.6f : 2.0f); break;
@@ -105,8 +105,8 @@ namespace ZB.Cast
         void Action(float dt, NativeArray<Lay> l, ref int n)
         {
             actAt += dt * (act >= 0 ? 1 : actRate); float t = act >= 0 ? actAt * actRate : actAt, len = act >= 0 ? Motions.clips[act].Length : actLen, left = act >= 0 ? (len - t) / actRate : (actLen - actAt) / actRate;
-            bool strike = acting.StartsWith("melee"); float tail = strike ? .2f : .16f; actW = Mathf.MoveTowards(actW, left > tail ? 1 : 0, dt * (left > tail ? (acting == "dodge" ? 14 : strike ? 11 : 8) : 1 / tail));
-            if (left <= 0) { acting = ""; act = -1; actW = 0; full = false; return; }
+            bool strike = striking; float tail = strike ? .2f : .16f; actW = Mathf.MoveTowards(actW, left > tail ? 1 : 0, dt * (left > tail ? (acting == "dodge" ? 14 : strike ? 11 : 8) : 1 / tail));
+            if (left <= 0) { acting = ""; striking = false; act = -1; actW = 0; full = false; return; }
             if (act < 0) return; bool legs = full && !(strike && pace.magnitude > 1.2f); l[n++] = new Lay { clip = act, time = Mathf.Min(t, len), weight = Mathf.SmoothStep(0, 1, actW), mask = legs ? Mask.All : Mask.Upper };
         }
 
@@ -204,7 +204,7 @@ namespace ZB.Cast
         // ---- blades: the recorded swing leads, the weapon sits in the fist, the left hand finds the handle ----
         void Blade(float dt, float whole)
         {
-            float s = acting.StartsWith("melee") ? actW : 0, rest = 1 - s;
+            float s = striking ? actW : 0, rest = 1 - s;
             if (rest > .01f && !(full && acting != ""))
             {   // guard: hilt at the hip, point up and forward; trailing low when sprinting
                 var hip = P[0]; Vector3 at, dir; var turn = Quaternion.Euler(0, Mathf.Clamp(Vector3.SignedAngle(transform.forward, facing, Vector3.up), -60, 60) * .5f, 0); float run = Mathf.Max(sprint, running * move);
@@ -218,15 +218,15 @@ namespace ZB.Cast
             }
             InFist(right, Rig.R, 1); if (hold.pair) { if (left) InFist(left, Rig.L, -1); return; }
             // left hand on the handle: its marker, or a hand's width behind the right one
-            bool both = acting == "" || acting.StartsWith("melee"); float bw = both ? Mathf.Lerp(1, .15f, Mathf.Max(sprint, running * move) * rest) : 1 - actW; if (bw < .01f || !right) return; var wp = right.transform.localPosition; var wr = right.transform.localRotation;
-            var g = right.gripL ? right.transform.InverseTransformPoint(right.gripL.position) : new Vector3(0, 0, hold.name == "spear" ? .42f : hold.name == "katana" ? -.11f : -.22f); var hr = FistOn(wr, -1); var hp = wp + wr * g - hr * PalmL; float far = (hp - P[Rig.L + Rig.Arm]).magnitude / (look.offsets[Rig.L + Rig.Fore].magnitude + look.offsets[Rig.L + Rig.Hand].magnitude); IK(Rig.L, -1, hp, hr, bw * Mathf.Clamp01((1.28f - far) * 6));
+            bool both = acting == "" || striking; float bw = both ? Mathf.Lerp(1, .15f, Mathf.Max(sprint, running * move) * rest) : 1 - actW; if (bw < .01f || !right) return; var wp = right.transform.localPosition; var wr = right.transform.localRotation;
+            var g = right.gripL ? right.transform.InverseTransformPoint(right.gripL.position) : new Vector3(0, 0, hold.name == "spear" ? .42f : hold.name == "katana" ? -.11f : -.22f); var hr = FistOn(wr, -1); var hp = wp + wr * g - hr * PalmL; float far = (hp - P[Rig.L + Rig.Arm]).magnitude / (look.offsets[Rig.L + Rig.Fore].magnitude + look.offsets[Rig.L + Rig.Hand].magnitude); IK(Rig.L, -1, hp, hr, bw * Mathf.Clamp01((1.45f - far) * 5));
         }
         // fist around a handle: weapon +Z leaves on the thumb side, the edge (-Y) faces the knuckles
         static Quaternion FistOn(Quaternion weapon, float s) { var z = weapon * Vector3.forward; var x = weapon * Vector3.down * s; var y = Vector3.Cross(z, x); return Quaternion.LookRotation(z, y); }
         void BladeHand(int o, float s, Vector3 at, Vector3 dir, float w) { var wr = Quaternion.LookRotation(dir, Vector3.up); if (Mathf.Abs(dir.normalized.y) > .9f) wr = Quaternion.LookRotation(dir, Vector3.back); var hr = FistOn(wr, s); IK(o, s, at - hr * (s > 0 ? PalmR : PalmL), hr, w); }
         void InFist(WeaponModel m, int o, float s)
         {
-            if (!m || m.transform.parent != transform) return; var hr = G[o + Rig.Hand]; var z = hr * Vector3.forward; var y = hr * new Vector3(-s, 0, 0); var rot = Quaternion.LookRotation(z, y) * Quaternion.Euler(acting.StartsWith("melee") ? 14 * actW : 0, 0, 0); var pos = P[o + Rig.Hand] + hr * (s > 0 ? PalmR : PalmL); Swap(ref pos, ref rot); m.transform.SetLocalPositionAndRotation(pos, rot);
+            if (!m || m.transform.parent != transform) return; var hr = G[o + Rig.Hand]; var z = hr * Vector3.forward; var y = hr * new Vector3(-s, 0, 0); var rot = Quaternion.LookRotation(z, y) * Quaternion.Euler(striking ? 14 * actW : 0, 0, 0); var pos = P[o + Rig.Hand] + hr * (s > 0 ? PalmR : PalmL); Swap(ref pos, ref rot); m.transform.SetLocalPositionAndRotation(pos, rot);
         }
         void Empty() { }
 
@@ -259,7 +259,7 @@ namespace ZB.Cast
 
         void Fingers(int o, float s, float reach, bool gun)
         {
-            var shape = Grip.Shape.Relaxed; bool r = s > 0; if (hold != null && right) { if (hold.melee) shape = r || hold.pair || acting == "" || acting.StartsWith("melee") ? Grip.Shape.Handle : Grip.Shape.Relaxed; else if (r || hold.pair) shape = Grip.Shape.Trigger; else shape = acting == "reload" ? Grip.Shape.Support : hold.oneHand && aimW < .4f ? Grip.Shape.Relaxed : hold.oneHand ? Grip.Shape.Handle : Grip.Shape.Support; }
+            var shape = Grip.Shape.Relaxed; bool r = s > 0; if (hold != null && right) { if (hold.melee) shape = r || hold.pair || acting == "" || striking ? Grip.Shape.Handle : Grip.Shape.Relaxed; else if (r || hold.pair) shape = Grip.Shape.Trigger; else shape = acting == "reload" ? Grip.Shape.Support : hold.oneHand && aimW < .4f ? Grip.Shape.Relaxed : hold.oneHand ? Grip.Shape.Handle : Grip.Shape.Support; }
             if (!r && acting == "throw") shape = Grip.Shape.Open; for (int f = 0; f < 5; f++) for (int i = 0; i < 3; i++) Q[o + Rig.Fingers + f * 3 + i] = Grip.Bend(shape, f, i, s);
         }
 
@@ -277,6 +277,7 @@ namespace ZB.Cast
         public override void Flinch(in Hit h) { base.Flinch(h); if (!dead && h.force > 60 && acting == "") Act("hhit", 1.3f); }
         protected override void Fell() { if (right) right.transform.SetParent(bones[Rig.R + Rig.Hand], true); if (left) left.transform.SetParent(bones[Rig.L + Rig.Hand], true); }
         public override void Hidden(bool on) { Fade(on ? 1 : 0); }
+        public override bool Sever(Limb limb, in Hit h) { return false; }   // the survivors stay in one piece
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Plug() { ZB.Make.Hero = Make; }
     }

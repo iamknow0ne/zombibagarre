@@ -26,7 +26,7 @@ namespace ZB
 
         public void Add(string name, Vector3 at, float yaw, Vector3 size, float mass = 0, float pitch = 0)
         {
-            var part = Kit.Get(name); if (part == null) return; var q = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(pitch, 0, 0); bool trim = name == "chambranle" || name.StartsWith("fenetre") || name.StartsWith("bandeau") || name.StartsWith("vitrine") || name.StartsWith("porte") || name == "rideau";
+            var part = Kit.Get(name, (int)(at.x * 7 + at.y * 3 + at.z * 13)); if (part == null) return; var q = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(pitch, 0, 0); bool trim = name == "chambranle" || name.StartsWith("fenetre") || name.StartsWith("bandeau") || name.StartsWith("vitrine") || name.StartsWith("porte") || name == "rideau";
             var g = Kit.Put(part, parts, at, q, size, !trim); pieces.Add(new Piece { name = name, r = g.GetComponent<Renderer>(), at = at, q = q, size = size, mass = mass, glass = name.StartsWith("fenetre") ? 1 : name.StartsWith("vitrine") ? 2 : 0 });
         }
         public void BreakLater() { toBreak.Add(pieces[^1]); }
@@ -45,12 +45,12 @@ namespace ZB
         {
             if (Fallen) return; if (h.type is Dmg.Bullet or Dmg.Pellet or Dmg.Blade or Dmg.Blunt)
             {
-                Piece best = null; float near = 1.7f; foreach (var p in pieces)
+                Piece pane = null, part = null; float near = 1.7f; foreach (var p in pieces)
                 {
-                    if (p.gone) continue; var d = Quaternion.Inverse(p.q) * (h.point - p.at); var half = p.r.localBounds.extents; var c = p.r.localBounds.center; float x = Mathf.Abs(d.x - c.x * p.size.x) - half.x * p.size.x, y = Mathf.Abs(d.y - c.y * p.size.y) - half.y * p.size.y; if (x > .05f || y > .05f || Mathf.Abs(d.z) > near) continue;
-                    if (p.glass == 0 && p.mass <= 0) continue; if (best == null || p.glass == 0 && best.glass > 0) best = p;
+                    if (p.gone) continue; var d = Quaternion.Inverse(p.q) * (h.point - p.at); var half = p.r.localBounds.extents; var c = p.r.localBounds.center; float x = Mathf.Abs(d.x - c.x * p.size.x) - half.x * p.size.x, y = Mathf.Abs(d.y - c.y * p.size.y) - half.y * p.size.y; if (x > .10f || y > .10f || Mathf.Abs(d.z) > near) continue;
+                    if (p.glass == 0 && p.mass <= 0) continue; if (p.glass > 0) pane = p; else part = p;
                 }
-                if (best == null) return; if (best.glass > 0) Smash(best, true); else { wear.TryGetValue(best, out float used); used += h.amount; wear[best] = used; if (used > best.mass * 7) Drop(best, h.dir * 2 + Vector3.up); }
+                bool shield = part != null && (part.name == "volets_clos" || part.name == "planches"); if (pane != null && !shield) Smash(pane, true); if (part != null) { wear.TryGetValue(part, out float used); used += h.amount; wear[part] = used; if (used > part.mass * 7) Drop(part, h.dir * 2 + Vector3.up); }
                 return;
             }
             Struck(h.point, 1.5f, h.amount);

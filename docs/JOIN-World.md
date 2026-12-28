@@ -24,5 +24,15 @@ Copy the `.meta` files too: materials point at textures and shader graphs by id.
 - Looking round: `ZB.WorldDev.Spots()`, `Top("place")`, `Eye("place")`, `At(x, z, yaw, fromAbove)`, `BlastAt(...)`, `Fall(x, z)`, `Check()`. Without compiling anything: `Tools/world/look.sh`.
 
 ## Settings the lead owns
-- Turn **Static Batching off** for macOS (Player settings): the GPU Resident Drawer wants it off, and the town's CPU cost depends on it.
 - Global settings must keep `ZB.FilmLens` in the custom post-process list, as they do now.
+- Do not add an AssetPostprocessor that handles textures without need: every texture is imported again (20 minutes here).
+
+## Known to be weak
+- The shoulder camera's fade (`SeeThrough` with `View.Shoulder`) is written but was not seen working with something in the way.
+- Frame cost was only measured with the Mac overloaded (load 50 to 200). Main thread 16 to 22 ms, about half of it drawing; the GPU figure Unity gives in batch mode (1 to 3 ms) is not to be trusted. Measure again on a quiet machine before believing the 7 ms budget. First things to cut: `Lamps.Shadows`, `Climate` quality 1, moon shadow distance.
+- Cars are Pave's generic shapes: fine from above and at 5 m, plain at 1 m. No interiors, no doors.
+- The dust cloud of a collapse (`Rubble.Dust`, local fog) could not be seen in stills. The effects system should answer `Ev.Broke` with size over 6.
+- Blast holes in facades get lost under their soot at night.
+- Closed courtyards inside the blocks can be seen from above but not walked into. One street-end gate (gare, south) is reached only by the small agent.
+- Daylight (`Hour` 6 to 20) works but was only looked at once or twice; dusk and dawn never.
+- Browser build: HDRP calls are behind `#if !ZB_WEB`, but it has not been compiled that way; the shader graphs are HDRP only.

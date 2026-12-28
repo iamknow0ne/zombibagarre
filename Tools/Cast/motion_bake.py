@@ -169,7 +169,7 @@ def bake():
         elif kind == 'cycle':  # a store clip that already loops: first and last frame are the same
             t = t.cut(0, t.n - 1); t.pos[:, [0, 2]] -= t.pos[:, [0, 2]].mean(0); sp = rmspeed(o['rm'], t.n) if 'rm' in o else o.get('speed', 0) / LEG
         else:  # one-shot
-            a = int(o.get('a', 0) * FPS); b = int(o.get('b', t.n / FPS) * FPS); y = t.heading()[a:a + 3].mean() if 'yaw' not in o else np.radians(o['yaw']); t = t.turned(-y).cut(a, b)
+            a = int(o.get('a', 0) * FPS); b = int(o.get('b', t.n / FPS) * FPS); y = np.radians(o['yaw']) if 'yaw' in o else t.heading()[a:b].mean() if o.get('square') else t.heading()[a:a + 3].mean(); t = t.turned(-y).cut(a, b)
             t.pos[:, [0, 2]] -= t.pos[0, [0, 2]]
             keep = o.get('travel', 0.); xz = t.pos[:, [0, 2]]; sm = smooth(xz, 15) if t.n > 20 else xz; t.pos[:, [0, 2]] = xz - sm * (1 - keep)
             if kind == 'hit': v = handspeed(t, o.get('bones', ('handR', 'handL'))); lo = int(.1 * t.n); hit = (lo + v[lo:int(.9 * t.n)].argmax()) / FPS; hit = o.get('at', hit)

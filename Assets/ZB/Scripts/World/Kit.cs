@@ -36,27 +36,26 @@ namespace ZB
             return mats[n] = m;
         }
 
-        public static void Load() { Parts.Clear(); mats.Clear(); foreach (var f in new[] { "kit.bin", "cars.bin", "kit_zb.bin" }) if (File.Exists(Folder + f)) Read(Bytes(f)); }
+        public static void Load() { Parts.Clear(); kinds.Clear(); mats.Clear(); foreach (var f in new[] { "kit.bin", "cars.bin", "kit_zb.bin" }) if (File.Exists(Folder + f)) Read(Bytes(f)); }
 
-        // A scanned prop as one part, so that it can be placed, broken and batched like the rest.
-        public static Part Get(string n)
+        // Many scans hold several versions of a thing side by side (four shrubs, a clean bin and a rusty one). Each becomes a part of its own.
+        static readonly Dictionary<string, List<Part>> kinds = new();
+        static string Kind(string child)
         {
-            if (Parts.TryGetValue(n, out var p)) return p;
-            var pf = Resources.Load<GameObject>("World/P/" + n); if (!pf) { Debug.LogWarning("town: no part " + n); return Parts[n] = null; }
-            return Parts[n] = Join(n, pf, null);
+            var m = System.Text.RegularExpressions.Regex.Match(child, "_([a-h])(_LOD0)?$"); if (m.Success) return m.Groups[1].Value; if (child.Contains("rust")) return "rust"; m = System.Text.RegularExpressions.Regex.Match(child, "_(0[1-9])_"); return m.Success ? m.Groups[1].Value : "";
         }
-        // Only the children whose name contains `only`: many scans hold several objects side by side.
-        public static Part Pick(string n, string only)
+        public static Part Get(string n, int pick = 0)
         {
-            string key = n + "/" + only; if (Parts.TryGetValue(key, out var p)) return p;
-            var pf = Resources.Load<GameObject>("World/P/" + n); return Parts[key] = pf ? Join(key, pf, only) : null;
+            if (Parts.TryGetValue(n, out var p)) return p; if (kinds.TryGetValue(n, out var l)) return l.Count == 0 ? null : l[Mathf.Abs(pick) % l.Count];
+            kinds[n] = l = new(); var pf = Resources.Load<GameObject>("World/P/" + n); if (!pf) { Debug.LogWarning("town: no part " + n); return null; }
+            var found = new SortedSet<string>(); foreach (var f in pf.GetComponentsInChildren<MeshFilter>()) found.Add(Kind(f.name)); foreach (var k in found) { var q = Join(n, pf, k); if (q != null) l.Add(q); } return Get(n, pick);
         }
-        static Part Join(string name, GameObject pf, string only)
+        static Part Join(string name, GameObject pf, string kind)
         {
-            var by = new Dictionary<Material, List<CombineInstance>>(); var inv = pf.transform.worldToLocalMatrix;
+            var by = new Dictionary<Material, List<CombineInstance>>(); var inv = Matrix4x4.Translate(-pf.transform.position); // the root's own turn and scale belong to the object
             foreach (var f in pf.GetComponentsInChildren<MeshFilter>())
             {
-                if (!f.sharedMesh || only != null && !f.name.Contains(only)) continue; var r = f.GetComponent<MeshRenderer>(); if (!r) continue;
+                if (!f.sharedMesh || Kind(f.name) != kind || System.Text.RegularExpressions.Regex.IsMatch(f.name, "_LOD[1-9]$")) continue; var r = f.GetComponent<MeshRenderer>(); if (!r) continue;
                 for (int s = 0; s < f.sharedMesh.subMeshCount; s++) { var m = r.sharedMaterials[Mathf.Min(s, r.sharedMaterials.Length - 1)]; if (!m) continue; if (!by.TryGetValue(m, out var l)) by[m] = l = new(); l.Add(new CombineInstance { mesh = f.sharedMesh, subMeshIndex = s, transform = inv * f.transform.localToWorldMatrix }); }
             }
             if (by.Count == 0) return null;

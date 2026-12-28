@@ -41,6 +41,12 @@ namespace ZB
         public static string Weather(string k) { SaintRoch.S.climate.Weather(k, true); return k; }
         public static string Blast(string spot, float amount = 140, float radius = 4) { var s = spots[spot]; var p = new Vector3(s.x, 0, s.y); p.y = Town.I.Height(p) + 1; return BlastAt(p.x, p.y, p.z, amount, radius); }
         public static string BlastAt(float x, float y, float z, float amount = 140, float radius = 4) { var p = new Vector3(x, y, z); Ev.Blast(p, radius, Dmg.Blast); Town.I.Damage(p, radius, new Hit { amount = amount, force = 1500, type = Dmg.Blast, point = p, dir = Vector3.up, normal = Vector3.up, weapon = "" }); return "boom"; }
+        // One bullet from the camera through a point of the picture (0..1). Says what it met and what broke.
+        public static string Shoot(float u, float v, float amount = 30)
+        {
+            string log = ""; void Heard(Vector3 p, Surf f, float size) => log += $" broke {f} {size:0.0}"; Ev.Broke += Heard; var ray = Camera.main.ViewportPointToRay(new Vector3(u, v)); if (!Physics.Raycast(ray, out var h, 90, Layer.Shootable)) { Ev.Broke -= Heard; return "nothing"; }
+            var t = h.collider.GetComponentInParent<IHurt>(); t?.Hurt(new Hit { amount = amount, force = 8, type = Dmg.Bullet, point = h.point, dir = ray.direction, normal = h.normal, weapon = "dev" }); Ev.Broke -= Heard; return $"{h.collider.name} at {h.point:0.0}, {(t == null ? "no IHurt" : t.Surface.ToString())}{log}";
+        }
         public static string Fall(float x, float z) { var h = SaintRoch.S.houses.Where(q => !q.Fallen).OrderBy(q => (new Vector2(q.Centre.x, q.Centre.z) - new Vector2(x, z)).sqrMagnitude).First(); Town.I.StartCoroutine(h.Fall()); return h.name + " " + h.Centre; }
 
         // Can everyone get everywhere? Gates and caches from the start, for both sizes, and whether anyone could leave the town.
