@@ -75,10 +75,10 @@ Material:
     - _EnableBlendModePreserveSpecularLighting: 1
     - _EnableFogOnTransparent: 1
     - _ExcludeFromTUAndAA: 0
-    - _Kind: 0
+    - _Kind: 7
     - _MaterialID: 1
     - _MaterialTypeMask: 2
-    - _NStr: 0.7
+    - _NStr: 0.6
     - _OpaqueCullMode: 2
     - _PerPixelSorting: 0
     - _RayTracing: 0
@@ -100,7 +100,7 @@ Material:
     - _StencilWriteMaskMV: 41
     - _SupportDecals: 1
     - _SurfaceType: 0
-    - _Tile: 0.37037036
+    - _Tile: 0.41666666
     - _TransmissionEnable: 1
     - _TransparentBackfaceEnable: 0
     - _TransparentCullMode: 2
@@ -119,9 +119,9 @@ Material:
     - _DoubleSidedConstants: {r: 1, g: 1, b: -1, a: 0}
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
     - _Glow: {r: 0, g: 0, b: 0, a: 0}
-    - _Smo: {r: 0.1, g: 0.68, b: 1, a: 0}
-    - _Tint: {r: 0.3813261, g: 0.21586053, b: 0.04231141, a: 0.12}
-    - _Wear: {r: 0, g: 0.8, b: 0.12, a: 0.53999996}
+    - _Smo: {r: 0.12, g: 0.6, b: 1, a: 0}
+    - _Tint: {r: 0.40197787, g: 0.2462014, b: 0.06480328, a: 0.1}
+    - _Wear: {r: 0, g: 0.8, b: 0.12, a: 0.58}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &2024722103061753785

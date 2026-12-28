@@ -53,10 +53,14 @@ steel = unary_union([strip([(x0 + (o if x0 == x1 else 0), z0 + (o if z0 == z1 el
 B.flat('rail', steel, lambda x, y: h_land(x, y) + .012, 6, 3.)
 lay('criee_sol', HALL, h_hall, 6, 3, 'hall'); lay('gravier', DEPOT.buffer(-.4), h_land, 2.5, 1.2)
 lay('asphalt', unary_union([box(-100, -60, 57, -49), box(13, -92, 28, 24), box(28, -60, 57, -49)]).buffer(2).buffer(-2), h_land)
-lay('dalle', MOLE.intersection(box(-120, 62, 0, 120)), h_land); bed = unary_union([strip(t, 1.35) for t in TRACKS]); lay('paves', bed, h_land)
-quays = unary_union([edge.buffer(12), box(-99, -4, -28, 11), box(-28, -8, 6, 6.2), box(-99, 18, -28, 62)]); lay('paves', quays, h_land)
-lay('beton_sol', unary_union([YARD, box(5, 23, 99, 62), box(41, -27, 99, 23), box(-66, -76, 57, -60)]), h_land); lay('beton_sol', box(-100, -100, 100, 62), h_land); lay('terre', area, lambda x, y: base(x, y) - .05, 12, 0)
-B.flat('beton_sol', RAMP, h_ramp, 2., 1.); far = box(-440, -260, 440, 460); B.flat('terre', far.difference(area).intersection(box(-440, -260, 440, 62)), lambda x, y: np.full(np.shape(x), -.1), 60, 0)
+lay('paves_port', MOLE.intersection(box(-120, 62, 0, 120)), h_land); bed = unary_union([strip(t, 1.35) for t in TRACKS]); lay('paves_port', bed, h_land)
+quays = unary_union([edge.buffer(12), box(-99, -4, -28, 11), box(-28, -8, 6, 6.2), box(-99, 18, -28, 62)]); lay('paves_port', quays, h_land)
+lay('beton_port', unary_union([YARD, box(5, 23, 99, 62), box(41, -27, 99, 23), box(-66, -76, 57, -60)]), h_land); lay('beton_port', box(-100, -100, 100, 62), h_land); lay('terre', area, lambda x, y: base(x, y) - .05, 12, 0)
+B.flat('beton_port', RAMP, h_ramp, 2., 1.); PAINT = [edge.buffer(1.62, join_style='mitre').boundary.buffer(.07).intersection(quay).difference(box(-30, 52, 6, 59))]   # paint: the edge line, bays, hatching where nothing may stand
+PAINT += [strip([(x, -20), (x, 23)], .06) for x in (43.2, 49.2, 52.4, 58.4, 61.6, 67.6, 70.8, 76.8, 80, 86, 89.2, 95.2)] + [strip([(42, z), (97, z)], .06) for z in (-6, -2.6, 10.6, 14.4)] + [strip([(14, -100), (14, 22)], .07), strip([(-98, -54.5), (54, -54.5)], .07)]
+PAINT += [strip([(x + k * 1.1, 24.6), (x + k * 1.1 + 2.2, 28.4)], .13) for x in (41, 87) for k in range(8)] + [strip([(8, 46.6), (64, 46.6)], .10), strip([(8, 61 - .2), (64, 61 - .2)], .10)] + [strip([(x + k * .9, -19.4), (x + k * .9 + 1.6, -16.6)], .11) for x in (-64.6, -50.6, -29.6, -15.6) for k in range(5)] + [strip([(x, -75.6), (x, -62.4)], .07) for x in (-86, -80, -67.6, -61.6, -42.4, -36.4, -18, -12, 53, 59)] + [strip([(27.4, z), (38, z)], .2) for z in (-60.8, -48.2)]
+paint = unary_union(PAINT).intersection(quay).difference(HALL).difference(DEPOT).difference(edge.buffer(.7)); [B.flat('peinture', g, lambda x, y: h_land(x, y) + .008, 4, 2.) for g in [paint]]
+far = box(-440, -260, 440, 460); B.flat('terre', far.difference(area).intersection(box(-440, -260, 440, 62)), lambda x, y: np.full(np.shape(x), -.1), 60, 0)
 B.flat('eau_port', sea, h_sea, 9, 0); B.flat('eau_port', far.difference(area).intersection(box(-440, 62, 440, 460)), h_sea, 60, 0); print('ground', B.save(OUT + 'ground.bin'), round(time.time() - T0, 1))
 
 # ---------------------------------------------------------------- what is built for good
@@ -94,7 +98,7 @@ for k, (a, b) in SIDE.items():
     pierced('brique_blanche', a, b, -.3, 4.0, [(s0, s1, y0 + (F0 if y0 == 0 else 0), y1) for s0, s1, y0, y1 in OPEN[k] + WIN[k]], .3, 'carrelage'); d = unit(A_(b) - a); n = A_([d[1], -d[0]]); L = math.dist(a, b)
     face('bac_acier', a, b, 4.0, EAVE, n, None, .06); face('bac_acier', b, a, 4.0, EAVE, -n, None, -.2); S.box('pierre_b~', (*(A_(a) + d * L / 2 + n * .05)[:1], 3.92, (A_(a) + d * L / 2 + n * .05)[1]), d, L, .12, .4)
     for s0, s1, y0, y1 in WIN[k]: # what is left of the glazing
-        for j in range(4): q0, q1 = A_(a) + d * (s0 + (s1 - s0) * j / 4) - n * .15, A_(a) + d * (s0 + (s1 - s0) * (j + 1) / 4) - n * .15; S.quad('vitre_auto_brisee~' if (j * 7 + int(s0)) % 3 else 'verre_sale~', (q0[0], y0, q0[1]), (q1[0], y0, q1[1]), (q1[0], y1, q1[1]), (q0[0], y1, q0[1]), (n[0], 0, n[1]), FULL); S.box('fer~', (q0[0], y0, q0[1]), d, .05, y1 - y0, .05)
+        for j in range(4): q0, q1 = A_(a) + d * (s0 + (s1 - s0) * j / 4) - n * .15, A_(a) + d * (s0 + (s1 - s0) * (j + 1) / 4) - n * .15; (j * 7 + int(s0)) % 5 != 1 and S.quad('verre_sale~', (q0[0], y0, q0[1]), (q1[0], y0, q1[1]), (q1[0], y1, q1[1]), (q0[0], y1, q0[1]), (n[0], 0, n[1]), FULL); S.box('fer~', (q0[0], y0, q0[1]), d, .05, y1 - y0, .05)
     for s0, s1, y0, y1 in OPEN[k]: # sliding doors, pushed aside on their rail
         S.box('fer~', (*(A_(a) + d * (s0 + s1) / 2 + n * .22)[:1], y1 + .05, (A_(a) + d * (s0 + s1) / 2 + n * .22)[1]), d, (s1 - s0) * 2.1, .1, .08); sd = 1 if int(s0) % 2 else -1; c = A_(a) + d * ((s0 + s1) / 2 + sd * (s1 - s0) * rnd(.72, .97)) + n * .16; S.box('porte_bleue', (c[0], .12, c[1]), d, s1 - s0 + .1, y1 - .1, .07); [S.box('porte_bleue~', (*(c + n * .05)[:1], y, (c + n * .05)[1]), d, s1 - s0 + .1, .12, .05) for y in (.3, 1.7, 3.2)]
 for zs in (-1, 1): # roof: two slopes, every fourth sheet lets light through
@@ -130,7 +134,7 @@ def shed(x0, z0, x1, z1, h, mat, roof, rise, saw, doors, sg=None, plinth='beton'
         for x, s in ((x0, -1), (x1, 1)): S.add(mat, [(x, h, z0), (x, h, z1), (x, h + rise, zc)], [(s, 0, 0)] * 3, [(z0, h), (z1, h), (zc, h + rise)], [[0, 1, 2]] if s < 0 else [[0, 2, 1]])
     for i in range(int(wd / 4.2)): # high windows between the doors
         x = x0 + 4.2 * (i + .5)
-        if all(x < a - 1 or x > b + 1 for a, b, t in doors) or h > 6.6: bx('fer~', x, h - 1.9, z1 + .03, 2.3, 1.2, .1); face('verre_sale~' if (i * 5 + int(wd)) % 3 else 'vitre_auto_brisee~', (x + 1.08, z1), (x - 1.08, z1), h - 1.82, h - .78, (0, 1), FULL, .09)
+        if all(x < a - 1 or x > b + 1 for a, b, t in doors) or h > 6.6: bx('fer~', x, h - 1.9, z1 + .03, 2.3, 1.2, .1); face('verre_sale~' if (i * 5 + int(wd)) % 3 else 'noir_mat~', (x + 1.08, z1), (x - 1.08, z1), h - 1.82, h - .78, (0, 1), FULL, .09)
     if sg is not None: c = (doors[0][0] + doors[0][1]) / 2 if doors else (x0 + x1) / 2; sign(sg, (c + 2.6, z1), (c - 2.6, z1), min(h - 1.45, 5.0) if h > 6 else h - 1.4, (0, 1), False, .12)
 SH = -76.
 shed(-101, -98, -78, SH, 7.4, 'brique', 'tole', 2.6, False, [(-93, -88.4, 4.4)], 8); shed(-78, -96, -52, SH - 1.2, 6.2, 'bac_acier', 'tole', 2.2, True, [(-73, -68, 4.2), (-62, -57, 4.2)], 10); shed(-52, -100, -28, SH, 8.2, 'brique', 'ardoise', 3.2, False, [(-46.5, -42, 4.6), (-37, -32.5, 4.6)], 9); shed(-28, -96, -2, SH - .8, 6.6, 'tole_rouge', 'tole', 2.2, False, [(-24, -19.2, 4.3), (-11, -6.2, 4.3)], 11); shed(-2, -98, 14, SH, 7.4, 'beton', 'tole', 1.6, True, [(3, 7.6, 4.4)], 12)
@@ -225,12 +229,16 @@ for i, x in enumerate((-55.6, -48.4, -41.2, -27.4, -20.2)):
         if (i * 3 + j * 5) % 7 in (1, 4): continue
         yw = rnd(-4, 4) + (90 if (i + j) % 6 == 5 else 0); big('table_criee', x + rnd(-.5, .5), z + rnd(-.3, .3), yw, 2.4, 1.1, 0, .1); (i + j) % 2 == 0 and put('poissons', props[-1][1], props[-1][3], yw, 1, .86)
 big('tapis', -34, -41.4, 0, 6, .9); big('tapis', -33.6, -24.6, 3, 6, .9); put('horloge_criee', -38, -33, 0, 1, 4.1); put('horloge_criee', -38, -32.7, 180, 1, 4.1)
-for i in range(46):
+def under_roof(name, x, z, yaw, r=.6):   # built already holds the hall: inside it only the things count
+    p = Point(x, z).buffer(r)
+    if any(p.intersects(t) for t in taken): return False
+    taken.append(p); put(name, x, z, yaw, 1); return True
+for i in range(150):
     x, z = rnd(-64, -12), rnd(-44.5, -21.5); n = ['caisses0', 'caisses1', 'caisses2', 'caisses3', 'caisse_seule', 'caisse_seule', 'bac', 'bac', 'palettes', 'industrial_storage_cart', 'plastic_container'][RNG.randint(11)]
     if x < -56 and z > -25: continue
-    if all(abs(x - (hx0 + 7 * k + 3.5)) > 2.4 or min(abs(z - hz0), abs(z - hz1)) > 3.6 for k in range(8)) and not (abs(z + 33) < 1.7) and min(abs(x - hx0), abs(x - hx1)) > 1.8: item(n, x, z, RNG.randint(4) * 90 + rnd(-8, 8), 1, 0, .95 if n.startswith('caisses') else .7)
-item('hand_truck', -45, -31.6); item('chariot', -17.6, -33, 200, 1, 0, 1.3); item('worn_metal_rack', -62.8, -26.0, 180, 1, 0, .6); item('worn_metal_rack', -60.6, -26.0, 180, 1, 0, .6); item('television_02', -58, -40)
-lights = []
+    if all(abs(x - (hx0 + 7 * k + 3.5)) > 2.4 or min(abs(z - hz0), abs(z - hz1)) > 3.6 for k in range(8)) and not (abs(z + 33) < 1.7) and min(abs(x - hx0), abs(x - hx1)) > 1.8 and all(abs(x - (hx0 + 14 * k + 7)) > 1.3 for k in range(4)): under_roof(n, x, z, RNG.randint(4) * 90 + rnd(-8, 8), .95 if n.startswith('caisses') else .75)
+[under_roof(*q) for q in (('hand_truck', -45, -35, 40), ('chariot', -17.6, -35.4, 200, 1.3), ('worn_metal_rack', -62.8, -26, 180), ('worn_metal_rack', -60.6, -26, 180), ('television_02', -58, -40, 70), ('trashbag', -64.6, -44.8, 0), ('trashbag', -64, -45, 80), ('caisses0', -11.4, -30, 90), ('caisses3', -11.4, -35.4, 90), ('bac', -30.6, -21.4, 0), ('bac', -29.1, -21.4, 4), ('caisses1', -44.4, -21.5, 0), ('caisses1', -58.6, -44.6, 0))]
+lights = [['feu', 93, .3, -36.4, 1.25], ['feu', 91.2, .2, -38, .7], ['feu', 98.6, .1, -33.4, .55]]
 for i in range(7):
     for z in (-39.5, -26.5): x = hx0 + 7 * i + 7; put('caged_hanging_light', x, z, 0 if i % 2 else 90, 1, 4.5); (i * 2 + (z > -30)) % 5 != 3 and lights.append(['neon', x, 4.5, z, 'tired' if (i * 3 + (z > -30)) % 5 == 1 else 'steady'])
 
@@ -287,6 +295,23 @@ for x, z, y in ((-31.6, 24, 90), (-31.6, 50, 90), (-60, 58, 0), (-88, 58, 30), (
 for h in H_[:9]: a, b = h['p'][0], h['p'][1]; RNG.rand() < .42 and lamps.append(['console', round((a[0] + b[0]) / 2 + 1.2, 2), 11, 0])
 for x, z, y in ((-99.98, -45, 0), (-99.98, 8, 0), (-99.98, 44, 0)): lamps.append(['console', x, z, yaw_front((1, 0))])
 
+SHEDS = [(-90.7, SH), (-70.5, SH - 1.2), (-59.5, SH - 1.2), (-44.2, SH), (-34.7, SH), (-21.6, SH - .8), (-8.6, SH - .8), (5.3, SH), (49.3, SH), (60.7, SH), (75.5, SH - 1), (90.5, SH - 1)]
+for i, (x, z) in enumerate(SHEDS): lamps.append(['mur', x, z + .12, yaw_front((0, 1))])
+for x, z, f in ((-55.5, hz0 - .1, (0, -1)), (-20.5, hz0 - .1, (0, -1)), (-62.5, hz1 + .1, (0, 1)), (-27.5, hz1 + .1, (0, 1)), (hx1 + .1, -39, (1, 0)), (hx1 + .1, -27.5, (1, 0)), (hx0 - .1, -31.5, (-1, 0)), (15.5, 17.6, (0, 1))): lamps.append(['mur', x, z, yaw_front(f)])
+# cables slung from mast to mast
+MASTS = [(l[1], l[2]) for l in lamps if l[0] == 'quai']; c_ = Part()
+for i, a in enumerate(MASTS):
+    for b in MASTS[i + 1:]:
+        L = math.dist(a, b)
+        if 14 < L < 31 and not LineString([a, b]).intersects(sea) and (i * 7 + int(L)) % 3: c_.tube('noir_mat', [(a[0] + (b[0] - a[0]) * t, 9.1 - L * .055 * (1 - (2 * t - 1) ** 2), a[1] + (b[1] - a[1]) * t) for t in np.linspace(0, 1, 9)], .016, 3)
+stamp(c_, 0, 0, 0, 0, (0, 0, 0), True)
+# weeds where nobody treads: foot of walls, between the rails
+for _ in range(210):
+    q = [(rnd(-100, 100), SH + rnd(.3, 1.)), (hx0 - rnd(.3, .9), rnd(hz0, hz1)), (rnd(hx0, hx1), hz0 - rnd(.3, .8)), (30 + rnd(-.5, .5), rnd(-72, 38)), (35 + rnd(-.5, .5), rnd(-72, 30)), (dx0 - rnd(.2, .7), rnd(dz0, dz1)), (rnd(dx0, dx1), dz1 + rnd(.2, .7)), (rnd(dx0, dx1), dz0 - rnd(.2, .7)), (rnd(98, 100.4), rnd(-70, 60)), (-99.4, rnd(-70, 56))][RNG.randint(10)]
+    free_at(*q, .3) and put(['weed_plant_02', 'nettle_plant', 'weed_plant_02', 'grass_bermuda_01'][RNG.randint(4)], *q, rnd(0, 360), rnd(.5, 1.1))
+# the mole: pots, ropes, a bench for those who used to wait there
+for n, x, z, y in (('casiers1', -90, 72, 80), ('casiers0', -94.6, 80, 95), ('filet_tas1', -71, 78, 0), ('cordage', -68, 90, 0), ('cordage', -92, 92, 0), ('painted_wooden_bench', -74, 95, 150), ('painted_wooden_bench', -89, 95.6, 205), ('lifebuoy', -76.6, 79.4, 30), ('caisses2', -86.4, 77, 20), ('wooden_barrels_01', -64.8, 73.4, 0), ('Barrel_02', -65.6, 76, 0), ('canot_ber', -91, 66, 82), ('bobine', -72.6, 65.6, 30), ('palettes', -78, 66.4, 12), ('ancre', -84.4, 71.4, 200), ('sechoir', -68.6, 84, 78)): item(n, x, z, y, 1, 0, 1.1)
+
 # ---------------------------------------------------------------- the way in for the infected, supplies, blood, barriers along the water
 gates += [[-69.7, 15.4], [-90.7, -77.4 + 2.4], [-59.6, -74.9], [-21.6, -74.6], [5.2, -74], [49.3, -74], [90.4, -74.8], [30.6, -76.2], [77, 57.6], [77, 51], [-81, 97], [96.6, 13.2], [96.4, -3.6], [96.4, -24.4], [95.6, 58.4], [-59, -22.6]]
 caches = [[-61, -30], [-24, -31], [-38, -44.2], [-70, 14.4], [-91, 28], [-55, 40], [-81, 79.6], [-66, 66], [16, 21.6], [24, 56], [58, 52], [80.6, 31], [63.4, 4.2], [87.4, 8], [51, -2.6], [73, -45], [95, -40.6], [6.4, -53], [-84, -68], [-88, -40], [-20, -70], [70, -70]]
@@ -302,11 +327,11 @@ probes = [[-64, 40, 72, 44], [-12, 32, 34, 54], [36, 42, 62, 42], [84, 42, 34, 4
 
 # ---------------------------------------------------------------- control map: puddles, dirt, litter, tone. On the water: scum, oil, floating rubbish, wind
 C = 2048; cs = 2 * E / C; up = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((C, C), Image.BILINEAR)); n1, n2, n3, n4 = noise((C, C), 100, 31), noise((C, C), 34, 32), noise((C, C), 9, 33, 3), noise((C, C), 240, 34, 3); wet_ = up(ras(sea, G, N).astype(np.float32)) > .5; wall = up(distance_transform_edt(~ras(built, G, N)) * G); dw = up(dsea); din = up(distance_transform_edt(ras(sea, G, N)) * G); inh = up(ras(HALL, G, N).astype(np.float32)) > .5
-trk = up(distance_transform_edt(~ras(steel, G, N)) * G); pud = .62 * np.clip((up(sag) - .50) * 3.2, 0, 1) + .42 * (n1 - .45) + .3 * (n2 - .5) + .28 * np.exp(-trk / .22) + .1 * (n3 - .5) - .25 * np.exp(-wall / .5); pud = np.where(inh, .55 * (n2 - .32) + .25 * (n1 - .4), pud)
-dirt = .5 * np.exp(-wall / .7) + .45 * np.exp(-trk / .5) + .6 * (n2 - .35) + .4 * (n1 - .4) + .2 * (n3 - .5) + .18 * np.exp(-dw / 1.2); litter = .30 * np.exp(-wall / .8) + .5 * (n3 - .5) + .4 * (n2 - .55) - .1
+trk = up(distance_transform_edt(~ras(steel, G, N)) * G); pud = .50 * np.clip((up(sag) - .54) * 3.6, 0, 1) + .40 * (n1 - .52) + .42 * (n2 - .5) + .28 * np.exp(-trk / .22) + .30 * (n3 - .5) - .25 * np.exp(-wall / .5); rmp = up(ras(RAMP, G, N).astype(np.float32)) > .3; pud = np.where(rmp, .1 * n2, pud); pud = np.where(inh, .75 * (n2 - .46) + .3 * (n1 - .5) + .2 * (n3 - .5), pud)
+dirt = .5 * np.exp(-wall / .7) + .4 * np.exp(-trk / .5) + .5 * (n2 - .42) + .3 * (n1 - .45) + .25 * (n3 - .5) + .15 * np.exp(-dw / 1.2); litter = np.where(inh, 0, 1) * (.30 * np.exp(-wall / .8) + .5 * (n3 - .5) + .4 * (n2 - .55) - .1)
 tone = Image.new('L', (C, C), 128); d = ImageDraw.Draw(tone); px = lambda p: ((p[0] + E) / cs, (p[1] + E) / cs)
-for x in np.arange(-100, 100, 5.): d.line([px((x, -76)), px((x, 62))], fill=112, width=1)
-for z in np.arange(-76, 62, 5.): d.line([px((-100, z)), px((100, z))], fill=112, width=1)
+for x in np.arange(-100, 100, 5.): d.line([px((x, -76)), px((x, 62))], fill=84, width=1)
+for z in np.arange(-76, 62, 5.): d.line([px((-100, z)), px((100, z))], fill=84, width=1)
 for _ in range(150): c = A_([rnd(-98, 98), rnd(-75, 60)]); a = rnd(0, 3); u = A_([math.cos(a), math.sin(a)]); v = A_([-u[1], u[0]]); w, h = rnd(.5, 2.4), rnd(.5, 3); d.polygon([px(c + u * w * i + v * h * j) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], fill=int(rnd(94, 152)))
 for _ in range(420): x, z = rnd(-98, 98), rnd(-75, 60); r = rnd(.12, .7); d.ellipse([*px((x - r, z - r)), *px((x + r * rnd(.6, 1), z + r))], fill=int(rnd(48, 100)))
 for _ in range(46): # wheels of lorries and forklifts

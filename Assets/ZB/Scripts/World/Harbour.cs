@@ -49,7 +49,11 @@ namespace ZB
         public void Settle()
         {
             var b = plan.boss; bossGate = new Vector3(b[0], 0, b[1]); bossGate.y = town.Height(bossGate); if (Ways.Near(bossGate, 3, out var on, true)) bossGate = on;
-            foreach (var l in plan.lights) { var at = new Vector3(Convert.ToSingle(l[1]), Convert.ToSingle(l[2]), Convert.ToSingle(l[3])); Lamps.Spot(at, Quaternion.Euler(90, 0, 0), new Color(.80f, 1, .93f), 430, 11, 152, true, (string)l[4] == "tired" ? Lamps.Mood.Tired : Lamps.Mood.Steady); }
+            foreach (var l in plan.lights) { var at = new Vector3(Convert.ToSingle(l[1]), Convert.ToSingle(l[2]), Convert.ToSingle(l[3])); if ((string)l[0] == "feu") { Flames.Light(at, Convert.ToSingle(l[4]), 1e9f, transform); continue; } var n = Lamps.Spot(at, Quaternion.Euler(90, 0, 0), new Color(.86f, 1, .95f), 900, 13, 156, true, (string)l[4] == "tired" ? Lamps.Mood.Tired : Lamps.Mood.Steady);
+#if !ZB_WEB
+                if (n) n.shapeRadius = .7f;
+#endif
+            }
             var k = plan.crane; Lamps.Spot(new Vector3(k[0], k[1], k[2]), Quaternion.Euler(74, 160, 0), new Color(1, .86f, .66f), 9000, 34, 76);
             foreach (var t in Thing.All) if (Afloat.Contains(t.name) && t.transform.position.y < plan.water + .6f) boats.Add((t.transform, t.transform.position, t.transform.rotation, UnityEngine.Random.value * 9, t.name == "chalutier" ? .5f : t.name.EndsWith("buoy") || t.name.EndsWith("marker") ? 6 : 1.6f));
             Lighthouse(); Mist();
@@ -67,7 +71,7 @@ namespace ZB
 #if !ZB_WEB
             var d = g.AddComponent<HDAdditionalLightData>(); l.lightUnit = UnityEngine.Rendering.LightUnit.Candela; l.shapeRadius = .3f; d.volumetricDimmer = .5f; d.fadeDistance = 400; d.volumetricFadeDistance = 400; d.affectsVolumetric = true;
 #endif
-            l.intensity = 30000; return l;
+            l.intensity = 15000; return l;
         }
         // An open cone along +z. uv.x runs round it, uv.y from the lamp outwards.
         static Mesh Cone()
@@ -91,7 +95,7 @@ namespace ZB
         static float[] home;
         public static void Mood(bool port)
         {
-            home ??= new[] { Climate.EV, Climate.Moon, Climate.SkyNits, Climate.Ambient, Climate.FogLength }; Climate.EV = port ? .62f : home[0]; Climate.Moon = port ? 8.5f : home[1]; Climate.SkyNits = port ? 3.4f : home[2]; Climate.Ambient = port ? 2.0f : home[3]; Climate.FogLength = port ? 46 : home[4];
+            home ??= new[] { Climate.EV, Climate.Moon, Climate.SkyNits, Climate.Ambient, Climate.FogLength }; Climate.EV = port ? .55f : home[0]; Climate.Moon = port ? 6 : home[1]; Climate.SkyNits = port ? 1.15f : home[2]; Climate.Ambient = port ? 2.7f : home[3]; Climate.FogLength = port ? 46 : home[4];
 #if !ZB_WEB
             Climate.I.Air(port ? "World/sky_port" : "World/sky_night", port ? 262 : 200, port ? new Color(.66f, .84f, 1f) : new Color(.80f, .87f, 1f), port ? new Color(.52f, .74f, 1f) : new Color(.70f, .82f, 1f));
 #endif

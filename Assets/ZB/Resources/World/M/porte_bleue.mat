@@ -33,15 +33,15 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _Alb:
-        m_Texture: {fileID: 2800000, guid: f23f2d3bdd26d4ffea7933857b82da59, type: 3}
+        m_Texture: {fileID: 2800000, guid: 880d7103c26b6410b8a1f19b360da6db, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Msk:
-        m_Texture: {fileID: 2800000, guid: 2f5e984ae49b74b67ad83303c1058bda, type: 3}
+        m_Texture: {fileID: 2800000, guid: be6caff86263f4e00a90bb72c9207766, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Nor:
-        m_Texture: {fileID: 2800000, guid: fcacfbd87973442d4a0f1bdb5a851dc4, type: 3}
+        m_Texture: {fileID: 2800000, guid: 0fc8188d3d42c4bcfa02e477bae9976a, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - unity_Lightmaps:
@@ -75,10 +75,10 @@ Material:
     - _EnableBlendModePreserveSpecularLighting: 1
     - _EnableFogOnTransparent: 1
     - _ExcludeFromTUAndAA: 0
-    - _Kind: 0
+    - _Kind: 7
     - _MaterialID: 1
     - _MaterialTypeMask: 2
-    - _NStr: 0.7
+    - _NStr: 0.6
     - _OpaqueCullMode: 2
     - _PerPixelSorting: 0
     - _RayTracing: 0
@@ -100,7 +100,7 @@ Material:
     - _StencilWriteMaskMV: 41
     - _SupportDecals: 1
     - _SurfaceType: 0
-    - _Tile: 0.625
+    - _Tile: 0.41666666
     - _TransmissionEnable: 1
     - _TransparentBackfaceEnable: 0
     - _TransparentCullMode: 2
@@ -119,9 +119,9 @@ Material:
     - _DoubleSidedConstants: {r: 1, g: 1, b: -1, a: 0}
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
     - _Glow: {r: 0, g: 0, b: 0, a: 0}
-    - _Smo: {r: 0.1, g: 0.6, b: 1, a: 0}
-    - _Tint: {r: 0.05951124, g: 0.15592647, b: 0.23839766, a: 0.1}
-    - _Wear: {r: 0, g: 0.8, b: 0.12, a: 0}
+    - _Smo: {r: 0.12, g: 0.62, b: 1, a: 0}
+    - _Tint: {r: 0.06847818, g: 0.18116423, b: 0.27889434, a: 0.1}
+    - _Wear: {r: 0, g: 0.9, b: 0.12, a: 0.35}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &910376858001193844

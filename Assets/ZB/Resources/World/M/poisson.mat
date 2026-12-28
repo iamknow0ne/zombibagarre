@@ -37,7 +37,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Msk:
-        m_Texture: {fileID: 2800000, guid: 0b46e4933b22e47acb3c6ef44048bf9c, type: 3}
+        m_Texture: {fileID: 2800000, guid: 00be80f8c7888460eaadb8f3ee940b8e, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Nor:
@@ -119,8 +119,8 @@ Material:
     - _DoubleSidedConstants: {r: 1, g: 1, b: -1, a: 0}
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
     - _Glow: {r: 0, g: 0, b: 0, a: 0}
-    - _Smo: {r: 0, g: 0.86, b: 1, a: 0}
-    - _Tint: {r: 0.20863685, g: 0.25415218, b: 0.27889434, a: 1}
+    - _Smo: {r: 0, g: 0.8, b: 1, a: 0}
+    - _Tint: {r: 0.26225072, g: 0.31398875, b: 0.34191445, a: 1}
     - _Wear: {r: 0, g: 0, b: 0.1, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

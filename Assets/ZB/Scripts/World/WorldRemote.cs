@@ -15,7 +15,8 @@ namespace ZB
     {
         const string In = "Temp/world_in.txt", Out = "Temp/world_out.txt"; bool busy;
         [RuntimeInitializeOnLoadMethod] static void Go() { if (Application.isBatchMode) DontDestroyOnLoad(new GameObject("world remote").AddComponent<WorldRemote>().gameObject); }
-        void Update() { if (busy || Time.frameCount % 5 != 0 || !File.Exists(In)) return; string[] lines; try { lines = File.ReadAllLines(In); File.Delete(In); } catch (IOException) { return; } StartCoroutine(Run_(lines)); }
+        float quiet; // nobody is looking: draw seldom and leave the machine to others
+        void Update() { if (busy || Run.loading < 1) quiet = Time.realtimeSinceStartup; Application.targetFrameRate = Time.realtimeSinceStartup - quiet > 2 ? 6 : 60; if (busy || Time.frameCount % 2 != 0 || !File.Exists(In)) return; string[] lines; try { lines = File.ReadAllLines(In); File.Delete(In); } catch (IOException) { return; } StartCoroutine(Run_(lines)); }
 
         IEnumerator Run_(string[] lines)
         {

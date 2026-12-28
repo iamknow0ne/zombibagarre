@@ -136,6 +136,10 @@ namespace ZB
         {
             at.y = Height(at); var q = Quaternion.Euler(0, yaw, 0); float r = UnityEngine.Random.value; var mood = r < .13f ? Lamps.Mood.Tired : Lamps.Mood.Steady; bool dark = r > .93f; bool led = UnityEngine.Random.value < .28f; var sodium = led ? new Color(.86f, .93f, 1) : new Color(1, .66f + .06f * UnityEngine.Random.value, .36f); // the town had begun to change its lamps
             if (kind == "quai") { Thing.Make("mat_quai", root, at, yaw, 1); if (!dark) Lamps.Spot(at + Vector3.up * 9.2f + q * new Vector3(0, 0, -.6f), Quaternion.Euler(84, yaw + 180, 0), new Color(.70f, .90f, 1), 4300, 27, 138, true, mood, true); }
+            else if (kind == "mur") // over the doors of the sheds: caged bulbs that nobody changed for colder ones
+            {
+                at.y += 4.9f; Thing.Make("industrial_wall_lamp", root, at, yaw + 180, 1); if (r < .9f) Lamps.Spot(at + q * new Vector3(0, -.1f, -.55f), Quaternion.Euler(62, yaw + 180, 0), new Color(1, .62f, .30f), 1500, 17, 118, true, r < .2f ? Lamps.Mood.Tired : Lamps.Mood.Steady, true);
+            }
             else if (kind == "lampadaire") { Thing.Make("candelabre_zb", root, at, yaw, 1); if (!dark) Lamps.Spot(at + q * new Vector3(0, 6.05f, -1.55f), Quaternion.Euler(90, yaw, 0), sodium, 2300, 21, 144, true, mood, true); }
             else if (kind == "lanterne") { Thing.Make("lanterne", root, at, yaw, 1); Lamps.Point(at + Vector3.up * 3.55f, new Color(1, .64f, .32f), 620, 16, true, mood, true); }
             else { Thing.Make("console_zb", root, at + Vector3.up * 3.5f, yaw, 1); if (!dark) Lamps.Point(at + Vector3.up * 3.7f + q * new Vector3(0, 0, -.72f), sodium, 560, 15, true, mood, true); }
