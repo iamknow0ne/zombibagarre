@@ -61,7 +61,7 @@ namespace ZB
             float lv = b.Level; b.acc += dt * 24 * near; var m = b.Middle;
             while (b.acc > 1)
             {
-                b.acc -= 1; var p = m + new Vector3(Random.Range(-.16f, .16f) * b.height, Random.Range(-.42f, .34f) * b.height, Random.Range(-.16f, .16f) * b.height); if (Random.value < .22f) FxDust.Emit(Puff.Fire, p, Vector3.up * .3f, Random.Range(.6f, 1.1f) * b.height * .7f * lv, Random.Range(.5f, .8f), new Color(1, 1, 0, .8f), Random.Range(-12f, 12f)); FxDust.Emit(Puff.Lick, p, Vector3.up * Random.Range(.7f, 1.6f), Random.Range(.26f, .50f) * b.height * .62f * Mathf.Lerp(.5f, 1, lv), Random.Range(.35f, .65f), new Color(1, 1, 0, 1), Random.Range(-25f, 25f));
+                b.acc -= 1; var p = m + new Vector3(Random.Range(-.16f, .16f) * b.height, Random.Range(-.42f, .34f) * b.height, Random.Range(-.16f, .16f) * b.height); if (Random.value < .34f) FxDust.Emit(Puff.Fire, p, Vector3.up * .3f, Random.Range(.6f, 1.1f) * b.height * .7f * lv, Random.Range(.5f, .8f), new Color(1, 1, 0, .8f), Random.Range(-12f, 12f)); FxDust.Emit(Puff.Lick, p, Vector3.up * Random.Range(.7f, 1.6f), Random.Range(.24f, .44f) * b.height * .62f * Mathf.Lerp(.5f, 1, lv), Random.Range(.35f, .65f), new Color(1, 1, 0, 1), Random.Range(-25f, 25f));
             }
             Wisps(b, dt * near * .8f, .3f * b.height, lv);
         }

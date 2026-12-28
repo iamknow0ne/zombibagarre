@@ -11,6 +11,7 @@ def errs(n):
     for k, v in list(c.items())[:12]: print(v, 'x', k)
 def call(line, t=100):
     if os.path.exists(O): os.remove(O)
+    if os.path.exists(I): print('(an earlier request is still waiting)')
     open(I + '.t', 'w').write(line); os.rename(I + '.t', I); e = time.time() + t
     while time.time() < e:
         if os.path.exists(O): time.sleep(.03); return open(O).read()

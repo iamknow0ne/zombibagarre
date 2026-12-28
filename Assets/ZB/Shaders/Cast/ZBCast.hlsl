@@ -153,14 +153,14 @@ void CastSurf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV0, 
 
     float4 r1 = zbRow(Row, 1);   // burnt, frost, shock, glow
     if (kind == K_EYE) { ao = 1; sm = .94; Emis += alb * r7.w; }
-    if (kind == K_HAIR) { float s = frac(UV0.x * 90 + n3.r); alb *= .75 + .5 * s; sm = .45 + .2 * s; ao *= .6 + .4 * vao; }
+    if (kind == K_HAIR) { float s = frac(UV0.x * 90 + n3.r); alb *= .55 + .9 * s; sm = .30 + .22 * s; ao *= .6 + .4 * vao; }
 
     // ---- rain ----
     float rain = saturate(_ZBWet * r2.y);
     if (rain > .01 && kind != K_EYE)
     {
         float up = saturate(N.y * .5 + .6), w = rain * saturate(up + .35 * n2.r), drink = kind == K_CLOTH ? .50 : kind == K_SKIN ? .12 : kind == K_HAIR ? .45 : .22;
-        alb *= 1 - drink * w; sm = lerp(sm, kind == K_CLOTH ? .58 : .80, w * (kind == K_CLOTH ? .7 : .8) * (.55 + .6 * n2.r));
+        alb *= 1 - drink * w; sm = lerp(sm, kind == K_CLOTH ? .58 : kind == K_HAIR ? .52 : .80, w * (kind == K_CLOTH ? .7 : .8) * (.55 + .6 * n2.r));
     }
 
     // ---- light bursting through the volatile ones ----

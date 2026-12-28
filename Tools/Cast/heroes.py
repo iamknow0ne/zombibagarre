@@ -24,7 +24,7 @@ PATTERNS = {
 from wear import *
 TW = .5   # own fabric sheets are painted so that their average is this, linear
 def lin(h): h = int(h, 16); s = np.array([h >> 16 & 255, h >> 8 & 255, h & 255]) / 255.; return tuple((np.where(s < .04045, s / 12.92, ((s + .055) / 1.055) ** 2.4) / TW).round(4))
-OLIVE, IVORY, NAVY, BROWN, RUST, KHAKI, GREY, HIDE, DARK, RED = lin('5a5a3a'), lin('c2b496'), lin('2c3856'), lin('4d3a2a'), lin('8c3a22'), lin('6a5d45'), lin('6b6a66'), lin('5a3520'), lin('2b2624'), lin('96231c')
+OLIVE, IVORY, NAVY, BROWN, RUST, KHAKI, GREY, HIDE, DARK, RED = lin('5a5a3a'), lin('c2b496'), lin('2c3856'), lin('4d3a2a'), lin('8c3a22'), lin('6a5d45'), lin('6b6a66'), lin('5a3520'), lin('2b2624'), lin('7a201a')
 
 def undressed(c, keep_neck=True):
     """Only what the clothes leave bare: head, neck and hands."""
@@ -54,13 +54,14 @@ def finish(c, eye='eye_brown', brows='eyebrow008', lashes='eyelashes01'):
     if brows: c.hair(brows, tint=4, grow=.0006)
     if lashes: c.hair(lashes, tint=0)
     c.meta['set'] = c.id; return c
-def legs(c, pants, boots, thick=None, tex='own_man_down3_grey'):
-    own.man_item('Pants', c, tex=tex, kind=CLOTH, detail=D_DENIM, dscale=10., col=pants, frays=False, thick=thick); own.man_item('Shoes', c, tex='own_man_down2', kind=LEATHER, detail=D_LEATHER, dscale=6., col=boots, frays=False, clear=.002)
+def legs(c, pants, boots, thick=None, tex='own_man_down3_grey', under=.0):
+    p = own.man_item('Pants', c, tex=tex, kind=CLOTH, detail=D_DENIM, dscale=10., col=pants, frays=False, thick=thick); h = J(c, 'hips')[1]; p.V = p.V - mh.normals(p.V, p.F) * under * np.clip((p.V[:, 1] - (h - .62)) / .25, 0, 1)[:, None]   # slimmer where a coat hangs over them
+    own.man_item('Shoes', c, tex='own_man_down2', kind=LEATHER, detail=D_LEATHER, dscale=6., col=boots, frays=False, clear=.002, thick=.86 if thick and thick < 1 else None)
 def fuzz(c, where, layers, length, col, tex='own_fuzz', scale=5.):
     h = [p for p in c.parts if p.name == 'head'][0]; m = where(h.V); fur(c, h, m, layers, length, tex, 'fuzz', col=col, scale=scale)
 def jawline(c):  # where a beard grows
     e = (J(c, 'eyeL') + J(c, 'eyeR')) / 2; mouth = J(c, 'jaw')
-    def f(V): d = V - e; y = d[:, 1]; z = d[:, 2]; ax = np.abs(d[:, 0]); low = np.clip((-.030 - ax * .10 - y) / .012, 0, 1); front = np.clip((z + .075) / .02, 0, 1); lips = np.clip((np.hypot(ax / 1.45, y + .064) - .0135) / .006, 0, 1); cheek = 1 - np.clip((z + .022) / .01, 0, 1) * np.clip((.052 + y + ax * .35) / .012, 0, 1) * (ax > .022); under = np.clip((y + .150) / .02, 0, 1); return low * front * lips * np.clip(cheek, 0, 1) * under
+    def f(V): d = V - e; y = d[:, 1]; z = d[:, 2]; ax = np.abs(d[:, 0]); low = np.clip((-.030 - ax * .10 - y) / .012, 0, 1); front = np.clip((z + .075) / .02, 0, 1); lips = np.clip((np.hypot(ax / 1.45, y + .064) - .0135) / .006, 0, 1); cheek = 1 - np.clip((z + .022) / .01, 0, 1) * np.clip((.052 + y + ax * .35) / .012, 0, 1) * (ax > .022); under = np.clip((y + .150) / .02, 0, 1); nose = 1 - np.clip((.026 - ax) / .005, 0, 1) * np.clip((y + .054) / .005, 0, 1); return low * nose * front * lips * np.clip(cheek, 0, 1) * under
     return f
 def scalp(c, front=.045):
     e = (J(c, 'eyeL') + J(c, 'eyeR')) / 2
@@ -83,7 +84,7 @@ def pack(c, sk, col, leather, roll):
         p, Q, U = strap(sk, pts, lambda q: np.array([q[0] * .55, min(q[1], y + .02), u[2]]), w=.046, t=.008, n=64, name='sling', tex='own_leather', col=leather); add(p); i = 34; add(buckle(sk, Q[i], U[i], (Q[i + 1] - Q[i]) / np.linalg.norm(Q[i + 1] - Q[i]), .05))
 
 def rook_look():
-    c = rook(); c.jaw = 0; legs(c, KHAKI, (.75, .75, .75)); c.wear('toigo_fisherman_sweater', only=trunk(c), tex='own_wool', detail=D_KNIT, dscale=7., col=DARK, grow=-.004, frays=False); c.parts[-1].T = c.parts[-1].T * .8
+    c = rook(); c.jaw = 0; legs(c, KHAKI, (.75, .75, .75), under=.012); c.wear('toigo_fisherman_sweater', only=trunk(c), tex='own_wool', detail=D_KNIT, dscale=7., col=DARK, grow=-.004, frays=False); c.parts[-1].T = c.parts[-1].T * .8
     sewn(c, 'jacket', PATTERNS['rook']['jacket'], OLIVE, 'own_canvas', D_CANVAS); sk = Sk(c); u, h = J(c, 'upper')[1], J(c, 'hips')[1]
     for g in (-1, 1): pocket(c, sk, (.085 * g, u - .10, .3), (.22 * g, 0, 1), .115, .125, OLIVE, 'own_canvas', D_CANVAS); pocket(c, sk, (.105 * g, h + .035, .3), (.45 * g, 0, 1), .145, .155, OLIVE, 'own_canvas', D_CANVAS, t=.018)
     pl, Q, U = strap(sk, [(.012, u + .03, .3), (.014, u - .15, .3), (.014, h + .10, .3), (.014, h - .06, .3)], lambda p: p * [1, 1, 0], w=.040, t=.005, n=40, name='placket', kind=CLOTH, tex='own_canvas', detail=D_CANVAS, col=OLIVE); c.parts.append(pl); belt(c, sk, h + .125, .042, HIDE)
@@ -91,13 +92,13 @@ def rook_look():
     # thigh holster
     sk = Skin(c, None, False, ('thighR',)); t = J(c, 'thighR'); a = t + [-.13, -.16, .01]; s, d = sk.out(a + [-.1, 0, 0], np.array([t[0], a[1], t[2]]), .05); R = frame(d, (0, 1, .12)); c.parts.append(box(s + d * .022, R, (.075, .19, .040), 'holster', .5, 9, .004, .002, 6, sk=sk, kind=LEATHER, tex='own_leather', detail=D_LEATHER, col=HIDE))
     for dy in (.05, -.045): m = np.array([t[0], a[1] + dy, t[2]]); p, _, _ = strap(sk, [m + np.array([np.sin(x), 0, np.cos(x)]) * .2 for x in np.arange(10) * 2 * np.pi / 10], lambda q: np.array([t[0], q[1], t[2]]), .028, .004, 40, closed=True, tex='own_leather', col=HIDE); c.parts.append(p)
-    finish(c); c.hair('culturalibre_hair_02', tint=4); c.wear('jujube_newsboy_cap', tex='own_canvas', kind=CLOTH, detail=D_CANVAS, dscale=5., col=OLIVE, grow=.002, frays=False); q = c.parts[-1]; q.T = q.T * .4; q.col = worn(q.V, q.F, OLIVE, .3); fuzz(c, jawline(c), 3, .0022, (.10, .062, .04)); return c
+    finish(c); c.hair('culturalibre_hair_02', tint=4); c.wear('jujube_newsboy_cap', tex='own_canvas', kind=CLOTH, detail=D_CANVAS, dscale=5., col=OLIVE, grow=.002, frays=False); q = c.parts[-1]; q.T = q.T * .4; q.col = worn(q.V, q.F, OLIVE, .3); fuzz(c, lambda V, f=jawline(c): f(V) * .40, 3, .0022, (.10, .062, .04)); return c
 
 def saint_look():
-    c = saint(); c.jaw = 0; legs(c, DARK, (.55, .5, .5), thick=.93); c.wear('toigo_fisherman_sweater', only=trunk(c), tex='own_wool', detail=D_KNIT, dscale=7., col=lin('3c3f44'), grow=-.004, frays=False); y0 = J(c, 'hips')[1] + .02
+    c = saint(); c.jaw = 0; legs(c, DARK, (.55, .5, .5), thick=.93, under=.016); c.wear('toigo_fisherman_sweater', only=trunk(c), tex='own_wool', detail=D_KNIT, dscale=7., col=lin('3c3f44'), grow=-.004, frays=False); y0 = J(c, 'hips')[1] + .02
     sewn(c, 'coat', PATTERNS['saint']['coat'], IVORY, 'own_canvas', D_LINEN, tails=tails(c, dict(BL=152, BR=208, SL=85, SR=275, FL=28, FR=332), y0)); sk = Sk(c); u, h = J(c, 'upper')[1], J(c, 'hips')[1]; w = J(c, 'spine')[1] + .02
-    collar(c, sk, .100, IVORY, 'own_canvas', D_LINEN, open_=.95, flare=.55); belt(c, sk, w, .050, HIDE)
-    for g in (-1, 1): pocket(c, sk, (.125 * g, h - .035, .3), (.55 * g, 0, 1), .150, .150, IVORY, 'own_canvas', D_LINEN, t=.014); e = J(c, 'arm' + 'RL'[g > 0]); p, _, _ = strap(sk, [e + [-.045 * g, .3, 0], e + [.0 * g, .3, 0], e + [.035 * g, .25, 0]], lambda q: q * [1, 0, 1] + [0, e[1] - .02, 0], .045, .006, 12, name='epaulette', kind=CLOTH, tex='own_canvas', detail=D_LINEN, col=IVORY); c.parts.append(p)
+    collar(c, sk, .080, IVORY, 'own_canvas', D_LINEN, open_=.95, flare=.40); belt(c, sk, w, .050, HIDE)
+    for g in (-1, 1): pocket(c, sk, (.125 * g, h - .035, .3), (.55 * g, 0, 1), .150, .150, IVORY, 'own_canvas', D_LINEN, t=.014)
     # storm flap across the shoulders
     scarf(c, lin('57564f'), 'own_wool', D_LINEN, 2, .024); sk = Sk(c)
     # the medic's satchel: sling across the back, bag on the left hip
@@ -159,18 +160,22 @@ def torque_look():
     for g in (-1, 1): p, Q, U = strap(sk, [(.05 * g, h + .10, -.4), (.085 * g, u - .05, -.4), (.10 * g, u + .17, -.05), (.105 * g, u + .05, .4), (.085 * g, u - .08, .4)], lambda q: np.array([q[0] * .6, min(q[1], u + .02), J(c, 'upper')[2]]), .044, .008, 48, name='brace', tex='own_leather', col=HIDE); c.parts.append(p); c.parts.append(buckle(sk, Q[40], U[40], (Q[41] - Q[40]) / np.linalg.norm(Q[41] - Q[40]), .05))
     gloves(c, 'toigo_gloves_medium', col=(.16, .10, .055)); finish(c, 'eye_brown'); goggles(c); fuzz(c, jawline(c), 7, .013, (.022, .016, .013)); fuzz(c, scalp(c, .048), 6, .0085, (.020, .015, .012)); return c
 
+def hug(c, C, lift):
+    """Lay a head band on the skull: each point drops onto the skin and leans with it."""
+    h = [p for p in c.parts if p.name == 'head'][0]; N = mh.normals(h.V, h.F); t = cKDTree(h.V); C = np.array(C); d, i = t.query(C, k=14); U = N[i].mean(1); U /= np.linalg.norm(U, axis=1, keepdims=True); U = np.array([np.roll(U, k, 0) for k in (-2, -1, 0, 1, 2)]).mean(0); U /= np.linalg.norm(U, axis=1, keepdims=True); g = ((h.V[i] - C[:, None]) * U[:, None]).sum(2).max(1); g = np.convolve(np.r_[g[-2:], g, g[:2]], np.ones(5) / 5, 'same')[2:-2]; return C + U * (g + lift)[:, None], U
+
 def goggles(c):
     e = (J(c, 'eyeL') + J(c, 'eyeR')) / 2; hd = c.B[:13380]; cen = np.array([0, e[1] + .050, hd[hd[:, 1] > e[1]][:, 2].mean()]); tilt = mh.turn(np.array([0, 1., 0]), np.array([0, 1., -.10])); q = (hd - cen) @ tilt; a = np.arange(54) * 2 * np.pi / 54; k = np.abs(q[:, 1]) < .009; C, U = [], []
     for x in a: d = np.array([np.sin(x), 0, np.cos(x)]); C.append(cen + tilt @ (d * ((q[k] @ d).max() + .004))); U.append(tilt @ d)
-    p = sweep(np.array(C), np.array(U), flat(.030, .005), True, name='gogglestrap', kind=LEATHER, tex='own_leather', detail=D_LEATHER, col=HIDE, bone='head'); c.parts.append(p)
-    for g in (-1, 1): d = np.array([.42 * g, .10, .9]); d /= np.linalg.norm(d); s = cen + tilt @ (d * ((q[k] @ d).max() + .020)); R = frame(tilt @ d); c.parts += [ring(s, R, .029, .0060, 26, name='rim', kind=METAL, detail=D_LEATHER, col=(.50, .36, .18), bone='head'), ring(s - R[:, 2] * .010, R, .031, .0085, 26, name='cup', kind=LEATHER, tex='own_leather', detail=D_LEATHER, col=DARK, bone='head'), dome(s + R[:, 2] * .001, R, .027, .006, 20, 4, name='lens', kind=EYE, tex='own_lens', detail=D_LEATHER, bone='head')]
+    C, U = hug(c, C, .006); p = sweep(C, U, flat(.026, .005), True, name='gogglestrap', kind=LEATHER, tex='own_leather', detail=D_LEATHER, col=HIDE, bone='head'); c.parts.append(p)
+    for g in (-1, 1): d = np.array([.42 * g, .10, .9]); d /= np.linalg.norm(d); s = cen + tilt @ (d * ((q[k] @ d).max() + .014)); R = frame(tilt @ d); c.parts += [ring(s, R, .029, .0060, 26, name='rim', kind=METAL, detail=D_LEATHER, col=(.50, .36, .18), bone='head'), ring(s - R[:, 2] * .010, R, .031, .0085, 26, name='cup', kind=LEATHER, tex='own_leather', detail=D_LEATHER, col=DARK, bone='head'), dome(s + R[:, 2] * .001, R, .027, .006, 20, 4, name='lens', kind=EYE, tex='own_lens', detail=D_LEATHER, bone='head')]
     c.parts.append(box(cen + [0, .010, q[k][:, 2].max() + .020], tilt, (.018, .010, .010), 'bridge', .5, 5, 0, 0, 0, kind=METAL, detail=D_LEATHER, col=(.45, .33, .17), bone='head'))
 
 def vesper_look():
-    c = vesper(); c.jaw = 0; legs(c, lin('23232b'), (.45, .42, .42), thick=.88); c.wear('toigo_fisherman_sweater', only=trunk(c), tex='own_wool', detail=D_KNIT, dscale=7., col=lin('3a3336'), grow=-.004, frays=False); h, u = J(c, 'hips')[1], J(c, 'upper')[1]
-    sewn(c, 'coat', PATTERNS['vesper']['coat'], NAVY, 'own_canvas', D_WOOL, tails=tails(c, dict(BL=160, BR=200, SL=95, SR=265, FL=40, FR=320), h + .02)); sk = Sk(c); w = J(c, 'spine')[1] + .02; collar(c, sk, .110, NAVY, 'own_canvas', D_WOOL, open_=.9, flare=.4, stand=.012); belt(c, sk, w, .052, HIDE)
+    c = vesper(); c.jaw = 0; legs(c, lin('23232b'), (.45, .42, .42), thick=.88, under=.016); c.wear('toigo_fisherman_sweater', only=trunk(c), tex='own_wool', detail=D_KNIT, dscale=7., col=lin('3a3336'), grow=-.004, frays=False); h, u = J(c, 'hips')[1], J(c, 'upper')[1]
+    sewn(c, 'coat', PATTERNS['vesper']['coat'], NAVY, 'own_canvas', D_WOOL, tails=tails(c, dict(BL=160, BR=200, SL=95, SR=265, FL=40, FR=320), h + .02)); sk = Sk(c); w = J(c, 'spine')[1] + .02; collar(c, sk, .078, NAVY, 'own_canvas', D_WOOL, open_=.9, flare=.25, stand=.014); belt(c, sk, w, .052, HIDE)
     # sash over the belt, red, with its ends at the left hip
-    sk = Sk(c); m = J(c, 'hips') * [0, 0, 1]; p, _, _ = strap(sk, [(np.sin(x) * .32, w + .045 + .008 * np.sin(2 * x), m[2] + np.cos(x) * .32) for x in np.arange(14) * 2 * np.pi / 14], lambda q: m + [0, q[1], 0], .060, .008, 70, closed=True, name='sash', kind=CLOTH, tex='own_wool', detail=D_LINEN, col=RED); p.col = worn(p.V, p.F, RED, .25); c.parts.append(p)
+    sk = Sk(c); m = J(c, 'hips') * [0, 0, 1]; p, _, _ = strap(sk, [(np.sin(x) * .32, w + .012 + .006 * np.sin(2 * x), m[2] + np.cos(x) * .32) for x in np.arange(14) * 2 * np.pi / 14], lambda q: m + [0, q[1], 0], .058, .009, 70, closed=True, name='sash', kind=CLOTH, tex='own_wool', detail=D_LINEN, col=RED); p.col = worn(p.V, p.F, RED, .25); c.parts.append(p)
     # sling for the sword and a pouch
     sk = Sk(c); p, Q, U = strap(sk, [(-.12, w + .02, -.35), (.02, u - .10, -.4), (.10, u + .10, -.2), (.115, u + .17, 0), (.08, u + .02, .35), (-.05, u - .17, .4), (-.15, w + .03, .25)], lambda q: np.array([q[0] * .45, min(q[1], u + .02), J(c, 'upper')[2]]), .036, .006, 72, name='sling', tex='own_leather', col=HIDE); c.parts.append(p); s, d = sk.out(np.array([-.35, h + .06, -.30]), np.array([0, h + .06, m[2]]), .05); c.parts.append(box(s + d * .032, frame(d), (.13, .12, .062), 'pouch', .42, 9, .005, .002, 41, sk=sk, kind=LEATHER, tex='own_leather', detail=D_LEATHER, col=HIDE))
     scarf(c, lin('7a2320'), 'own_wool', D_LINEN, 2, .024); gloves(c, cut=True, col=(.045, .038, .036))
@@ -181,10 +186,10 @@ def vesper_look():
     finish(c, 'eye_brown'); c.hair('rehmanpolanski_hair_bun_brown', tint=4, grow=.002); strands(c); headband(c, RED); return c
 
 def headband(c, col):
-    e = (J(c, 'eyeL') + J(c, 'eyeR')) / 2; ps = [p.V for p in c.parts if p.name in ('head', 'rehmanpolanski_hair_bun_brown')]; hd = np.concatenate(ps); hd = hd[hd[:, 1] > e[1] - .03]; cen = np.array([0, e[1] + .062, np.median(hd[:, 2])]); tilt = mh.turn(np.array([0, 1., 0]), np.array([0, 1., .30])); q = (hd - cen) @ tilt; C, U = [], []; k = np.abs(q[:, 1]) < .014; a = np.arange(60) * 2 * np.pi / 60
-    r = np.array([np.percentile((q[k] @ np.array([np.sin(x), 0, np.cos(x)])), 99.2) for x in a]); r = np.convolve(np.r_[r[-3:], r, r[:3]], np.ones(5) / 5, 'same')[3:-3] + .004
+    e = (J(c, 'eyeL') + J(c, 'eyeR')) / 2; ps = [p.V for p in c.parts if p.name == 'head']; hd = np.concatenate(ps); hd = hd[hd[:, 1] > e[1] - .03]; cen = np.array([0, e[1] + .062, np.median(hd[:, 2])]); tilt = mh.turn(np.array([0, 1., 0]), np.array([0, 1., .30])); q = (hd - cen) @ tilt; C, U = [], []; k = np.abs(q[:, 1]) < .006; a = np.arange(60) * 2 * np.pi / 60
+    r = np.array([np.percentile((q[k] @ np.array([np.sin(x), 0, np.cos(x)])), 99.2) for x in a]); r = np.convolve(np.r_[r[-3:], r, r[:3]], np.ones(5) / 5, 'same')[3:-3] + .009
     for x, y in zip(a, r): d = np.array([np.sin(x), 0, np.cos(x)]); C.append(cen + tilt @ (d * y)); U.append(tilt @ d)
-    p = sweep(np.array(C), np.array(U), flat(.026, .004), True, name='headband', kind=CLOTH, tex='own_wool', detail=D_LINEN, bone='head'); p.col = worn(p.V, p.F, col, .3); c.parts.append(p); kn = C[30]; c.extra = getattr(c, 'extra', []); b = len(c.extra)
+    C, U = hug(c, C, .009); p = sweep(C, U, flat(.026, .004), True, name='headband', kind=CLOTH, tex='own_wool', detail=D_LINEN, bone='head'); p.col = worn(p.V, p.F, col, .3); c.parts.append(p); kn = C[30]; c.extra = getattr(c, 'extra', []); b = len(c.extra)
     for s in range(3): c.extra.append((f'ribbon{s}', 'head' if s == 0 else f'ribbon{s - 1}', kn + [0, -.075 * s, -.012 - .010 * s]))
     for g in (-1, 1):
         L = .25 if g > 0 else .20; Z = catmull([kn + [.004 * g, 0, -.004], kn + [.018 * g, -.05, -.03], kn + [.026 * g, -L * .6, -.035], kn + [.034 * g, -L, -.03]], 18); t = sweep(Z, np.repeat([[.3 * g, 0, -1.]], 18, 0), flat(.024, .003), name='ribbon', kind=CLOTH, tex='own_wool', detail=D_LINEN, col=col); z = np.clip((kn[1] - t.V[:, 1]) / .075, 0, 3); W = np.zeros((len(t.V), len(NAMES) + b + 3)); W[:, IDX['head']] = np.clip(1 - z * 2, 0, 1)
@@ -195,7 +200,7 @@ def strands(c):
     """Loose locks that escaped the knot, in front of the ears and at the nape."""
     e = (J(c, 'eyeL') + J(c, 'eyeR')) / 2; r = np.random.RandomState(5)
     for i in range(22):
-        g = 1 if i % 2 else -1; f = i < 12; z = r.uniform(-.02, .035) if f else r.uniform(-.13, -.10); x = (.066 if f else r.uniform(.01, .05)) * g; p0 = np.array([x, e[1] + r.uniform(.02, .07) - (0 if f else .07), J(c, 'head')[2] + z]); L = r.uniform(.09, .17); pts = catmull([p0, p0 + [.012 * g, -L * .35, .004], p0 + [.014 * g + r.uniform(-.006, .006), -L * .7, r.uniform(-.01, .014)], p0 + [r.uniform(-.004, .016) * g, -L, r.uniform(-.012, .020)]], 14); p = sweep(pts, np.repeat([[g, 0, .4]], 14, 0), [(-.0035, 0), (0, .0012), (.0035, 0), (0, -.0008)], taper=np.linspace(1, .15, 14), name='strand', kind=CLOTH, tex='own_plait', detail=D_WOOL, col=(.018, .015, .016), bone='head'); c.parts.append(p)
+        g = 1 if i % 2 else -1; f = i < 12; z = r.uniform(-.02, .035) if f else r.uniform(-.13, -.10); x = (.066 if f else r.uniform(.01, .05)) * g; p0 = np.array([x, e[1] + r.uniform(.02, .07) - (0 if f else .07), J(c, 'head')[2] + z]); L = r.uniform(.09, .17); pts = catmull([p0, p0 + [.012 * g, -L * .35, .004], p0 + [.014 * g + r.uniform(-.006, .006), -L * .7, r.uniform(-.01, .014)], p0 + [r.uniform(-.004, .016) * g, -L, r.uniform(-.012, .020)]], 14); p = sweep(pts, np.repeat([[g, 0, .4]], 14, 0), [(-.0035, 0), (0, .0012), (.0035, 0), (0, -.0008)], taper=np.linspace(1, .15, 14), name='strand', kind=CLOTH, detail=D_WOOL, col=(.020, .017, .018), bone='head'); c.parts.append(p)
 
 def warden_look(): import warden; return warden.warden_look()
 HEROES = dict(rook=rook_look, saint=saint_look, torque=torque_look, vesper=vesper_look, warden=warden_look)

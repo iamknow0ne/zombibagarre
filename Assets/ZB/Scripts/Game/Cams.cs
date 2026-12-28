@@ -73,7 +73,8 @@ namespace ZB.Play
         // Over the shoulder, a body right in front of the lens would fill the picture: it steps out of it.
         static void Veil(bool on)
         {
-            foreach (var f in Horde.alive) { bool close = on && f.Alive && Geo.FlatDistance(f.Pos, rig.position) < f.kind.radius + .55f && Mathf.Abs(rig.position.y - f.Pos.y) < f.body.height + .3f; if (close == f.veiled) continue; f.veiled = close; f.body.Hidden(close); }
+            Vector3 lens = rig.position, heart = Hero.I.Pos; heart.y = lens.y; heart = Vector3.Lerp(lens, heart, .82f);      // from the lens nearly to the hero's back
+            foreach (var f in Horde.alive) { var p = f.Pos; p.y = lens.y; bool close = on && f.Alive && Mathf.Abs(rig.position.y - f.Pos.y) < f.body.height + .5f && (Geo.ToSegment(p, lens, heart, out _) < f.kind.radius + .28f || Geo.FlatDistance(f.Pos, lens) < f.kind.radius + 1f); if (close == f.veiled) continue; f.veiled = close; f.body.Hidden(close); }
         }
 
         static Shot Above(Hero h, float real)
@@ -93,10 +94,10 @@ namespace ZB.Play
         {
             float aim = Run.aiming ? 1 : 0; aimed = Mathf.MoveTowards(aimed, aim, real / .17f); float k = Mathf.SmoothStep(0, 1, aimed);
             height = Mathf.SmoothDamp(height, h.Pos.y, ref heightSpeed, .07f, 99, Mathf.Max(real, 1e-4f)); sideNow = Mathf.MoveTowards(sideNow, side, real * 7);
-            float wide = Settings.Get("fov") + (h.Sprinting ? 5 : 0), want = finishFor > 0 ? 46 : Mathf.Lerp(wide, Settings.Get("fov") * 44 / 58, k); float far = Mathf.Lerp(2.3f, 1.62f, k) + (h.Sprinting ? .25f : 0);
+            float wide = Settings.Get("fov") + (h.Sprinting ? 5 : 0), want = finishFor > 0 ? 46 : Mathf.Lerp(wide, Settings.Get("fov") * 47 / 58, k); float far = Mathf.Lerp(2.85f, 2.2f, k) + (h.Sprinting ? .25f : 0);
             if (Run.boss) { var gap = Run.boss.transform.position - h.Pos; if (gap.magnitude < 24) { far += .75f * (1 - k * .6f); want += 4 * (1 - k); } } if (finishFor > 0) far = 1.6f;
             lens = Mathf.SmoothDamp(lens, want, ref lensSpeed, .09f, 999, Mathf.Max(real, 1e-4f));
-            var turn = Quaternion.Euler(pitch, yaw, 0); var neck = new Vector3(h.Pos.x, height + 1.5f + dip, h.Pos.z); float room = Room(neck, turn, far, sideNow * Mathf.Lerp(.58f, .68f, k), real, out float beside);
+            var turn = Quaternion.Euler(pitch, yaw, 0); var neck = new Vector3(h.Pos.x, height + Mathf.Lerp(1.98f, 1.84f, k) + dip, h.Pos.z); float room = Room(neck, turn, far, sideNow * Mathf.Lerp(.82f, .88f, k), real, out float beside);
             float bob = 0, breathe = 0; if (Settings.On("sway")) { sway += real * (1.2f + h.velocity.magnitude * 1.35f); bob = Mathf.Sin(sway * 2) * .012f * Mathf.Min(1, h.velocity.magnitude / 5); breathe = Mathf.Sin(Time.unscaledTime * 1.3f) * .22f * (1 - k * .5f); }
             return new Shot { focus = neck + Vector3.up * bob, yaw = yaw + recoil.x, pitch = pitch - recoil.y + breathe, side = beside, back = room, lens = lens };
         }

@@ -106,7 +106,7 @@ def paint(name, S):
         r = np.random.RandomState(5); a = np.zeros((S, S)); n_ = 70000 if name == 'fuzz' else 6500; y, x = r.randint(0, S, (2, n_)); v = r.uniform(.45, 1, n_); R = 1.9 if name == 'fuzz' else 6.0; rr = int(R * 2) + 1
         for dy in range(-rr, rr + 1):
             for dx in range(-rr, rr + 1): w = np.clip(1.25 - np.hypot(dx, dy) / (R * 1.5), 0, 1); np.maximum.at(a, ((y + dy) % S, (x + dx) % S), v * w)
-        L = .5 * (.7 + .6 * a); a = .30 + .70 * a; return gray(np.stack([L] * 3, 2)), a, flat_, np.stack([o, one, o, one * .35], 2)
+        L = .5 * (.7 + .6 * a); a = .62 + .38 * a; return gray(np.stack([L] * 3, 2)), a, flat_, np.stack([o, one, o, one * .35], 2)
     if name == 'plait':  # strands running along a braid
         yy, xx = np.mgrid[0:S, 0:S] / S; L = .5 * (.75 + .35 * np.sin((xx * 26 + .8 * np.sin(yy * 60)) * 6.283) * .5 + .12 * noise(1.2, 3, S)); return gray(np.stack([L] * 3, 2)), one, nrm_of(L * 6, .7), np.stack([o, one, o, one * .42], 2)
     if name == 'lens': yy, xx = np.mgrid[0:S, 0:S] / S; c = np.stack([.10 + .05 * yy, .085 + .04 * yy, .05 + .02 * yy], 2); return c, one, flat_, np.stack([o, one, o, one * .96], 2)

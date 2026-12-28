@@ -25,7 +25,7 @@ namespace ZB.Cast.Ed
         {
             Directory.CreateDirectory(Res + "Looks"); var sb = new StringBuilder(); int n = 0;
             foreach (var f in Directory.GetFiles(Raw, "*.zbm").OrderBy(x => x)) if (filter == "" || filter.Split(' ').Contains(Path.GetFileNameWithoutExtension(f))) { var w = System.Diagnostics.Stopwatch.StartNew(); sb.Append(One(f) + " " + w.ElapsedMilliseconds + "ms; "); n++; }
-            AssetDatabase.SaveAssets(); return n + " looks: " + sb;
+            AssetDatabase.SaveAssets(); Wardrobe.Forget(); return n + " looks: " + sb;
         }
 
         static string One(string file)
@@ -104,7 +104,7 @@ namespace ZB.Cast.Ed
             int big = set == "foe" ? 1024 : 2048;
             Put(ref s.colour, s, set + "_a_", big, TextureFormat.BC7, true); Put(ref s.normal, s, set + "_n_", set == "foe" ? 512 : big, TextureFormat.BC5, false); Put(ref s.mask, s, set + "_m_", big / 2, TextureFormat.BC7, false);
             string dp = Res + "detail.asset"; var det = AssetDatabase.LoadAssetAtPath<Texture2DArray>(dp); if (!det) { det = Pack("detail_", 512, TextureFormat.BC7, false); AssetDatabase.CreateAsset(det, dp); }
-            s.detail = det; EditorUtility.SetDirty(s); AssetDatabase.SaveAssets(); return set + " sheets " + s.colour.depth;
+            s.detail = det; EditorUtility.SetDirty(s); AssetDatabase.SaveAssets(); Wardrobe.Forget(); return set + " sheets " + s.colour.depth;
         }
 
         static void Put(ref Texture2DArray slot, UnityEngine.Object owner, string prefix, int size, TextureFormat f, bool srgb)

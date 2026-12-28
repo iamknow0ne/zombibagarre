@@ -41,7 +41,8 @@ namespace ZB.Joined
         static List<AttrInfo> TraitList() { var l = new List<AttrInfo>(); foreach (var a in Skills.Attributes) l.Add(new AttrInfo { id = a.id, max = a.max, value = Progress.AttributeOf(a.id) }); return l; }
         static float Spread()
         {
-            var g = Hero.I ? Hero.I.hands[0] : null; if (g == null || g.def.melee) return .012f; return (g.def.spread + g.bloom) * (Run.aiming ? .45f : 1) + (Hero.I.velocity.sqrMagnitude > 9 ? .008f : 0);
+            var g = Hero.I ? Hero.I.hands[0] : null; if (g == null || g.def.melee) return .012f; if (Run.view == View.Top) return (g.def.spread + g.bloom) * .35f + .003f;     // from above the marks frame a body, they do not cover it
+            return (g.def.spread + g.bloom) * (Run.aiming ? .45f : 1) + (Hero.I.velocity.sqrMagnitude > 9 ? .008f : 0);
         }
 
         // ---------- keys ----------

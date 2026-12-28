@@ -96,7 +96,7 @@ namespace ZB.Cast
             phase += dt / len * (sp > .2f ? Mathf.Clamp(sp / Mathf.Max(.3f, own), .45f, 1.6f) : stepping > 0 ? .9f : 0); idleAt += dt;
             int n = 0; float sum = 0; void Leg(int clip, float w) { sum += w; if (w < .003f) return; l[n] = new Lay { clip = clip, time = Mathf.Repeat(phase, 1) * c[clip].Length, weight = n == 0 ? 1 : w / sum, mask = Mask.All }; n++; }
             Leg(walks[i0], a1); Leg(walks[i1], a2); Leg(runs[i0], a3); Leg(runs[i1], a4); if (sprint > .01f) l[n++] = new Lay { clip = sprinting, time = Mathf.Repeat(phase, 1) * lenS, weight = sprint, mask = Mask.All };
-            if (move < .999f) { l[n++] = new Lay { clip = idle, time = idleAt, weight = 1 - move, mask = Mask.All }; float st = Mathf.Max(aimW, hold != null && hold.melee ? .8f : 0); if (st > .01f) l[n++] = new Lay { clip = ready, time = idleAt, weight = (1 - move) * st, mask = Mask.All }; }
+            if (move < .999f) { l[n++] = new Lay { clip = idle, time = idleAt, weight = 1 - move, mask = Mask.All }; float st = hold == null ? 0 : hold.melee ? .8f : aimW * .42f; if (st > .01f) l[n++] = new Lay { clip = ready, time = idleAt, weight = (1 - move) * st, mask = Mask.All }; }
             if (acting != "") Action(dt, l, ref n);
             p.layers = n; float busy = full ? actW : 0; p.lockFeet = rolling ? 0 : 1; p.hitBack = backPush * .7f; p.hitHead = headPush * .6f; p.seed = 7; p.sway = 1.2f * (1 - busy); p.drop = hold == null ? 0 : hold.crouch * Mathf.Max(aimW, hold.melee ? .6f : 0) * (1 - busy);
             var lean = transform.InverseTransformDirection(speed - pace); p.spine = new Vector3(Mathf.Clamp(lean.z * 3, -9, 9) + (hold != null ? hold.lean * aimW : 0) + sprint * 7, 0, Mathf.Clamp(-lean.x * 3, -9, 9)) * (1 - busy);
@@ -292,7 +292,7 @@ namespace ZB.Cast
             for (int i = 0; i < l.extraNames.Length; i++)
             {
                 int b = Rig.Count + i; if (done.Contains(b)) continue; var c = new List<int> { b }; done.Add(b); for (int j = i + 1; j < l.extraNames.Length; j++) if (l.extraParents[j] == c[c.Count - 1]) { c.Add(Rig.Count + j); done.Add(Rig.Count + j); }
-                string n = l.extraNames[i]; bool tail = n.StartsWith("tail"); all.Add(new Sway { bones = c.ToArray(), at = new Vector3[c.Count], vel = new Vector3[c.Count], cloth = tail, stiff = tail ? 26 : n.StartsWith("kit") ? 160 : 34, damp = tail ? 5.5f : n.StartsWith("kit") ? 14 : 5, heavy = tail ? 7 : 6 });
+                string n = l.extraNames[i]; bool tail = n.StartsWith("tail"); all.Add(new Sway { bones = c.ToArray(), at = new Vector3[c.Count], vel = new Vector3[c.Count], cloth = tail, stiff = tail ? 38 : n.StartsWith("kit") ? 160 : 34, damp = tail ? 5.5f : n.StartsWith("kit") ? 14 : 5, heavy = tail ? 7 : 6 });
             }
             return all.ToArray();
         }

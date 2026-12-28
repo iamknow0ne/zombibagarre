@@ -322,9 +322,9 @@ def _uber(m, d):
     col = g.mix(g.step(big, .3, .72, 0, .28), col, g.tint(col, (.55, .55, .57)))                     # hands, oil and weather make it uneven
     rgh = g.m('ADD', rgh, g.mul(g.sub(g.noise(P, 34, 5, .65), .5), .30), clamp=True)
     # where it has been knocked and rubbed
-    edge = g.sub(1, g.ao(d.get('ew', .0062 if d['m'] < .5 else .0042), True)); hit = g.add(g.mul(edge, 2.6), g.add(g.mul(g.sub(mid, .5), 1.5), g.mul(g.sub(big, .5), 1.7)))
+    edge = g.sub(1, g.ao(d.get('ew', .0062 if d['m'] < .5 else .0042), True)); hit = g.add(g.mul(edge, 2.9), g.add(g.mul(g.sub(mid, .5), 1.5), g.mul(g.sub(big, .5), 1.7)))
     rub = g.mul(g.step(g.add(g.mul(big, .7), g.mul(g.noise(P, 26, 6, .7), .5)), .62, .86), .55 * min(1, d['wear'])); col = g.mix(g.mul(rub, .45), col, g.mix(.55, col, d['u'])); rgh = g.mixf(rub, rgh, g.mul(rgh, .74))
-    w = d['wear']; chip = g.step(hit, 1.02 - w * .80, 1.10 - w * .62) if not d.get('soft') else g.step(hit, .9 - w * .6, 1.5 - w * .4)
+    w = d['wear']; chip = g.step(hit, 1.02 - w * .60, 1.10 - w * .44) if not d.get('soft') else g.step(hit, .9 - w * .6, 1.5 - w * .4)
     spots = g.step(g.add(g.mul(big, .35), g.add(mid, g.mul(fine, .35))), 1.10 - w * .12, 1.13 - w * .12); chip = g.m('MAXIMUM', chip, spots)
     if d['scr']:
         q = g.node('ShaderNodeMapping'); g.put(q.inputs[0], P); q.inputs['Scale'].default_value = (4.3, 4.3, 4.3); q.inputs['Rotation'].default_value = (.5, .9, .3)
@@ -421,10 +421,10 @@ def cull(out):
     print('LOOKED hidden faces removed', gone, flush=True)
 def material_see(o): m = o.data.materials[0]; return m.get('see', '') if m else ''
 def bake(out, name, folder, size=2048):
-    sc = bpy.context.scene; sc.cycles.samples = 5; sc.render.bake.margin = 6; sc.render.bake.use_clear = False; sc.render.bake.use_pass_direct = sc.render.bake.use_pass_indirect = False
+    sc = bpy.context.scene; sc.cycles.samples = 5; sc.render.bake.margin = 6; sc.render.bake.margin_type = 'EXTEND'; sc.render.bake.use_clear = False; sc.render.bake.use_pass_direct = sc.render.bake.use_pass_indirect = False
     solid = [q for q in out if not q[3]]; used = {m for o, *_ in solid for m in o.data.materials}; img = {}
     for k in ('col', 'mask', 'nor', 'glow'):
-        s = size if k != 'glow' else size // 2; im = img[k] = bpy.data.images.new(k, s, s, alpha=False, float_buffer=False); im.colorspace_settings.name = 'sRGB' if k in ('col', 'glow') else 'Non-Color'
+        s = size; im = img[k] = bpy.data.images.new(k, s, s, alpha=False, float_buffer=False); im.colorspace_settings.name = 'sRGB' if k in ('col', 'glow') else 'Non-Color'
         fill = {'nor': (.5, .5, 1, 1), 'col': (.1, .1, .1, 1), 'mask': (0, 1, .4, 1), 'glow': (0, 0, 0, 1)}[k]; im.pixels.foreach_set(np.tile(np.array(fill, np.float32), s * s))
     for m in used: t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.name = 'TARGET'; m.node_tree.nodes.active = t; t.select = True
     # one stand-in per tier set carries all its parts, so there are few bakes instead of dozens
@@ -443,7 +443,7 @@ def bake(out, name, folder, size=2048):
         for m in used:
             n = m.node_tree.nodes; n['TARGET'].image = img[k]; m.node_tree.links.new(n['PBR' if k == 'nor' else 'E_' + k].outputs[0], n['OUT'].inputs[0])
         for t, o in rigs.items():   # parts of one tier only shade parts that are there with them
-            [setattr(q, 'hide_render', not set(t) <= set(u)) for u, q in rigs.items()]; only(o); bpy.ops.object.bake(type='NORMAL' if k == 'nor' else 'EMIT', margin=6, use_clear=False)
+            [setattr(q, 'hide_render', not set(t) <= set(u)) for u, q in rigs.items()]; only(o); bpy.ops.object.bake(type='NORMAL' if k == 'nor' else 'EMIT', margin=2 if k == 'glow' else 6, use_clear=False)
     [bpy.data.objects.remove(o, do_unlink=True) for o in rigs.values()]
     print('LOOKED baked in', int(time.time() - t0), 's', flush=True)
     for m in used: m.node_tree.links.new(m.node_tree.nodes['PBR'].outputs[0], m.node_tree.nodes['OUT'].inputs[0])

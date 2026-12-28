@@ -55,7 +55,7 @@ for j, m in enumerate(fr):
     im = np.stack([zoom(x, s, order=1) for x in m]); hh, ww = im.shape[1:]
     if ww > S: im = im[:, :, (ww - S) // 2:(ww - S) // 2 + S]; ww = S
     pad[:, :min(hh, S), (S - ww) // 2:(S - ww) // 2 + ww] = im[:, :S]
-    ed = np.clip(np.minimum.reduce([np.arange(S), np.arange(S)[::-1]]) / (S * .06), 0, 1); ed = np.minimum.outer(np.where(np.arange(S) > S / 2, 1, ed), ed); ed = ed * ed * (3 - 2 * ed)
+    ed = np.clip(np.minimum.reduce([np.arange(S), np.arange(S)[::-1]]) / (S * (.24 if kind == 'lick' else .06)), 0, 1); ed = np.minimum.outer(np.where(np.arange(S) > S / 2, 1, ed), ed); ed = ed * ed * (3 - 2 * ed)
     y, x = (j // 8) * S, (j % 8) * S
     r, l, t, bo, bk, ft, al, he = pad; al = al * ed; he = np.clip(he / max(hmax, 1e-4), 0, 1.6) * ed
     a[y:y + S, x:x + S] = np.stack([r, l, t, al], -1); b[y:y + S, x:x + S] = np.stack([bo, bk, ft, np.sqrt(np.clip(he, 0, 1))], -1)

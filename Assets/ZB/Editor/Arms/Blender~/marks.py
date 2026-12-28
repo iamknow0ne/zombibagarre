@@ -119,7 +119,7 @@ def frost(seed):
             t = i / max(n, 1); D.add(x, y, w * (1 - t * .8), math.cos(a), math.sin(a), 2, .4 + .5 * (1 - t)); x += math.cos(a) * .006; y += math.sin(a) * .006; a += r.randn() * .035
             if k and i % 4 == 2: s = 1 if (i // 4) % 2 else -1; fern(x, y, a + s * 1.0, L * .42 * (1 - t) + .012, w * .6, k - 1)
     for i in range(17): fern(.5, .5, i * .3696 + r.randn() * .1, r.uniform(.26, .46), .0044, 2)
-    d = np.hypot(X - .5, Y - .5); g = noise(r, .006, 3); rime = ss(.44, .08, d + noise(r, .07) * .05) * np.clip(.50 + .20 * g, 0, 1); a = np.clip(np.maximum(D.h * 1.1, rime), 0, 1); return np.ones((S, S, 3)) * np.array([.60, .70, .78]) * (.80 + .25 * a[..., None]), a * .92, D.h * .010 + g * .0010 * rime, 0, .55 + .2 * D.h
+    d = np.hypot(X - .5, Y - .5); g = noise(r, .006, 3); rime = ss(.44, .08, d + noise(r, .07) * .05) * np.clip(.50 + .20 * g, 0, 1); a = np.clip(np.maximum(D.h * 1.1, rime), 0, 1); return np.ones((S, S, 3)) * np.array([.60, .70, .78]) * (.80 + .25 * a[..., None]), a * .92, D.h * .0035 + g * .0004 * rime, 0, .55 + .2 * D.h
 def slash(seed):
     r = np.random.RandomState(seed); w = .5 + (X - .5) ** 2 * .10 + noise(r, .10, 2) * .003; k = ss(.03, .20, X) * ss(.98, .75, X); e = np.abs(Y - w); cut_ = ss(.0065, .0025, e / np.clip(k, .05, 1)); sp = ss(.030, .004, e / np.clip(k, .05, 1) + noise(r, .008, 3, 3, 1) * .006); c = np.array([.38, .36, .33]) * (1 + .2 * noise(r, .01)[..., None]) * (1 - .95 * cut_[..., None]); return np.clip(c, 0, 1), np.clip(np.maximum(cut_, sp * .8), 0, 1) * (k > .02), -cut_ * .030 - sp * .006, 0, .25
 def forked(seed):

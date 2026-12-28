@@ -39,7 +39,8 @@ if long:   # the skirt of the coat hangs from the waist: its own rings, joined t
     prof = []; ys = np.linspace(waist + .012, hem, R); r_prev = None
     for y in ys:
         q = ring(max(y, P['thighL'][1] - .10)); an = np.arctan2(q[:, 0], q[:, 2]); rr = np.hypot(q[:, 0], q[:, 2]); t = np.linspace(-np.pi, np.pi, K, False); d = np.array([max([0.02] + [r * np.cos(b - s) for r, b in zip(rr, an) if np.cos(b - s) > .5]) for s in t])
-        d = np.convolve(np.r_[d[-3:], d, d[:3]], np.ones(5) / 5, 'same')[3:-3] + o.get('ease', .014) + .012; r_prev = d if r_prev is None else np.maximum(d, r_prev + o.get('flare', .10) * abs(ys[1] - ys[0])); prof.append(r_prev.copy())
+        d = np.convolve(np.r_[d[-3:], d, d[:3]], np.ones(5) / 5, 'same')[3:-3] + o.get('ease', .014) + .010 + .024 * np.clip((waist - y) / .14, 0, 1);   # room for the trousers
+        r_prev = d if r_prev is None else np.maximum(d, r_prev + o.get('flare', .10) * abs(ys[1] - ys[0])); prof.append(r_prev.copy())
     fl = o.get('pleats', 7); sk = []; H2 = K // 2 + 1; vent = o.get('split', .0); vy = waist - o.get('vent', .25)
     # two halves, each running from the front edge to the centre back; they meet at the back above the vent and part below it
     for sd in (1, -1):
@@ -57,7 +58,10 @@ b = coat.modifiers.new('w', 'WELD'); b.merge_threshold = .004; s = coat.modifier
 for x in ('w', 's'): bpy.ops.object.modifier_apply(modifier=x)
 Y = np.array([v.co[:] for v in coat.data.vertices]); y = Y[:, 2]
 # held at the collar, the shoulder seams and the belt; everything else is free to fall
-pin = coat.vertex_groups.new(name='pin'); ax_ = lambda q: (lambda s_, u: np.linalg.norm(q - (P['arm' + s_] + (P['hand' + s_] - P['arm' + s_]) * u)))('L' if q[0] > 0 else 'R', np.clip(((q - P['arm' + ('L' if q[0] > 0 else 'R')]) @ (P['hand' + ('L' if q[0] > 0 else 'R')] - P['arm' + ('L' if q[0] > 0 else 'R')])) / np.sum((P['handL'] - P['armL']) ** 2), 0, 1)); armv = np.array([abs(q[0]) > abs(P['armL'][0]) + .02 and ax_(q) < .10 for q in U(Y)]); belt = o.get('belt', None)
+pin = coat.vertex_groups.new(name='pin'); 
+def off(q):   # distance from the bent line shoulder - elbow - wrist
+    s_ = 'L' if q[0] > 0 else 'R'; J_ = [P['arm' + s_], P['fore' + s_], P['hand' + s_]]; return min(np.linalg.norm(q - (a_ + (b_ - a_) * np.clip((q - a_) @ (b_ - a_) / ((b_ - a_) @ (b_ - a_)), 0, 1))) for a_, b_ in zip(J_, J_[1:]))
+armv = np.array([abs(q[0]) > abs(P['armL'][0]) + .02 and off(q) < .085 for q in U(Y)]); belt = o.get('belt', None)
 for i in range(len(Y)):
     w = np.clip((y[i] - (neck - .045)) / .03, 0, 1)
     if belt is not None: w = max(w, np.clip(1 - abs(y[i] - (waist + belt)) / .022, 0, 1) * .96) if not armv[i] else w

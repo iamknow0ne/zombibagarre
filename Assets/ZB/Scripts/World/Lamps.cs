@@ -33,7 +33,7 @@ namespace ZB
             l.shadows = LightShadows.None; l.enabled = false; var a = new Lamp { l = l, at = at, power = power, reach = reach, seed = Random.value * 99, mood = mood, night = nightOnly, wantsShadow = shadow };
 #if !ZB_WEB
             var hd = a.hd = g.AddComponent<HDAdditionalLightData>(); l.lightUnit = UnityEngine.Rendering.LightUnit.Candela; l.shapeRadius = .09f; hd.volumetricDimmer = type == LightType.Spot ? 1.5f : .8f; if (mood == Mood.Fire) hd.volumetricDimmer = .18f; hd.fadeDistance = 95; // fire lights what is near it, not the air of the whole street
-            hd.shadowFadeDistance = 60; hd.volumetricFadeDistance = 60; hd.SetShadowResolutionOverride(true); hd.SetShadowResolution(1024); hd.normalBias = .9f; hd.shadowNearPlane = .25f; hd.affectsVolumetric = true;
+            hd.shadowFadeDistance = 60; hd.volumetricFadeDistance = 60; hd.SetShadowResolutionOverride(true); hd.SetShadowResolution(1024); hd.normalBias = .9f; hd.shadowNearPlane = type == LightType.Point ? .62f : .3f; hd.affectsVolumetric = true;
             if (mood is Mood.Steady or Mood.Tired) { hd.shadowUpdateMode = ShadowUpdateMode.OnDemand; hd.alwaysDrawDynamicShadows = true; hd.preserveCachedShadow = false; }
 #endif
             l.intensity = power; all.Add(a); return l;
@@ -65,11 +65,13 @@ namespace ZB
 #endif
                 }
             }
-            float t = Time.time; int n = 0;
+            float t = Time.time; int n = 0; bool someone = Run.heroBody; Vector3 chest = someone ? Run.heroBody.transform.position + Vector3.up * 1.3f : Vector3.zero;
             for (int i = 0; i < order.Count; i++)
             {
                 var a = order[i]; if (!a.lit || !a.l) continue; float k = a.night ? Night : 1, x = t + a.seed;
                 if (a.mood == Mood.Tired) k *= Mathf.PerlinNoise(x * 7, a.seed) > .32f ? 1 - .08f * Mathf.PerlinNoise(x * 31, 0) : .12f; else if (a.mood == Mood.Fire) k *= .62f + .55f * Mathf.PerlinNoise(x * 6.5f, a.seed) + .18f * Mathf.PerlinNoise(x * 19, a.seed); else if (a.mood == Mood.Beacon) a.l.transform.rotation = Quaternion.Euler(8, x * 210, 0);
+                // The eye would close a little for someone right under a lamp; the picture must not burn there either.
+                if (someone) k *= Mathf.Lerp(.30f, 1, Mathf.Clamp01(((a.at - chest).magnitude - 1.4f) / 4.6f));
                 a.l.intensity = a.power * k * Gain * Mathf.Clamp01((70 - a.fade) / 12); if (n < 10) { pos[n] = new Vector4(a.at.x, a.at.y, a.at.z, a.reach); var c = a.l.color * a.l.intensity; col[n++] = new Vector4(c.r, c.g, c.b, a.l.type == LightType.Spot ? 1 : 0); }
             }
             for (; n < 10; n++) col[n] = Vector4.zero; Shader.SetGlobalVectorArray("_ZBLampP", pos); Shader.SetGlobalVectorArray("_ZBLampC", col);

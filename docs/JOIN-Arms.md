@@ -13,7 +13,7 @@ Copy the art together with its `.meta` files, or the prefabs lose their links. I
 Nothing else was touched. Nothing here uses `Assets/ThirdParty`. `Mailbox.cs` and `*Dev.cs` are only for testing and can be left out of a release.
 
 ## It plugs itself in
-`Arsenal` sets `Make.Weapon`; `Fx` subscribes to `Ev` before the first scene loads and lives on one object that survives scene changes. `Fx.Clear()` wipes everything for a new run.
+`Armoury` sets `Make.Weapon`; `Fx` subscribes to `Ev` before the first scene loads and lives on one object that survives scene changes. `Fx.Clear()` wipes everything for a new run.
 
 ## Weapons: `Make.Weapon(id, tier)`
 Ids: carbine shotgun smg revolver marksman flame launcher arc / katana dual axe spear hammer / frag wildfire whiteout blackout (thrown things have one look; the tier is ignored).

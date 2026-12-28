@@ -27,7 +27,7 @@ namespace ZB
             if (Physics.Raycast(p, d, out var w, 3.4f, Layer.Solid, QueryTriggerInteraction.Ignore) && w.normal.y < .6f)
             {
                 float far = w.distance; bool runs = Random.value < .45f && far < 2; var down = Vector3.ProjectOnPlane(Vector3.down, w.normal);
-                loop.Later(far / 8, runs ? Mark.Runs : (Mark)((int)Mark.Burst0 + Random.Range(0, 4)), w.point, w.normal, runs ? Vector3.Cross(w.normal, down) : Vector3.ProjectOnPlane(d, w.normal) + down * .4f, (runs ? R(.7f, 1.1f) : R(.5f, .95f)) * Mathf.Sqrt(k) * (1 + far * .15f), runs ? 1 : R(1, 1.35f), Mathf.Lerp(.5f, 1, g), !runs);
+                loop.Later(far / 8, runs ? Mark.Runs : (Mark)((int)Mark.Burst0 + Random.Range(0, 4)), w.point, w.normal, runs ? Vector3.Cross(down, w.normal) : Vector3.ProjectOnPlane(d, w.normal) + down * .4f, (runs ? R(.7f, 1.1f) : R(.5f, .95f)) * Mathf.Sqrt(k) * (1 + far * .15f), runs ? 1 : R(1, 1.35f), Mathf.Lerp(.5f, 1, g), !runs);
             }
             if (Random.value > .35f + .65f * Mathf.Min(1, k) * g) return;
             float reach = R(.35f, .9f) * Mathf.Sqrt(k); if (Floor(p + flat * Mathf.Min(reach, w.collider ? w.distance * .7f : 9), 3.2f, out var f, out var n)) loop.Later(.22f, (Mark)((int)Mark.Throw0 + Random.Range(0, 4)), f, n, flat + Rnd * .15f, R(1.0f, 1.7f) * Mathf.Sqrt(k), R(1, 1.5f), Mathf.Lerp(.5f, 1, g), true);
@@ -105,7 +105,7 @@ namespace ZB
         public static void FrostBurst(Vector3 p, float r)
         {
             Floor(p + Vector3.up * .5f, 2.5f, out var g, out var n); var c = new Color(.46f, .66f, .92f); FxLight.Pop(g + Vector3.up * .8f, new Color(.62f, .82f, 1), 60, .30f, 14); FxDust.Emit(Puff.Glow, g + Vector3.up * .4f, Vector3.zero, r * 1.3f, .12f, new Color(.55f, .78f, 1, .6f));
-            for (int i = 0; i < 22; i++) { float a = i * .2856f + R(-.1f, .1f); var o = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); c.a = R(.08f, .16f); FxDust.Emit(Puff.Frost, g + o * r * .15f + Vector3.up * R(.1f, .4f), o * r * R(.8f, 2.6f) + Vector3.up * R(0, .6f), r * R(.55f, .95f), R(1.6f, 3.6f), c); }
+            for (int i = 0; i < 22; i++) { float a = i * .2856f + R(-.1f, .1f); var o = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); c.a = R(.14f, .25f); FxDust.Emit(Puff.Frost, g + o * r * .15f + Vector3.up * R(.1f, .4f), o * r * R(.8f, 2.6f) + Vector3.up * R(0, .6f), r * R(.55f, .95f), R(1.6f, 3.6f), c); }
             for (int i = 0; i < 26; i++) FxBits.Throw(Bit.Ice, g + Vector3.up * .15f, Rnd * 4 + Vector3.up * 2.6f, R(.02f, .07f)); for (int i = 0; i < 40; i++) FxDust.Emit(Puff.Ember, g + Vector3.up * .3f, Rnd * r * 1.3f + Vector3.up * .8f, R(.004f, .009f), R(.8f, 2.4f), new Color(.55f, .75f, 1, .5f));
             for (int i = 0; i < 30; i++) { float a = i * 2.39996f, q = r * Mathf.Sqrt(i / 30f) * .92f; var at = g + new Vector3(Mathf.Cos(a) * q, 0, Mathf.Sin(a) * q); float s = R(.16f, .60f) * (1.15f - .6f * i / 30f); var lean = (Vector3.up * 1.6f + (at - g).normalized * R(.1f, 1) + Rnd * .5f).normalized; FxBits.Plant(Bit.Ice, at + lean * s * .22f, Quaternion.LookRotation(lean, Rnd), s); }
             FxMarks.Put(Mark.Frost, g, n, Rnd, r * 2.1f, 1, .95f, .5f, 9); FxMarks.Put(Mark.Frost, g, n, Rnd, r * 1.3f, 1, .8f, .35f, 8);
@@ -156,7 +156,7 @@ namespace ZB
 
         // ---------- shoes ----------
         struct Pond { public Vector3 p; public float r, born, grow; } readonly Pond[] ponds = new Pond[32]; int nextPond;
-        struct Shoe { public Vector3 p; public float ink, at; public bool left; } readonly Shoe[] shoes = new Shoe[24]; int nextShoe;
+        struct Shoe { public Vector3 p, before; public float ink, at; public bool left; } readonly Shoe[] shoes = new Shoe[24]; int nextShoe;
         public void Puddle(Vector3 p, float r, float grow) { ponds[nextPond] = new Pond { p = p, r = r, born = Time.time, grow = grow }; nextPond = (nextPond + 1) % ponds.Length; }
         public void Tread(Vector3 p)
         {
@@ -164,11 +164,11 @@ namespace ZB
             foreach (var w in ponds)
             {   // stepping in it wets the shoe
                 if (w.r <= 0) continue; float r = w.r * Mathf.Clamp01(.3f + (Time.time - w.born) / Mathf.Max(.1f, w.grow)); if ((w.p - p).sqrMagnitude > r * r) continue;
-                int at = Near(p, .9f); if (at < 0) { at = nextShoe; nextShoe = (nextShoe + 1) % shoes.Length; } shoes[at] = new Shoe { p = p, ink = 1, at = Time.time, left = !shoes[at].left }; return;
+                int at = Near(p, .9f); if (at < 0) { at = nextShoe; nextShoe = (nextShoe + 1) % shoes.Length; } shoes[at] = new Shoe { p = p, before = shoes[at].ink > 0 ? shoes[at].p : p, ink = 1, at = Time.time, left = !shoes[at].left }; return;
             }
-            int i = Near(p, 1.5f); if (i < 0) return; var s = shoes[i]; var d = p - s.p; d.y = 0; float l = d.magnitude; if (l < .22f) return; d /= l;
-            if (Fx.Floor(p + Vector3.up * .3f, 1, out var g, out var n)) FxMarks.Put(Mark.Sole, g + Vector3.Cross(Vector3.up, d) * (s.left ? -.05f : .05f), n, Vector3.Cross(Vector3.up, d) * (s.left ? 1 : -1), .40f, s.left ? 1 : 1, s.ink * .9f, 0, 0, false);
-            s.ink -= .13f; s.p = p; s.at = Time.time; s.left = !s.left; if (s.ink <= .1f) s.ink = 0; shoes[i] = s;
+            int i = Near(p, 1.5f); if (i < 0) return; var s = shoes[i]; var d = p - s.p; d.y = 0; if (d.sqrMagnitude < .04f) return; if (s.before != s.p) d = p - s.before; d.y = 0; d.Normalize();   // measured over two steps, or the feet would turn with the hips
+            if (Fx.Floor(p + Vector3.up * .3f, 1, out var g, out var n)) FxMarks.Put(Mark.Sole, g + Vector3.Cross(Vector3.up, d) * (s.left ? -.05f : .05f), n, Vector3.Cross(Vector3.up, d), .40f, 1, s.ink * .9f, 0, 0, false);
+            s.ink -= .13f; s.before = s.p; s.p = p; s.at = Time.time; s.left = !s.left; if (s.ink <= .1f) s.ink = 0; shoes[i] = s;
         }
         int Near(Vector3 p, float r) { int best = -1; float q = r * r; for (int i = 0; i < shoes.Length; i++) { if (shoes[i].ink <= 0 || Time.time - shoes[i].at > 2.5f) continue; float e = (shoes[i].p - p).sqrMagnitude; if (e < q) { q = e; best = i; } } return best; }
 

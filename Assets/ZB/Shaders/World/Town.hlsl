@@ -243,7 +243,7 @@ void SurfLeaf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV, f
 #else
     float4 a = SAMPLE_TEXTURE2D(Alb.tex, REP, UV.xy), m = SAMPLE_TEXTURE2D(Msk.tex, REP, UV.xy); float3 n = zunpack(SAMPLE_TEXTURE2D(Nor.tex, REP, UV.xy), 1), gN = normalize(NRM);
     oN = normalize(n.x * TAN + n.y * BIT + n.z * gN); float v = znoise(POS.xz * 1.7 + POS.y); oAlb = lerp(dot(a.rgb, .333).xxx, a.rgb, Tint.a) * Tint.rgb * lerp(.7, 1.25, v) * VC.rgb; oAlb = lerp(oAlb, oAlb * float3(1.5, 1.0, .45), smoothstep(.62, .8, znoise(POS.xz * .9 + POS.y * 1.3 + 4)) * .7);
-    float4 w = zwound(POS); oAlb *= 1 - .9 * saturate(w.g * 1.4); Metal = 0; Smooth = lerp(.35, .68, _ZBClimate.x); AO = m.g * VC.a; Emis = 0; Trans = .35; Alp = step(Cut, a.a) * step(w.r, .45) * zsee(POS) * zcrown(POS);
+    float4 w = zwound(POS); oAlb *= 1 - .9 * saturate(w.g * 1.4); Metal = 0; oAlb *= float3(.80, .82, .62); Smooth = lerp(.22, .40, _ZBClimate.x); AO = m.g * VC.a; Emis = 0; Trans = .10; Alp = step(Cut, a.a) * step(w.r, .45) * zsee(POS) * zcrown(POS);
 #endif
 }
 void VertLeaf_float(float3 OPOS, float3 ONRM, float Sway, out float3 oP, out float3 oNr)
@@ -289,8 +289,8 @@ void SurfGround_float(float3 POS, float3 NRM, float4 UV, UnityTexture2D Alb, Uni
     float leaves = 0;
     [branch] if (g.b > .05 && !upright)
     {
-        float2 lu = P * .40; float4 lf = SAMPLE_TEXTURE2D(_ZBLeafD, REP, lu); float l = saturate(g.b * 1.35 - .16) * lerp(.7, 1.2, znoise(P * 1.7)), cover = smoothstep(1 - l - .06, 1 - l + .06, lf.a) * step(.02, l) * step(.02, lf.a);
-        c = lerp(c, lf.rgb, cover); n = normalize(lerp(n, zunpack(SAMPLE_TEXTURE2D(_ZBLeafN, REP, lu), 1.2), cover)); leaves = cover; hgt = lerp(hgt, .8, cover); Smooth = lerp(Smooth, .25, cover); AO *= lerp(1, .85, cover);
+        float2 lu = P * .40; float4 lf = SAMPLE_TEXTURE2D(_ZBLeafD, REP, lu); float above = _ZBHero.w > .5 && _ZBHero.w < 1.5 ? 1 : 0; /* from above dead leaves are litter, not the subject */ float l = lerp(1, .55, above) * saturate(g.b * 1.35 - .16) * lerp(.7, 1.2, znoise(P * 1.7)), cover = smoothstep(1 - l - .06, 1 - l + .06, lf.a) * step(.02, l) * step(.02, lf.a);
+        c = lerp(c, lf.rgb * lerp(1, .42, above), cover); n = normalize(lerp(n, zunpack(SAMPLE_TEXTURE2D(_ZBLeafN, REP, lu), 1.2), cover)); leaves = cover; hgt = lerp(hgt, .8, cover); Smooth = lerp(Smooth, .25, cover); AO *= lerp(1, .85, cover);
     }
 
     // water: first the surface darkens, then the hollows fill

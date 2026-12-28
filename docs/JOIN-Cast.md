@@ -36,3 +36,10 @@ Nothing from `Assets/ThirdParty` is needed at run time. `Tools/out` and `Tools/d
 
 ## Sources
 MakeHuman and its community packs marked CC0; Poly Haven fabrics (CC0); Adventure Character and MonsterMutant 7 (Unity Asset Store: ship inside the game only); Kevin Iglesias clips (Asset Store); performances generated on this Mac with NVIDIA Kimodo (NVIDIA Open Model License).
+
+## Known to be weak
+- Rock-steady ground only: feet are planted on the height of the body's own position, not on kerbs or stairs under each foot.
+- No finger is fitted to a real weapon yet: grips assume a 3 to 4 cm handle at the pivot. Check hands again when the real weapons arrive (`Holds.cs`, `PalmR`, `PalmL` in `HeroBody.cs`).
+- The weapon being put away simply disappears behind the back or at the hip; it is not left hanging in a holster.
+- Hair is made of solid shells with cut-out edges. Fine at 2 m, plain in a portrait.
+- Browser build: the shader graph is HDRP. The function in `ZBCast.hlsl` can be reused from a URP graph; `_ZBBodies` is a plain float texture, so WebGL 2 can read it.

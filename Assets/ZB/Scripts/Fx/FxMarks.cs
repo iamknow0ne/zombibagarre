@@ -42,7 +42,8 @@ namespace ZB
             // the projector looks along its z; its x and y are the picture's
             along = Vector3.ProjectOnPlane(along, normal); if (along.sqrMagnitude < 1e-4f) along = Vector3.Cross(normal, Mathf.Abs(normal.y) > .9f ? Vector3.forward : Vector3.up); along.Normalize();
             var up = Vector3.Cross(along, -normal); s.tr.SetPositionAndRotation(p, Quaternion.LookRotation(-normal, -up)); int c = (int)m % 16; bool flip = mirror && Random.value < .5f;
-            s.d.uvScale = new Vector2(.25f, flip ? -.25f : .25f); s.d.uvBias = new Vector2((c % 4) * .25f, 1 - (c / 4 + (flip ? 0 : 1)) * .25f); s.size = new Vector2(size * stretch, size); s.depth = Mathf.Clamp(size * .45f, .12f, .5f); s.fade = fade; s.born = Time.time; s.grow = grow; s.life = life; s.live = grow > 0 || life > 0; s.from = .22f;
+            s.d.uvScale = new Vector2(.25f, flip ? -.25f : .25f); s.d.uvBias = new Vector2((c % 4) * .25f, 1 - (c / 4 + (flip ? 0 : 1)) * .25f); s.size = new Vector2(size * stretch, size); s.depth = .20f;   // thin, so what lies on the ground does not climb up legs
+            s.fade = fade; s.born = Time.time; s.grow = grow; s.life = life; s.live = grow > 0 || life > 0; s.from = .22f;
             s.d.fadeFactor = grow > 0 ? 0 : fade; Size(ref s, grow > 0 ? s.from : 1); if (!s.d.enabled) s.d.enabled = true;
 #endif
             return i;

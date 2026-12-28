@@ -39,12 +39,15 @@ def sewn(c, name, spec, col, tex, detail, dscale=5., kind=CLOTH, thick=.004, wea
     for e in rim: a, b = own_[frozenset(e)]; F2.append([b, a, m[a], m[b]]); FT2.append([vt[b], vt[a], len(T) + m[a] - n, len(T) + m[b] - n])
     p = Part(name, V2, F2, T2, FT2, np.vstack([W, W[r]]), kind=kind, tex=tex, detail=detail, dscale=dscale, col=worn(V2, F2, col, wear), frays=False, **k); c.parts.append(p); return p
 
-def patch(sk, at, out, w, h, t=.012, up=(0, 1, 0), nx=9, ny=9, flap=0, sag=0., name='pocket', **k):
+def patch(sk, at, out, w, h, t=.012, up=(0, 1, 0), nx=9, ny=9, flap=0, sag=0., name='pocket', over=None, **k):
     """A flat piece laid on the clothes: pocket, badge, flap."""
     R = frame(out, up); V, T, F = [], [], []; at = np.array(at, float)
     for j in range(ny + 1):
         for i in range(nx + 1):
-            u, v = i / nx * 2 - 1, j / ny * 2 - 1; q = at + R[:, 0] * u * w / 2 + R[:, 1] * v * h / 2; s, d = sk.out(q, q - R[:, 2] * .16, .02); e = min(1, (1 - max(abs(u), abs(v))) * 3.2 + .0); V.append(s + R[:, 2] * (t * np.sqrt(max(0, e * (2 - e))) + .0015 + sag * (1 - v) * .5 * (1 - u * u))); T.append((u * w / 2, v * h / 2))
+            u, v = i / nx * 2 - 1, j / ny * 2 - 1; q = at + R[:, 0] * u * w / 2 + R[:, 1] * v * h / 2; s, d = sk.out(q, q - R[:, 2] * .16, .02)
+            if over is not None:   # lies on the pocket where there is one, on the coat elsewhere
+                o_, _ = over.out(q, q - R[:, 2] * .16, .02); s = o_ if (o_ - s) @ R[:, 2] > 0 and np.linalg.norm(o_ - q) > 1e-4 else s
+            e = min(1, (1 - max(abs(u), abs(v))) * 3.2 + .0); V.append(s + R[:, 2] * (t * np.sqrt(max(0, e * (2 - e))) + .0015 + sag * (1 - v) * .5 * (1 - u * u))); T.append((u * w / 2, v * h / 2))
     for j in range(ny):
         for i in range(nx): a = j * (nx + 1) + i; F.append([a, a + 1, a + nx + 2, a + nx + 1])
     V = np.array(V); lo = V.copy(); V[:, :] = V; k.setdefault('dscale', 5.); p = Part(name, V, F, np.array(T), None, None, frays=False, **k); n = mh.normals(p.V, p.F)
@@ -52,7 +55,7 @@ def patch(sk, at, out, w, h, t=.012, up=(0, 1, 0), nx=9, ny=9, flap=0, sag=0., n
     p.W = sk.w(p.V); return p
 
 def pocket(c, sk, at, out, w, h, col, tex, detail, flap=.42, t=.013, **k):
-    c.parts.append(patch(sk, at, out, w, h, t, name='pocket', col=col, tex=tex, detail=detail, **k)); s2 = Skin(c, [c.parts[-1]]); up = np.array([0, 1, 0.]); q = np.array(at) + up * (h / 2 - h * flap / 2 + .006); f = patch(sk, q, out, w * 1.06, h * flap, t + .006, name='flap', col=np.array(col) * .93, tex=tex, detail=detail, **k); c.parts.append(f)
+    c.parts.append(patch(sk, at, out, w, h, t, name='pocket', col=col, tex=tex, detail=detail, **k)); s2 = Skin(c, [c.parts[-1]]); up = np.array([0, 1, 0.]); q = np.array(at) + up * (h / 2 - h * flap / 2 + .006); f = patch(sk, q, out, w * 1.06, h * flap, .006, name='flap', over=s2, col=np.array(col) * .93, tex=tex, detail=detail, **k); c.parts.append(f)
     R = frame(out); b = np.array(at) + up * (h / 2 - h * flap + .016); s, d = sk.out(b, b - R[:, 2] * .16, .02); c.parts.append(dome(s + R[:, 2] * (t + .008), R, .008, .004, 10, 3, name='button', kind=METAL, detail=D_LEATHER, col=(.25, .22, .16))); c.parts[-1].W = sk.w(c.parts[-1].V)
 
 def collar(c, sk, h, col, tex, detail, open_=.5, flare=.35, stand=.0, back=0., n=54, **k):

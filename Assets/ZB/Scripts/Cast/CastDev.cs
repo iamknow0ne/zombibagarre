@@ -162,6 +162,31 @@ namespace ZB.Cast
             Studio("day"); Clear(); var b = (Person)Bring(who, 1, Vector3.zero, 0); Run(.5f); var sb = new StringBuilder(); foreach (var g in Object.FindObjectsByType<WeaponModel>(FindObjectsInactive.Include, FindObjectsSortMode.None)) sb.Append(g.name + " under " + (g.transform.parent ? g.transform.parent.name : "nothing") + "; "); float len = b.Act(action);
             for (int i = 0; i < 6; i++) { Run(len / 6); var w = b.GetComponentInChildren<WeaponModel>(); sb.Append("\n" + b.handR.position.ToString("0.00") + " L" + b.handL.position.ToString("0.00") + " fore" + b.bones[Rig.R + Rig.Fore].position.ToString("0.00") + " gun" + (w ? w.transform.position.ToString("0.00") : "-") + " hips" + b.bones[0].position.ToString("0.00")); } return sb.ToString();
         }
+        // In play mode, through the same doors the game uses: warm up, a wave of every kind, wounds, limbs, deaths, pool, and a survivor's every action.
+        public static string smoke = "not run";
+        public static string Smoke(string hero = "rook") { if (!Application.isPlaying) return "enter play mode first"; smoke = "running"; CastSystem.Ready(); Object.FindAnyObjectByType<CastSystem>().StartCoroutine(Smoking(hero)); return "started"; }
+        public static string SmokeResult() { return smoke; }
+        static IEnumerator Smoking(string heroId)
+        {
+            var sb = new StringBuilder(); var w = new System.Diagnostics.Stopwatch(); int errors = 0; Application.LogCallback note = (m, t, k) => { if (k == LogType.Error || k == LogType.Exception) { errors++; if (errors < 4) sb.Append("\n! " + m + " " + t.Split('\n')[0]); } }; Application.logMessageReceived += note;
+            if (!Camera.main) { var c = new GameObject("eye").AddComponent<Camera>(); c.tag = "MainCamera"; c.transform.SetPositionAndRotation(new Vector3(0, 12, -9), Quaternion.Euler(54, 0, 0)); } var fl = GameObject.CreatePrimitive(PrimitiveType.Cube); fl.layer = Layer.Ground; fl.transform.localScale = new Vector3(80, 1, 80); fl.transform.position = Vector3.down * .5f;
+            w.Restart(); float slow = 0; var it = CastPool.Warm(); while (it.MoveNext()) { slow = Mathf.Max(slow, (float)w.Elapsed.TotalMilliseconds); yield return null; w.Restart(); } sb.Append("warm: longest step " + slow.ToString("0.0") + " ms");
+            var h = Make.Hero(heroId); h.Hold(Prop("carbine"), null); var foes = new List<Body>(); string[] kinds = { "walker", "runner", "brute", "spitter", "armored", "volatile" }; float worst = 0, sum = 0; int n = 0;
+            for (int round = 0; round < 3; round++)
+            {
+                for (int i = 0; i < 42; i++) { w.Restart(); var f = Make.Foe(kinds[i % 6], round * 100 + i); f.transform.position = Quaternion.Euler(0, i * 26, 0) * Vector3.forward * (6 + i % 4 * 2); double ms = w.Elapsed.TotalMilliseconds; if (round > 0) { worst = Mathf.Max(worst, (float)ms); sum += (float)ms; n++; } foes.Add(f); if (i % 6 == 0) yield return null; }
+                string[] acts = { "reload", "dodge", "throw", "swap", "interact", "melee1" }; float t0 = Time.time; int a = 0;
+                while (Time.time < t0 + 3)
+                {
+                    foreach (var f in foes) { var d = -f.transform.position; d.y = 0; var v = d.magnitude > 1.6f ? d.normalized * (f.id == "runner" ? 3.8f : .8f) : Vector3.zero; f.transform.position += v * Time.deltaTime; f.Drive(v, d, Vector3.up * 1.5f, 0); }
+                    var go = Quaternion.Euler(0, Time.time * 90, 0) * Vector3.forward * 3; h.Drive(go, foes[0].transform.position, foes[0].chest.position, 1); if (Time.time > t0 + a * .5f && a < 6) { h.Act(acts[a++]); foes[a].Act("attack"); foes[a + 6].Act("roar"); } if (Time.frameCount % 7 == 0) h.Recoil = 1; yield return null;
+                }
+                for (int i = 0; i < foes.Count; i++) { var f = foes[i]; var hit = new Hit { amount = 50, force = 70, type = (Dmg)(i % 8), dir = f.transform.position.normalized, normal = -f.transform.position.normalized, point = f.chest.position, limb = Limb.Chest }; f.Flinch(hit); if (i % 5 == 0) f.Sever((Limb)(i % 11 + 1), hit); if (i % 3 == 0) f.Sever(Limb.Head, hit); f.Die(hit); if (i % 7 == 0) yield return null; } foes.Clear(); yield return new WaitForSeconds(3);
+            }
+            var boss = Make.Foe("warden", 1); boss.transform.position = new Vector3(0, 0, 7); foreach (var x in new[] { "roar", "attack", "attack2", "leap", "stomp" }) { yield return new WaitForSeconds(boss.Act(x)); } var last = new Hit { force = 90, dir = Vector3.forward, point = boss.chest.position, limb = Limb.Chest }; boss.Die(last); h.Die(last); yield return new WaitForSeconds(3);
+            Application.logMessageReceived -= note; smoke = sb + "; pooled spawn mean " + (sum / n).ToString("0.00") + " worst " + worst.ToString("0.00") + " ms; corpses " + CastPool.Corpses + "; errors " + errors; Debug.Log("cast smoke: " + smoke);
+        }
+
         // how far a planted foot slips, for many seeds: centimetres per second of contact
         public static string Gait(string who, int seeds = 12, float speed = -1)
         {

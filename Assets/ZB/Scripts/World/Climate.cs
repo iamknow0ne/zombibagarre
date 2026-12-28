@@ -34,7 +34,7 @@ namespace ZB
         public VolumeProfile look; HDRISky sky; PhysicallyBasedSky day; VisualEnvironment env; Fog fog; Exposure ex; ColorAdjustments grade; WhiteBalance white; IndirectLightingController ambient; Bloom bloom; FilmLens lens; ScreenSpaceReflection ssr; ShadowsMidtonesHighlights smh; Light sun; HDAdditionalLightData sunData; Vignette vig; ScreenSpaceAmbientOcclusion ssao; GlobalIllumination gi;
         T Add<T>() where T : VolumeComponent => look.Add<T>(false);
         // numbers one may want to turn while looking
-        public static float EV = .75f, Moon = 12f, SkyNits = 2.4f, Ambient = 2.1f, FogLength = 52; public static float TopLift = .75f; public static bool FromAbove;
+        public static float EV = .75f, Moon = 12f, SkyNits = 2.4f, Ambient = 2.1f, FogLength = 52; public static float TopLift = 1.05f; public static bool FromAbove;
 
         void Build()
         {

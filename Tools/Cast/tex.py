@@ -47,10 +47,11 @@ def skin(name, head, sick=1.):
     sm = .40 + .12 * (nd.gaussian_filter(L, 4) - L.mean()) + blood * .25 * sick - .05 * big * sick; ao = np.clip(.55 + .9 * nd.gaussian_filter(L, 2) / max(L.mean(), .1) * .5, 0, 1)
     return c, np.ones((S, S)), n, np.stack([np.zeros((S, S)), ao, blood * sick, sm], 2)
 def eye(name):
+    al = np.ones((S, S)) if name == 'dead' else img(g1('makehuman_system*/eyes/materials/' + {'brown': 'brown', 'dark': 'brown', 'blue': 'blue', 'green': 'green'}[name] + '_eye.png'), mode='RGBA')[..., 3]   # the clear cornea is cut away on the living
     f = img(g1('makehuman_system*/eyes/materials/' + {'dead': 'grey', 'brown': 'brown', 'dark': 'brown', 'blue': 'blue', 'green': 'green'}[name] + '_eye.png'), size=512); f = np.asarray(Image.fromarray((f * 255).astype('u1')).resize((S, S)), float) / 255
     if name == 'dead':  # clouded iris, yellow white with burst vessels
         L = lum(f)[..., None]; f = mix(f, L * [1, .97, .84], .75); f = mix(f, np.array([.72, .72, .66]) * (.6 + .5 * L), .35); v = np.exp(-(noise(7, 3) / .07) ** 2) * soft(noise(30, 4), -.4, .6); f = mix(f, np.array([.45, .05, .04]), v[..., None] * .5)
-    return f, np.ones((S, S)), np.full((S, S, 2), .5), np.stack([np.zeros((S, S)), np.ones((S, S)), np.zeros((S, S)), np.full((S, S), .93)], 2)
+    return f, al, np.full((S, S, 2), .5), np.stack([np.zeros((S, S)), np.ones((S, S)), np.zeros((S, S)), np.full((S, S), .93)], 2)
 def sheet(garment, how=''):
     t = mh.find(garment).tex(); a = img(t['diffuse'], mode='RGBA') if 'diffuse' in t else np.ones((S, S, 4)) * [.7, .7, .7, 1]; c, al = a[..., :3], a[..., 3]
     n = img(t['normalmap'])[..., :2] if 'normalmap' in t else np.full((S, S, 2), .5); ao = lum(img(t['aomap'])) if 'aomap' in t else np.ones((S, S))

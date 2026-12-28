@@ -187,7 +187,7 @@ namespace ZB
             bool blast = h.type is Dmg.Blast or Dmg.Fire; float k = Mathf.Clamp01(h.amount / 120f); Wounds.Ball(p, radius * .62f, blast ? .75f * k + .1f : .25f * k, blast ? .85f : .05f, blast ? .8f : 0); done.Clear(); if (houses.Exists(x => x.Fallen)) fallen = 1;
             int n = Physics.OverlapSphereNonAlloc(p, radius * 1.6f, near, Layer.Solid | (1 << Layer.Debris)); for (int i = 0; i < n; i++)
             {
-                var c = near[i]; if (c.attachedRigidbody && !c.attachedRigidbody.isKinematic) { c.attachedRigidbody.AddExplosionForce(h.force * .02f, p, radius * 1.6f, .5f, ForceMode.VelocityChange); continue; }
+                var c = near[i]; if (c.attachedRigidbody && !c.attachedRigidbody.isKinematic) { bool body = c.GetComponentInParent<Body>(); c.attachedRigidbody.AddExplosionForce(Mathf.Min(h.force * .02f, body ? 2.4f : 9), p, radius * 1.6f, body ? .15f : .5f, ForceMode.VelocityChange); continue; }     // the dead are shoved, never launched
                 var t = c.GetComponentInParent<IHurt>(); if (t == null || (object)t == h.by || !done.Add(t)) continue; float d = Vector3.Distance(c.bounds.ClosestPoint(p), p), share = h.amount * Mathf.Clamp01(1.25f - d / radius); if (share < 1) continue;
                 if (t is House house) house.Struck(p, radius, share); else { var x = h; x.amount = share; x.point = c.bounds.ClosestPoint(p); x.dir = (c.bounds.center - p).normalized; x.type = h.type; t.Hurt(x); }
             }
@@ -205,10 +205,20 @@ namespace ZB
             bool top = view == View.Top; Shader.SetGlobalVector(HeroId, new Vector4(hero.x, hero.y + 1.1f, hero.z, top ? 1 : 2));
 #if !ZB_WEB
             Climate.FromAbove = top; if (!fill) { fill = new GameObject("fill").AddComponent<Light>(); fill.transform.SetParent(transform, false); fill.type = LightType.Point; fill.color = new Color(.74f, .84f, 1); fill.range = 15; var d = fill.gameObject.AddComponent<HDAdditionalLightData>(); fill.lightUnit = LightUnit.Candela; d.affectSpecular = false; d.affectsVolumetric = false; }
-            fill.enabled = top && Lamps.Night > .1f; fill.intensity = Fill; fill.transform.position = hero + new Vector3(0, 6.5f, -1.5f); // a breath of light over the fight, so that nobody is lost between two lamps
+            fill.enabled = top && Lamps.Night > .1f; fill.intensity = Fill; fill.transform.position = hero + new Vector3(0, 6.5f, -1.5f); Pool(hero, top); // a breath of light over the fight, so that nobody is lost between two lamps
 #endif
         }
-        public static float Fill = 85;
+        // From above the hero stands in a soft pool that also draws a bright edge on the side away from the lens: found at a glance, whatever the street is doing.
+#if !ZB_WEB
+        Light pool;
+        void Pool(Vector3 hero, bool top)
+        {
+            if (!pool) { pool = new GameObject("pool").AddComponent<Light>(); pool.transform.SetParent(transform, false); pool.type = LightType.Spot; pool.spotAngle = 62; pool.innerSpotAngle = 18; pool.range = 11; pool.color = new Color(.80f, .90f, 1); var d = pool.gameObject.AddComponent<HDAdditionalLightData>(); pool.lightUnit = LightUnit.Candela; d.affectsVolumetric = false; pool.shapeRadius = .3f; }
+            pool.enabled = top && Lamps.Night > .1f; pool.intensity = Halo; var cam = Camera.main; if (!cam) return; var away = cam.transform.forward; away.y = 0; pool.transform.position = hero + away.normalized * 2.2f + Vector3.up * 5.2f; pool.transform.rotation = Quaternion.LookRotation(hero + Vector3.up * .8f - pool.transform.position);
+        }
+#endif
+        public static float Halo = 330;
+        public static float Fill = 125;
         void OnDestroy() { Shader.SetGlobalVector(HeroId, Vector4.zero); if (I == this) I = null; }
     }
 }

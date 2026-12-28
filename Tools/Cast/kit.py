@@ -7,7 +7,7 @@ from build import *
 class Skin:
     """The outside of what is already worn: things are laid on it and take its weights."""
     def __init__(s, c, parts=None, noarms=False, limb=None):
-        ps = [p for p in (parts or c.parts) if not p.alpha]; s.V = np.concatenate([p.V for p in ps]); s.W = np.concatenate([p.W for p in ps]); s.N = np.concatenate([mh.normals(p.V, p.F) for p in ps]); s.c = c
+        ps = [p for p in (parts or c.parts) if not p.alpha]; s.V = np.concatenate([p.V for p in ps]); m = max(p.W.shape[1] for p in ps); s.W = np.concatenate([np.pad(p.W, ((0, 0), (0, m - p.W.shape[1]))) for p in ps]); s.N = np.concatenate([mh.normals(p.V, p.F) for p in ps]); s.c = c
         if noarms: k = s.W[:, [i for i, n in enumerate(NAMES) if n[:4] in ('armL', 'armR', 'armT', 'fore', 'hand', 'thum', 'inde', 'mid1', 'mid2', 'mid3', 'ring', 'pink')]].sum(1) < .3; s.V, s.W, s.N = s.V[k], s.W[k], s.N[k]
         if limb: k = s.W[:, [IDX[n] for n in limb]].sum(1) > .45; s.V, s.W, s.N = s.V[k], s.W[k], s.N[k]
         s.t = cKDTree(s.V)

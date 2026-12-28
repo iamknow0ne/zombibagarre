@@ -48,12 +48,12 @@ namespace ZB
         {
             switch (id)
             {
-                case "shotgun": return new Bang { size = .95f, light = 34, form = 2, smoke = 4, sparks = 9 };
-                case "smg": return new Bang { size = .40f, light = 11, form = 1, smoke = 1, sparks = 1 };
-                case "revolver": return new Bang { size = .82f, light = 30, form = 3, smoke = 3, sparks = 5 };
-                case "marksman": return new Bang { size = 1.05f, light = 36, form = 0, smoke = 3, sparks = 3 };
+                case "shotgun": return new Bang { size = 1.35f, light = 34, form = 2, smoke = 4, sparks = 9 };
+                case "smg": return new Bang { size = .55f, light = 11, form = 1, smoke = 1, sparks = 1 };
+                case "revolver": return new Bang { size = 1.10f, light = 30, form = 3, smoke = 3, sparks = 5 };
+                case "marksman": return new Bang { size = 1.30f, light = 36, form = 0, smoke = 3, sparks = 3 };
                 case "launcher": return new Bang { size = .50f, light = 12, form = 1, smoke = 6, sparks = 2 };
-                default: return new Bang { size = .62f, light = 19, form = 0, smoke = 1, sparks = 2 };
+                default: return new Bang { size = .85f, light = 19, form = 0, smoke = 1, sparks = 2 };
             }
         }
 
@@ -73,12 +73,12 @@ namespace ZB
         public static void Flame(Vector3 p, Vector3 d)
         {
             flameCount++; float w = R(.8f, 1.2f);
-            FxLines.Muzzle(p - d * .02f, d, .55f * w, 1, new Color(.55f, .75f, 1, .55f)); FxDust.Emit(Puff.Lick, p + d * .10f, d * R(15, 18), .20f, .20f, new Color(1, 1, .82f, .9f), Turn(d));
-            for (int i = 0; i < 6; i++) FxDust.Emit(Puff.Lick, p + d * (.15f + i * .17f + R(0, .12f)), Cone(d, .075f) * R(11.5f, 16) + Vector3.up * R(.0f, .5f), R(.45f, .95f), R(.42f, .82f), new Color(R(.75f, 1), 1, R(0, .3f), 1), Turn(d) + R(-30, 30));
+            FxLines.Muzzle(p - d * .02f, d, .75f * w, 2, new Color(.55f, .75f, 1, .55f)); FxDust.Emit(Puff.Lick, p + d * .10f, d * R(15, 18), .20f, .20f, new Color(1, 1, .82f, .9f), Turn(d));
+            for (int i = 0; i < 6; i++) FxDust.Emit(Puff.Lick, p + d * (.04f + i * .17f + R(0, .12f)), Cone(d, .075f) * R(11.5f, 16) + Vector3.up * R(.0f, .5f), R(.8f, 1.2f) * (.20f + i * .13f), R(.42f, .82f), new Color(R(.75f, 1), 1, R(0, .3f), 1), Turn(d) + R(-30, 30));
             if (flameCount % 2 == 0) FxDust.Emit(Puff.Ember, p + d * R(.5f, 3), Cone(d, .25f) * R(3, 9) + Vector3.up * R(.3f, 1.6f), R(.010f, .022f), R(.6f, 1.6f), new Color(1, .50f, .16f));
             if (flameCount % 3 == 0) FxDust.Emit(Puff.Plume, p + d * R(3.5f, 6) + Vector3.up * .8f, d * 1.5f + Vector3.up * R(.8f, 1.5f), R(.8f, 1.4f), R(1.6f, 2.8f), Grey(.08f, .20f), R(-20, 20));
             float reach = 5.5f; bool hit = Physics.Raycast(p, d, out var h, 7, Layer.Solid, QueryTriggerInteraction.Ignore); if (hit) reach = Mathf.Min(reach, h.distance);
-            float t = Time.time * 24, f = .85f + .3f * Mathf.PerlinNoise(t, 3); FxLight.Hold(4, p + d * Mathf.Min(1.1f, reach * .5f), new Color(1, .52f, .20f), 7 * f, 9); FxLight.Hold(5, p + d * Mathf.Max(.4f, reach * .75f) + Vector3.up * .3f, new Color(1, .44f, .13f), 11 * f, 12);
+            float t = Time.time * 24, f = .85f + .3f * Mathf.PerlinNoise(t, 3); FxLight.Hold(4, p + d * Mathf.Min(1.1f, reach * .5f), new Color(1, .52f, .20f), 7 * f, 9); FxLight.Hold(5, p + d * Mathf.Max(.4f, reach * .75f) + Vector3.up * .3f, new Color(1, .44f, .13f), 6.5f * f, 12);
             // where it strikes, burning fuel spreads and sometimes stays
             if (hit && flameCount % 2 == 0) { var side = Vector3.ProjectOnPlane(d, h.normal) + Rnd * .8f; FxDust.Emit(Puff.Lick, h.point + h.normal * .12f, side * R(1, 3) + Vector3.up * .8f, R(.6f, 1.1f), R(.35f, .6f), new Color(1, 1, 0, 1)); }
             if (flameCount % 7 == 0) { var at = hit ? h.point : p + Cone(d, .16f) * R(3.2f, 6); if (Floor(at + Vector3.up * .5f, 4, out var g, out _)) FxFire.Ground(g, R(.25f, .45f), R(1.6f, 3)); }

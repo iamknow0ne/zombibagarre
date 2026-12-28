@@ -20,6 +20,7 @@ namespace ZB.Cast
             Rows.Ready(); if (!noise) noise = MakeNoise(64); Shader.SetGlobalTexture("_ZBNoise", noise); SkinProfile();
         }
 
+        public static void Forget() { looks.Clear(); cloth.Clear(); }   // after an import
         public static void Rain(float wet) { Shader.SetGlobalFloat(WetId, wet); }
 
         public static CastLook Look(string id)
