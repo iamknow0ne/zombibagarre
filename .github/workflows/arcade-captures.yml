@@ -1,0 +1,147 @@
+name: Arcade screenshots
+on:
+  release:
+    types: [published]
+  workflow_run:
+    workflows: ["Test and publish game", "Publish tested Steam Deck download"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Refresh the gallery after validation
+        type: boolean
+        default: false
+
+permissions: {}
+concurrency:
+  group: arcade-screens
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    if: github.repository == 'iamknow0ne/zombibagarre' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - name: Prepare isolated browser
+        run: |
+          npm install --no-audit --ignore-scripts --no-fund --save-exact playwright@1.66.1
+          npx playwright install chromium --only-shell
+      - name: Play the deployed web build
+        run: |
+          cat > run.cjs <<'ARCADE'
+          const {chromium,devices}=require('playwright')
+          const fs=require('node:fs')
+          const game=process.argv[2]
+          const out=process.argv[3]||'stills'
+          const puzzle=['vitrail','puzzlefighteradventure'].includes(game)
+          const touch=game==='onionring'
+          const options=touch?{...devices['Pixel 7'],viewport:{width:864,height:432},screen:{width:864,height:432},deviceScaleFactor:1.5,isMobile:true,hasTouch:true}:{viewport:puzzle?{width:1080,height:810}:{width:1280,height:720}}
+          ;(async()=>{
+           const b=await chromium.launch(process.platform==='darwin'?{channel:'chrome',args:['--use-angle=metal']}:{args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+           try{
+            fs.mkdirSync(out,{recursive:true})
+            const p=await b.newPage({...options,locale:'fr-FR',serviceWorkers:'block'})
+            p.setDefaultTimeout(155000)
+            p.on('pageerror',err=>console.error(err.message.slice(0,200)))
+            await p.goto('https://iamknow0ne.github.io/'+game+'/',{waitUntil:'domcontentloaded'})
+            const wait=n=>p.evaluate(n=>new Promise(resolve=>{const frame=()=>--n>0?requestAnimationFrame(frame):resolve();requestAnimationFrame(frame)}),n)
+            const shot=async n=>{
+             const buf=await p.screenshot({path:out+'/'+n+'.jpg',quality:90,timeout:60000})
+             console.log(game,n,buf.length)
+             if(buf.length<14000)throw Error('Empty frame')
+            }
+            const key=(name,delay=240)=>p.keyboard.press(name,{delay})
+            await (async({p,wait,shot})=>{
+           await p.waitForSelector('#start:visible')
+           await wait(12)
+           await shot(4)
+           await p.click('#open-arsenal',{timeout:30000})
+           await p.waitForSelector('#arsenal-dialog[open]',{timeout:10000})
+           await wait(6)
+           await shot(3)
+           await p.keyboard.press('Escape')
+           await p.click('#start',{timeout:30000})
+           await p.waitForSelector('#hud:visible')
+           await p.mouse.move(890,295)
+           await p.keyboard.down('d')
+           await wait(65)
+           await p.keyboard.up('d')
+           await p.mouse.down()
+           await wait(10)
+           await shot(1)
+           await p.mouse.up()
+           await p.click('#map-action',{timeout:30000})
+           await p.waitForSelector('#map-dialog[open]',{timeout:10000})
+           await wait(6)
+           await shot(2)
+          })({game,p,wait,shot,key})
+           }finally{await b.close()}
+          })().catch(err=>{console.error(err);process.exitCode=1})
+          ARCADE
+          node run.cjs zombibagarre
+      - name: Reject empty or duplicate scenes and encode WebP
+        run: |
+          mkdir gallery
+          python3 -m pip install --quiet Pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageStat, ImageChops
+          samples=[]
+          for i in range(1,5):
+              with Image.open(f'stills/{i}.jpg') as img:
+                  assert img.width >= 900 and img.height >= 540
+                  reduced=img.convert('RGB').resize((80,45))
+                  assert max(ImageStat.Stat(reduced).stddev)>10, 'Blank image'
+                  for other in samples:
+                      delta=ImageStat.Stat(ImageChops.difference(reduced,other))
+                      assert max(delta.mean)>1.5, 'Duplicate scene'
+                  samples.append(reduced)
+                  img.save(f'gallery/{i}.webp',quality=87,method=5)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: gallery
+          path: gallery/*.webp
+          if-no-files-found: error
+          retention-days: 2
+
+  publish:
+    needs: capture
+    if: github.event_name != 'workflow_dispatch' || (inputs.publish && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: gallery
+          path: gallery
+      - name: Publish four images atomically on the dedicated gallery branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q -b arcade-screens site
+          cd site
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          gh auth setup-git
+          if git ls-remote --exit-code origin refs/heads/arcade-screens; then
+            git fetch --depth=1 origin refs/heads/arcade-screens
+            git merge --ff-only FETCH_HEAD
+          fi
+          for n in 1 2 3 4; do
+            test -f "../gallery/$n.webp" && test ! -L "../gallery/$n.webp"
+            test "$(stat -c %s "../gallery/$n.webp")" -lt 2000000
+            cp "../gallery/$n.webp" "$n.webp"
+            git add -- "$n.webp"
+          done
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -qm "Capture game scenes (run $GITHUB_RUN_ID)"
+          printf '{"revision":"%s","game":"zombibagarre","run":"%s"}\n' "$(git rev-parse HEAD)" "$GITHUB_RUN_ID" > latest.json
+          git add latest.json
+          git commit -qm 'Update arcade gallery'
+          git push origin HEAD:refs/heads/arcade-screens
