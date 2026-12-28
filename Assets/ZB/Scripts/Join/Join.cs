@@ -51,7 +51,7 @@ namespace ZB.Joined
             foreach (var p in s.plan.props) if ((string)p[0] is "tree" or "pollard" or "young") drawn.trees.Add(new Vector2(System.Convert.ToSingle(p[1]), System.Convert.ToSingle(p[3]))); drawn.streets.AddRange(Quarters.all); return drawn;
         }
         // The clothes take the colour of what is worn: upper body, belt and legs have their own tint in the cast's sheets.
-        static void DressHero(Body b) { if (b is HeroBody h) h.Dye(Gear.Cloth("chest"), Gear.Cloth("legs"), Gear.Cloth("head"), Gear.Outfit > 0 || Progress.P.dye != "olive"); }
+        static void DressHero(Body b) { if (b is HeroBody h) h.Dye(Gear.Cloth("chest"), Gear.Cloth("legs"), Gear.Cloth("head"), Gear.Worn("chest") != "scout-chest-0" || Gear.Outfit > 1 || Progress.P.dye != "olive"); }
 
         // The dead lie flat: after a few seconds nobody misses their shadow, and every lamp is spared drawing them.
         static readonly Queue<(Body b, float at)> cooling = new Queue<(Body, float)>();
