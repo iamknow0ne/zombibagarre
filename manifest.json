@@ -1,0 +1,1 @@
+{"name": "Zombie Bagarre", "short_name": "Bagarre", "start_url": "./", "display": "standalone", "orientation": "any", "background_color": "#0b0d10", "theme_color": "#0b0d10", "icons": [{"src": "icon.png", "sizes": "256x256", "type": "image/png"}]}

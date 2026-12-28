@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="Hold a small French town under quarantine through one night. A zombie survival game in your browser, seen from above or over the shoulder.">
+<meta name="theme-color" content="#0b0d10">
+<title>Zombie Bagarre</title>
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Bagarre">
+<style>
+@font-face{font-family:League;src:url(page/LeagueGothic.ttf)}
+@font-face{font-family:B612;src:url(page/B612-Regular.ttf)}
+html,body{margin:0;height:100%;position:fixed;inset:0;width:100%;background:#0b0d10;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(16px,3.4vh,34px);padding:max(18px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-bottom));box-sizing:border-box;color:#d9d3c4;background:radial-gradient(120% 80% at 50% 38%,#2a2117 0,#14130f 42%,#0b0d10 78%);transition:opacity .7s}
+#load.off{opacity:0;pointer-events:none}
+#plate{width:min(660px,86vw,calc(56vh*2.19));height:auto;filter:drop-shadow(0 22px 34px #000c)}
+#run{width:min(660px,86vw,calc(56vh*2.19))}
+#bar{height:10px;border:1px solid #d9d3c455;background:#0008;padding:2px}#bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(115deg,#d8552c 0 14px,#b8421f 14px 28px)}
+#msg{font:400 clamp(20px,2.5vw,28px)/1.2 League,sans-serif;letter-spacing:.03em;min-height:1.3em;margin:0 0 10px;display:flex;justify-content:space-between;gap:1em}#msg b{font-weight:400;color:#e2683d}
+small{font:400 13px/1.6 B612,sans-serif;color:#d9d3c4a8;text-align:center}small a{color:#d9d3c4;text-underline-offset:3px}
+#go,#tip{display:none}.ask #bar,.ask #msg{display:none}.ask #go,.ask #tip{display:block}#tip{font:400 14px/1.55 B612,sans-serif;text-align:center;color:#d9d3c4c8;margin:18px auto 0;max-width:34em}.soon #bar,.soon #old,.soon small{display:none}.soon #msg{font:400 16px/1.55 B612,sans-serif;letter-spacing:0;text-align:center;margin-bottom:22px}.soon #plate{width:min(660px,86vw,calc(42vh*2.19))}#go{cursor:pointer;width:max-content;margin:0 auto;padding:14px 26px;background:#d8552c;color:#14130f;font:400 26px/1 League,sans-serif;letter-spacing:.03em;text-decoration:none}.soon #go{display:block}.ask #plate{width:min(660px,86vw,calc(46vh*2.19))}@media (max-height:420px){#load{gap:12px}.ask #plate{width:min(660px,86vw,calc(38vh*2.19))}#tip{margin-top:10px;font-size:13px}}
+#newer{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;gap:16px;align-items:center;white-space:nowrap;background:#ece6d6;color:#14171b;font:400 15px/1 B612,sans-serif;padding:13px 18px;box-shadow:0 6px 24px #000a;z-index:9}#newer.on{display:flex}#newer b{color:#b3200f;cursor:pointer;padding:4px 0}#newer i{font-style:normal;cursor:pointer;opacity:.6;padding:4px}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="-1"></canvas>
+<div id="load"><img id="plate" src="page/logo.webp" alt="Zombie Bagarre, Saint-Roch, Quarantaine">
+<div id="run"><p id="msg"><span></span><b></b></p><div id="bar"><i></i></div><a id="go" href="./classic/"></a><p id="tip"></p></div>
+<small><a href="./classic/" id="old"></a> &nbsp;·&nbsp; <a href="credits.html" id="cred"></a></small></div>
+<div id="newer"><span></span><b role="button"></b><i role="button">✕</i></div>
+<script>
+const $=q=>document.querySelector(q),bar=$('#bar i'),msg=$('#msg span'),pct=$('#msg b'),V='202612291554',fr=/^fr/i.test(navigator.language||'');
+const T=fr?{newer:'Une version plus récente est en ligne.',load:'La charger',get:'Ravitaillement en route',play:'Jouer',mb:'Mo',wifi:'Un seul téléchargement : la prochaine fois, le jeu démarre tout de suite. Mieux vaut le Wi-Fi.',home:"En plein écran : bouton Partager, puis « Sur l'écran d'accueil ».",open:'Ouverture des barrages',town:'Saint-Roch se réveille',old:"Jouer à l'ancienne version",cred:'Crédits et licences',nogl:"Ce navigateur ne sait pas afficher le jeu (WebGL 2). Essayez un Chrome, Edge, Firefox ou Safari récent.",bad:"Le jeu n'a pas pu démarrer",lost:'Le jeu a dû s’arrêter. Il recommence…',oldb:'Ce navigateur est trop ancien pour le jeu. Mettez-le à jour.',ph:"La version téléphone arrive bientôt. En attendant, le nouveau jeu se joue sur ordinateur, et l'ancien ici même :",phb:"Jouer à l'ancienne version"}
+:{newer:'A newer version is online.',load:'Load it',get:'Supplies on the way',play:'Play',mb:'MB',wifi:'Downloaded once: next time the game starts right away. Wi-Fi is best.',home:'For the whole screen: Share button, then \u201cAdd to Home Screen\u201d.',open:'Opening the roadblocks',town:'Saint-Roch wakes up',old:'Play the old version',cred:'Credits and licences',nogl:'This browser cannot show the game (WebGL 2). Try a recent Chrome, Edge, Firefox or Safari.',bad:'The game could not start',lost:'The game had to stop. Starting again…',oldb:'This browser is too old for the game. Please update it.',ph:'The phone version is coming soon. Until then the new game plays on a computer, and the old one right here:',phb:'Play the old version'};
+document.documentElement.lang=fr?'fr':'en'; $('#old').textContent=T.old; $('#cred').textContent=T.cred; msg.textContent=T.get;
+// ?phone=1 tries the phone's version on a computer, ?phone=0 the computer's version on a tablet
+const ask=new URLSearchParams(location.search).get('phone'),phone=ask!==null?ask!=='0':/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent)); window.zbPhone=phone;
+{ const A=window.AudioContext||window.webkitAudioContext; if(A){ const N=function(o){ let c=window.zbEarly; if(c){ window.zbEarly=null; return c; } try{ c=phone?new A(Object.assign({sampleRate:22050},o||{})):new A(o); }catch(e){ c=new A(o); } window.zbSound=c; return c; }; N.prototype=A.prototype; window.AudioContext=window.webkitAudioContext=N; } } // at this rate a phone keeps a third less decoded sound in memory
+// another tab or app in front: the night waits, and is quiet
+document.addEventListener('visibilitychange',()=>{ const c=window.zbSound; if(document.hidden){ if(window.game) try{ game.SendMessage('ask','Say','pause'); }catch(e){} if(c&&c.state==='running'){ c.suspend(); c.zb=1; } } else if(c&&c.zb){ c.zb=0; c.resume(); } });
+for(const t of ['touchend','pointerup','keydown']) addEventListener(t,()=>{ const c=window.zbSound; if(c&&c.state!=='running'&&!document.hidden) c.resume(); }); // browsers only let sound start from a tap; iPhones also stop it after a call
+const base=(phone&&window.ZB_PHONE!==false?'phone/':'')+'Build/'; let far=0; const show=k=>{ far=Math.max(far,Math.min(1,k)); bar.style.width=(far*100).toFixed(1)+'%'; pct.textContent=Math.round(far*100)+' %'; };
+const fail=t=>{ msg.textContent=t; pct.textContent=''; bar.style.background='#5b616b'; };
+// the page's own share of the bar is the download and the unpacking (75 %); the town's building fills the rest
+window.zbProgress=k=>{ msg.textContent=T.town; show(.75+.25*k); }; window.zbReady=()=>{ show(1); $('#load').classList.add('off'); $('#c').focus(); };
+// a sound the browser will not play just then is not worth Unity's error box
+addEventListener('unhandledrejection',e=>{ const r=e.reason||{}; if(['NotSupportedError','NotAllowedError','AbortError'].includes(r.name)){ e.stopImmediatePropagation(); e.preventDefault(); console.log('left unplayed: '+r.name); } });
+// a controller that woke up while the game was still loading is told to the game as soon as it listens
+{ let early=false; addEventListener('gamepadconnected',()=>{ early=true; }); const A=window.addEventListener; window.addEventListener=function(t,f,o){ A.call(this,t,f,o); if(t==='gamepadconnected'&&early) setTimeout(()=>{ for(const g of navigator.getGamepads()) if(g){ const e=new Event('gamepadconnected'); Object.defineProperty(e,'gamepad',{value:g}); f.call(window,e); } },500); }; }
+let got=0,all=1; const F=window.fetch.bind(window);
+// what has been downloaded once is kept for the next visit, until that very file changes
+let shelf=null; const keep=new Set(); let townid=''; const open_=(async()=>{ try{ for(const k of await caches.keys()) if(k.startsWith('bagarre-')) await caches.delete(k); shelf=await caches.open('bagarre'); }catch(e){} })();
+async function fetchKept(u){ await open_; keep.add(new URL(u,document.baseURI).href); try{ const h=shelf&&await shelf.match(u); if(h) return h; }catch(e){} const r=await F(u); if(r.ok&&shelf) shelf.put(u,r.clone()).catch(()=>{}); return r; }
+async function tidy(){ try{ for(const k of await shelf.keys()) if(!keep.has(k.url)&&!(townid&&k.url.endsWith('?v='+townid))) await shelf.delete(k); }catch(e){} }
+// one packed file, gathered in small blobs so that it does not sit in the page's own memory; tried again when the line drops
+async function grab(u){ for(let i=0;;i++){ let mine=0; try{ const r=await fetchKept(u); if(!r.ok) throw Error(u+' '+r.status); const rd=r.body.getReader(),blobs=[]; let bits=[],n=0; for(;;){ const {done,value}=await rd.read(); if(value){ bits.push(value); n+=value.length; mine+=value.length; got+=value.length; show(got/all*.62); } if(done||n>4e6){ blobs.push(new Blob(bits)); bits=[]; n=0; } if(done) return blobs; } }catch(e){ got-=mine; if(i>3) throw e; await new Promise(r=>setTimeout(r,700*(i+1))); } } }
+const grabAll=async(names,id)=>(await Promise.all([].concat(names).map(n=>grab(base+n+'?v='+id)))).flat();
+// a few megabytes at a time: Safari gives up on a big blob that is not read fast enough
+const unpack=blobs=>new ReadableStream({async pull(c){ const b=blobs.shift(); if(b) c.enqueue(new Uint8Array(await b.arrayBuffer())); else c.close(); }},{highWaterMark:1}).pipeThrough(new DecompressionStream('gzip'));
+async function get(name,id,type){ return URL.createObjectURL(new Blob([await new Response(unpack(await grabAll(name,id))).blob()],{type})); }
+(async()=>{ if(phone&&window.ZB_PHONE===false){ document.body.classList.add('soon'); msg.textContent=T.ph; $('#go').textContent=T.phb; return; } if(!document.createElement('canvas').getContext('webgl2')) return fail(T.nogl); if(!('DecompressionStream' in window)) return fail(T.oldb);
+ try{ const m=await (await F(base+'files.json?v='+V)).json(); all=m.total; townid=m.townid;
+  if(phone&&!/[?&]go\b/.test(location.search)){ // a phone may be on a paid line: nothing heavy moves before a tap, and that tap also lets sound start
+   await open_; let kept=false; try{ kept=!!(shelf&&await shelf.match(base+[].concat(m.data)[0]+'?v='+m.id)); }catch(e){}
+   document.body.classList.add('ask'); msg.textContent=''; $('#go').removeAttribute('href'); $('#go').textContent=kept?T.play:T.play+' · '+Math.round(m.total/1e6+(m.town||9))+' '+T.mb; $('#tip').textContent=kept?'':T.wifi; if(!matchMedia('(display-mode: standalone)').matches&&!matchMedia('(display-mode: fullscreen)').matches&&!navigator.standalone&&/iPhone|iPad|Macintosh/.test(navigator.userAgent)) $('#tip').textContent+=(kept?'':' ')+T.home;
+   await new Promise(ok=>$('#go').addEventListener('click',ok,{once:true})); try{ const c=new window.AudioContext(); c.resume(); window.zbEarly=c; }catch(e){} document.body.classList.remove('ask'); msg.textContent=T.get; show(0);
+  } let [d,w,f,l]=await Promise.all([grabAll(m.data,m.id),get(m.code,m.id,'application/wasm'),get(m.framework,m.id,'text/javascript'),get(m.loader,m.id,'text/javascript')]);
+  // Unity asks for its data file by name: hand it over as it is unpacked (Safari refuses to read one very large blob back). The town's files go through the shelf too.
+  const town=new URL(phone&&m.stream?m.stream:'StreamingAssets',document.baseURI).href; window.fetch=(u,o)=>{ const n=typeof u==='string'?u:u.url||''+u; if(n.endsWith('/bagarre.unpacked')){ const r=new Response(unpack(d),{headers:{'Content-Length':''+m.raw,'Content-Type':'application/octet-stream'}}); d=null; return Promise.resolve(r); } return n.startsWith(town)?fetchKept(n+'?v='+m.townid):F(u,o); }; await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=l; s.onload=ok; s.onerror=no; document.body.appendChild(s); });
+  msg.textContent=T.open; const dpr=Math.min(window.devicePixelRatio||1,phone?2:1.5);
+  const u=await createUnityInstance($('#c'),{dataUrl:new URL('bagarre.unpacked',document.baseURI).href,codeUrl:w,frameworkUrl:f,streamingAssetsUrl:town,companyName:'hostin',productName:'ZombieBagarre',productVersion:V,cacheControl:()=>'no-store',errorHandler:e=>{ console.log('stopped: '+e); if(/RuntimeError|memory|unreachable|abort/i.test(e)) stopped(); return true; },matchWebGLToCanvasSize:true,devicePixelRatio:dpr,autoSyncPersistentDataPath:true,showBanner:(t,k)=>console.log(k,t)},p=>show(.62+p*.13)); window.game=u; for(const x of [w,f,l]) URL.revokeObjectURL(x); setTimeout(tidy,20000);
+ }catch(e){ console.error(e); fail(T.bad+': '+(e.message||e)); } })();
+// the game's settings show this; when a newer version has been put online, the main menu says so once and offers to load it
+window.zbVersion=V; let newer='',told=false; $('#newer span').textContent=T.newer; $('#newer b').textContent=T.load; $('#newer i').onclick=()=>{ told=true; $('#newer').classList.remove('on'); }; $('#newer b').onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',newer); location.replace(u.href); };
+async function look(){ if(newer||document.hidden) return; try{ const r=await (await F('version.json?t='+Date.now(),{cache:'no-store'})).json(); if(r.v&&V!=='0'&&r.v>V) newer=r.v; }catch(e){} }
+setTimeout(look,60000); setInterval(look,900000); document.addEventListener('visibilitychange',look); setInterval(()=>$('#newer').classList.toggle('on',!!newer&&!told&&window.zbPhase==='menu'),1000);
+// how much of each side the notch and the round corners take, as a share of the screen: left, top, right, bottom
+const probe=document.body.appendChild(document.createElement('div')); probe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+window.zbSafe=i=>{ const c=getComputedStyle(probe),v=[c.paddingLeft,c.paddingTop,c.paddingRight,c.paddingBottom].map(parseFloat); return (v[i]||0)/(i%2?innerHeight:innerWidth); };
+if(phone){ // nothing scrolls, zooms or selects; the first tap asks for the whole screen where the browser allows it
+ for(const t of ['touchmove','gesturestart','gesturechange','dblclick']) document.addEventListener(t,e=>{ if(!e.target.closest('a')) e.preventDefault(); },{passive:false});
+ const whole=()=>{ const r=document.documentElement; if(window.game&&!document.fullscreenElement&&r.requestFullscreen&&!matchMedia('(display-mode: fullscreen)').matches) r.requestFullscreen({navigationUI:'hide'}).catch(()=>{}); if(window.game) removeEventListener('touchend',whole); }; addEventListener('touchend',whole);
+ addEventListener('orientationchange',()=>setTimeout(()=>scrollTo(0,0),300));
+}
+// the game has stopped for good, or the graphics card has taken its memory back: say so and begin again, rather than stand still. Everything earned is saved.
+let over=0; function stopped(){ if(over++) return; $('#load').classList.remove('off'); fail(T.lost); setTimeout(()=>location.reload(),2500); }
+$('#c').addEventListener('webglcontextlost',stopped);
+addEventListener('contextmenu',e=>e.preventDefault()); addEventListener('keydown',e=>{ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','Tab','F1','F3','F5'].includes(e.key)&&!e.metaKey&&!e.ctrlKey) e.preventDefault(); });
+</script>
+</body>
+</html>
