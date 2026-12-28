@@ -117,7 +117,7 @@ namespace ZB.Cast
 
         public override void Refine(float dt, NativeArray<quaternion> q, ref float3 hips)
         {
-            Model(q, hips); breath += dt; kickVel += (-420 * kick - 26 * kickVel) * dt; kick += kickVel * dt; weaponYaw *= Mathf.Exp(-9 * dt); weaponPitch *= Mathf.Exp(-9 * dt);
+            Model(q, hips); breath += dt; for (float rest = dt; rest > 0; rest -= .012f) { float step = Mathf.Min(rest, .012f); kickVel += (-420 * kick - 26 * kickVel) * step; kick += kickVel * step; } weaponYaw *= Mathf.Exp(-9 * dt); weaponPitch *= Mathf.Exp(-9 * dt);
             float whole = full ? 1 - actW : 1; Quaternion body = transform.rotation; Vector3 aimLocal = Quaternion.Inverse(body) * (target - transform.position) - (P[Rig.R + Rig.Arm] + Vector3.up * .06f); if (aimLocal.sqrMagnitude < .3f) aimLocal = Vector3.forward * 5;
             float yaw = Mathf.Clamp(Mathf.Atan2(aimLocal.x, aimLocal.z) * Mathf.Rad2Deg, -80, 80), pitch = Mathf.Clamp(-Mathf.Asin(aimLocal.normalized.y) * Mathf.Rad2Deg, -55, 60);
             float faceYaw = Mathf.Clamp(Vector3.SignedAngle(transform.forward, facing, Vector3.up), -70, 70), w = aimW * whole; if (aiming < .02f && hot <= 0) { yaw = faceYaw; pitch *= .3f; }

@@ -54,6 +54,7 @@ float zsee(float3 P)
         // from above: a cone that widens towards the hero, and nothing at all right under the lens
         if (P.y < _ZBHero.y - .75) return 1;
         float R = lerp(2.2, 3.7, saturate(t / L)); keep = smoothstep(R * .72, R, r + (znoise(P.xz * 1.3 + P.y) - .5) * .5);
+        if (P.y > _ZBHero.y + 2.4) { float W = 7.2 * saturate(t / L + .1); keep = min(keep, smoothstep(W * .5, W, r + (znoise(P.xz * .8) - .5) * 1.4)); }     // roofs and upper floors open wider than walls, and softly
         keep = max(keep, smoothstep(L - 1.5, L - .5, t)); keep = min(keep, smoothstep(3.5, 7, length(q)));
     }
     else

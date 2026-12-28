@@ -67,7 +67,7 @@ namespace ZB.Play
         public static void Begin(int w)
         {
             plan = Of(w); called.Clear(); Fighting = true; extras = 0; next = 1.2f; stragglers = 0; packLeft = 0; Fill(); left = plan.count; Run.wave = w; Run.lull = 0; Run.foesTotal = plan.count + (plan.boss != null ? 1 : 0); Count();
-            if (Town.I) Town.I.Weather(plan.weather); Ev.WaveStart(w); Ev.Note(plan.title, plan.note); if (plan.boss != null) Boss();
+            if (Town.I) Town.I.Weather(plan.weather); Ev.WaveStart(w); Ev.Note(plan.title, plan.note); if (plan.boss != null) { Progress.See(plan.boss); Boss(); }
         }
         public static void Stop() { called.Clear(); Fighting = false; left = 0; bag.Clear(); }
 
@@ -104,7 +104,7 @@ namespace ZB.Play
         // They come in packs from one gate, then a short quiet, then the next pack from another side.
         static void Release(int alive)
         {
-            if (alive >= plan.together || Run.boss && alive > 0 && plan.boss != null && Run.wave > 0 && BossArriving()) { next = .4f; return; }
+            if (alive >= Mathf.Min(plan.together, Horde.Most) || Run.boss && alive > 0 && plan.boss != null && Run.wave > 0 && BossArriving()) { next = .4f; return; }
             string kind = bag[left - 1]; if (Alive(kind) >= Most(kind)) { int swap = bag.FindIndex(0, left, k => Alive(k) < Most(k)); if (swap < 0) { next = .6f; return; } (bag[swap], bag[left - 1]) = (bag[left - 1], bag[swap]); kind = bag[left - 1]; }
             if (packLeft <= 0) { packLeft = Rng.Range(2, 4 + Mathf.Min(6, Run.wave)); packGate = Gate(16, 46); }
             var at = packGate + new Vector3(Rng.Range(-2.2f, 2.2f), 0, Rng.Range(-2.2f, 2.2f)); if (Seen(at)) { packLeft = 0; next = .15f; return; }

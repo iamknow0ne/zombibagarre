@@ -79,7 +79,7 @@ namespace ZB.Ui
             {
                 var it = l; var e = Kit.Div(list, "name" + (l.unseen ? " locked" : "")); Kit.Pic(e, "Art/swipe_row", "swipe"); Kit.Text(e, l.unseen ? Txt.T("dos.unseen") : Title(l), "name-text"); Kit.Press(e, () => Ev.Ui(it.unseen ? "deny" : "click"), null, () => Show(it)); if (first == null || l.id == last) first = e;
             }
-            Show((first.userData as Choice) == null ? null : UiData.Lore().Find(l => l.group == group && (l.id == last)) ?? UiData.Lore().Find(l => l.group == group));
+            Show((first.userData as Choice) == null ? null : UiData.Lore().Find(l => l.group == group && (l.id == last)) ?? UiData.Lore().Find(l => l.group == group && !l.unseen) ?? UiData.Lore().Find(l => l.group == group));
         }
         static string Title(LoreInfo l) { return Txt.Has(l.id + ".full") ? Txt.T(l.id + ".full") : Txt.T(l.id); }
         void Show(LoreInfo l)

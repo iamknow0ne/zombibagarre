@@ -40,22 +40,22 @@ diff.nightmare.t	No mercy, no supplies, no second bell.	Ni pitié, ni vivres, ni
 hero.rook	Rook	Rook
 hero.rook.full	Lucien Moreau	Lucien Moreau
 hero.rook.role	Courier	Coursier
-hero.rook.perk	Moves faster. Sees supplies from further away.	Se déplace plus vite. Repère les vivres de plus loin.
+hero.rook.perk	After a dodge, the next bullet hits half again as hard. Ready again after 5 seconds.	Après une esquive, la balle suivante frappe moitié plus fort. De nouveau prêt au bout de 5 secondes.
 hero.rook.lore	Knows which alleys join behind locked gates. Counts exits before enemies. Keeps drawing routes on paper, because paper cannot lose its signal.	Sait quelles ruelles se rejoignent derrière les grilles fermées. Compte les sorties avant les ennemis. Dessine encore ses itinéraires sur papier, parce que le papier ne perd jamais le signal.
 hero.saint	Saint	Saint
 hero.saint.full	Inès Laurent	Inès Laurent
 hero.saint.role	Field medic	Médecin de rue
-hero.saint.perk	Dressings heal more. Recovers a little health when a wave ends.	Les pansements soignent mieux. Récupère un peu de santé à la fin d’une vague.
+hero.saint.perk	More health. Dressings heal 12 more. Close to death, gets 18 back once every 30 seconds.	Plus de santé. Les pansements rendent 12 de plus. Au bord de la mort, récupère 18 une fois toutes les 30 secondes.
 hero.saint.lore	Carries a roll of bandages beside a loaded magazine. Has learned that rescue sometimes begins with making enough room to kneel.	Porte un rouleau de bandages à côté d’un chargeur plein. A appris qu’un secours commence parfois par faire assez de place pour s’agenouiller.
 hero.torque	Torque	Torque
 hero.torque.full	Malik Diallo	Malik Diallo
 hero.torque.role	Mechanic	Mécanicien
-hero.torque.perk	Thicker armour. Explosives reach further.	Blindage plus épais. Les explosifs portent plus loin.
+hero.torque.perk	Reloads 12% faster. Explosions hit 20% harder, and one that lands gives 8 armour every 8 seconds.	Recharge 12 % plus vite. Les explosions frappent 20 % plus fort ; une qui touche rend 8 d’armure toutes les 8 secondes.
 hero.torque.lore	Used to carry parcels across the city. Still recognises every engine by its cough. Never leaves a passenger on the wrong side of a bridge.	Livrait des colis dans toute la ville. Reconnaît encore chaque moteur à sa toux. Ne laisse jamais un passager du mauvais côté d’un pont.
 hero.vesper	Vesper	Vesper
 hero.vesper.full	Aya Kuroda	Aya Kuroda
 hero.vesper.role	Duellist	Duelliste
-hero.vesper.perk	Blades cut deeper. A finished combo gives the dodge back.	Les lames tranchent plus profond. Un enchaînement achevé rend l’esquive.
+hero.vesper.perk	Quicker on her feet. Finishing cuts go 25% deeper, heal 4 and bring the dodge back sooner.	Plus rapide. Les coups de grâce à la lame font 25 % de plus, soignent 4 et rendent l’esquive plus tôt.
 hero.vesper.lore	Arrived without a story and stayed when everyone was trying to leave. Repairs a blade by the shelter door. Listens more than they speak.	Arrivée sans histoire, restée quand tout le monde voulait partir. Répare une lame près de la porte de l’abri. Écoute plus qu’elle ne parle.
 gun.carbine	AR-26	AR-26
 gun.carbine.kind	Assault carbine	Carabine d’assaut
@@ -226,6 +226,7 @@ pick.freeze	Cold front	Front froid
 pick.ammo	Ammo cache	Munitions
 pick.grenade	Ordnance	Grenades
 pick.double	Bounty	Prime
+pick.crate	Supply crate	Caisse de vivres
 pick.nova	Shockwave	Onde de choc
 throw.frag	Grenade	Grenade
 throw.molotov	Fire bottle	Cocktail

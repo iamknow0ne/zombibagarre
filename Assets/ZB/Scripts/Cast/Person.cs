@@ -81,7 +81,7 @@ namespace ZB.Cast
             Spring(ref backPush, ref backVel, dt); Spring(ref headPush, ref headVel, dt); if (jolt > 0) jolt -= dt;
             if (dt > 0) for (int i = 0; i < zones.Count; i++) { var z = zones[i]; z.wasV = Vector3.Lerp(z.wasV, (z.t.position - z.was) / dt, .6f); z.was = z.t.position; }
         }
-        static void Spring(ref Vector3 x, ref Vector3 v, float dt) { v += (-190 * x - 17 * v) * dt; x += v * dt; }
+        static void Spring(ref Vector3 x, ref Vector3 v, float dt) { for (float rest = dt; rest > 0; rest -= .015f) { float step = Mathf.Min(rest, .015f); v += (-190 * x - 17 * v) * step; x += v * step; } }
 
         public override void Drive(Vector3 velocity, Vector3 face, Vector3 aimAt, float aim) { speed = velocity; face.y = 0; if (face.sqrMagnitude > .001f) facing = face.normalized; target = aimAt; aiming = aim; }
 

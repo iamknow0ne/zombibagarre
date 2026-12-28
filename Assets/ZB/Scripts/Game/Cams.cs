@@ -39,6 +39,7 @@ namespace ZB.Play
             if (v == View.Top) { topYaw = Settings.Get("turn") > .5f ? 0 : Mathf.Round(yaw / 90) * 90; topYaw = yaw + Mathf.DeltaAngle(yaw, topYaw); }
             else { yaw = Geo.Yaw(h.flatAim); pitch = 7; back = 2.1f; }
         }
+        public static void Face(float to) { yaw = to; pitch = 6; follow = Hero.I.Pos; height = Hero.I.Pos.y; topYaw = Mathf.Round(to / 90) * 90; }      // stills
         public static void SwapSide() { side = -side; }
 
         // ---------- turning, before anything else this frame ----------
@@ -67,7 +68,7 @@ namespace ZB.Play
             var turn = Quaternion.Euler(p, y, 0); var at = focus + turn * new Vector3(off, 0, -d);
             Shake(b, out var shakeTurn, out var shakeMove); rig.SetPositionAndRotation(at + turn * shakeMove + push * (1 - b), turn * shakeTurn); cam.fieldOfView = l * (1 - .035f * (1 - Clock.focus) / .68f);
             Feet(h, b < .5f); Veil(b > .5f);
-            h.body.Hidden(b > .5f && Vector3.Distance(rig.position, h.Pos + Vector3.up * 1.5f) < .62f && h.Alive);
+            h.body.Hidden(b > .5f && Vector3.Distance(rig.position, h.Pos + Vector3.up * 1.5f) < .5f && h.Alive);
         }
 
         // From above, a thin pale ring at the hero's feet: the eye never has to search for it.
@@ -105,7 +106,7 @@ namespace ZB.Play
             float wide = Settings.Get("fov") + (h.Sprinting ? 5 : 0), want = finishFor > 0 ? 46 : Mathf.Lerp(wide, Settings.Get("fov") * 47 / 58, k); float far = Mathf.Lerp(2.85f, 2.2f, k) + (h.Sprinting ? .25f : 0);
             if (Run.boss) { var gap = Run.boss.transform.position - h.Pos; if (gap.magnitude < 24) { far += .75f * (1 - k * .6f); want += 4 * (1 - k); } } if (finishFor > 0) far = 1.6f;
             lens = Mathf.SmoothDamp(lens, want, ref lensSpeed, .09f, 999, Mathf.Max(real, 1e-4f));
-            var turn = Quaternion.Euler(pitch, yaw, 0); var neck = new Vector3(h.Pos.x, height + Mathf.Lerp(1.98f, 1.84f, k) + dip, h.Pos.z); float room = Room(neck, turn, far, sideNow * Mathf.Lerp(.82f, .88f, k), real, out float beside);
+            var turn = Quaternion.Euler(pitch, yaw, 0); var neck = new Vector3(h.Pos.x, height + Mathf.Lerp(1.98f, 1.84f, k) + dip, h.Pos.z); float room = Room(neck, turn, far, sideNow * Mathf.Lerp(.82f, .88f, k), real, out float beside); float tight = 1 - Mathf.Clamp01((room - .45f) / 1.35f); if (tight > 0) { beside *= Mathf.Lerp(1, .42f, tight); neck.y += .24f * tight; room = Mathf.Min(room, Reach(neck + turn * Vector3.right * beside, turn * Vector3.back, room, .15f)); }     // a wall behind: look over the shoulder from close by, never lose the hero
             float bob = 0, breathe = 0; if (Settings.On("sway")) { sway += real * (1.2f + h.velocity.magnitude * 1.35f); bob = Mathf.Sin(sway * 2) * .012f * Mathf.Min(1, h.velocity.magnitude / 5); breathe = Mathf.Sin(Time.unscaledTime * 1.3f) * .22f * (1 - k * .5f); }
             return new Shot { focus = neck + Vector3.up * bob, yaw = yaw + recoil.x, pitch = pitch - recoil.y + breathe, side = beside, back = room, lens = lens };
         }

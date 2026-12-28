@@ -6,7 +6,7 @@ namespace ZB.Play
 {
     public static class Horde
     {
-        public const int Most = 45;
+        public static int Most = 45;                                                 // alive at once; a phone or a browser may ask for fewer
         public static readonly List<Foe> alive = new List<Foe>(64);
         public static bool frozen; public static float millis;                     // cost of the last frame, for the profiler
         static int turn; static float spotsIn; static int melee, ranged; static float quietFor, lastThought; static double slowest; static string slowName = "";

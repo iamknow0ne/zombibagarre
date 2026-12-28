@@ -20,12 +20,20 @@ namespace ZB.Joined
             UiData.Settings = () => options ??= Options(); UiData.ResetSettings = () => { foreach (var g in Settings.Groups) Settings.Reset(g); };
             UiData.Difficulties = () => levels; UiData.SetDifficulty = d => { Run.difficulty = d; Settings.Set("difficulty", Array.IndexOf(levels, d)); };
             UiData.LastHero = () => Progress.P.hero; UiData.LastGun = () => Progress.P.weapon; UiData.Best = () => new Records { wave = Progress.P.bestWave, kills = Progress.P.kills };
-            UiData.Rerolls = () => Match.rerolls; UiData.Reroll = () => Match.Pick(-1); UiData.StreakLeft = () => Match.StreakLeft; UiData.BossPhases = () => 2;
+            UiData.Lore = LoreList; UiData.Rerolls = () => Match.rerolls; UiData.Reroll = () => Match.Pick(-1); UiData.StreakLeft = () => Match.StreakLeft; UiData.BossPhases = () => 2;
             UiData.Spread = Spread; UiData.AimPoint = () => Hero.I && Run.view == View.Top && Run.device != "keyboard" ? Hero.I.aimPoint : (Vector3?)null;
             var usual = UiData.KeyName; UiData.KeyName = (act, device) => KeyName(act, device, usual);
         }
 
         static List<HeroInfo> HeroList() { var l = new List<HeroInfo>(); foreach (var s in Survivors.All) l.Add(new HeroInfo { id = s.id, level = Progress.Level, locked = Survivors.LockOf(s.id) != "", she = women.Contains(s.id) }); return l; }
+        // The dossier fills up with what the player has really met.
+        static List<LoreInfo> LoreList()
+        {
+            var l = new List<LoreInfo>(); var p = Progress.P; void Add(string group, string id, string picture, bool known) { l.Add(new LoreInfo { group = group, id = id, picture = picture, unseen = !known && !Settings.On("sandbox") }); }
+            Add("town", "lore.town", "town", true); foreach (var who in new[] { "mara", "lenoir", "nocturne" }) Add("town", "lore." + who, who, Progress.Saw(who)); Add("town", "lore.lamps", "town", p.runs >= 2 || p.bestWave >= 3); Add("town", "lore.cordon", "town", p.bestWave >= 4);
+            foreach (var s in Survivors.All) Add("people", "hero." + s.id, "hero_" + s.id, Survivors.LockOf(s.id) == "");
+            foreach (var f in new[] { "walker", "runner", "spitter", "brute", "armored", "volatile" }) Add("foes", "foe." + f, "foe_" + f, Progress.Saw(f)); foreach (var b in new[] { "warden", "dredger", "bloom", "cinder" }) Add("wardens", "boss." + b, "boss_" + b, Progress.Saw(b)); return l;
+        }
         static List<GunInfo> GunList()
         {
             var l = new List<GunInfo>();

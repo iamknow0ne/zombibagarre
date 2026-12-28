@@ -79,7 +79,7 @@ void Blade(V i, float3 P, float3 eye, out float3 col, out float al)
 
 float4 frag(V i) : SV_Target
 {
-    int m = (int)(_Mode + .5); float3 P = FxAbs(i.w); float2 u = i.uv.xy; float4 c = i.c; float3 col = 0; float al = 0; int kind = 0;   // kind 0 covers, 1 only brightens, 2 brightens and covers a little
+    int m = (int)(_Mode + .5); float3 P = FxAbs(i.w); float2 u = i.uv.xy; float4 c = i.c; float3 col = 0; float al = 0; float kind = 0;   // kind 0 covers, 1 only brightens, 2 brightens and covers a little
     float3 eye = normalize(FxEye() - P);
     // the sheet's own right and up, found from how the picture lies on the screen, so any turn or mirror still lights properly
     float3 dx = ddx(P), dy = ddy(P); float2 ux = ddx(u), uy = ddy(u); float s = (ux.x * uy.y - ux.y * uy.x) < 0 ? -1 : 1;

@@ -38,7 +38,7 @@ namespace ZB.Play
         // ---------- kills ----------
         public static void Killed(Foe f, in Hit h)
         {
-            var hero = Hero.I; Gone(f); Run.kills++; Run.streak++; streakLeft = 3.5f; Progress.P.kills++; float many = 1 + Mathf.Min(4, Run.streak / 5) * .25f; if (h.limb == Limb.Head) many += .25f;
+            var hero = Hero.I; Gone(f); Progress.See(f.kind.id); Run.kills++; Run.streak++; streakLeft = 3.5f; Progress.P.kills++; float many = 1 + Mathf.Min(4, Run.streak / 5) * .25f; if (h.limb == Limb.Head) many += .25f;
             Run.score += Mathf.RoundToInt(f.kind.score * many * (hero.doubleFor > 0 ? 2 : 1) * Difficulty.Now.reward); hero.Heal(hero.stats.lifeSteal * (hero.stats.regen > 0 ? 2 : 1)); Progress.GainXp(f.kind.xp); Progress.GainCoins(Mathf.RoundToInt(f.kind.coins * Difficulty.Now.reward));
             dropCount++; if (f.kind.boss) { Progress.P.bosses++; for (int i = 0; i < 3; i++) Supplies.Drop(f.Pos + Geo.FromYaw(i * 120) * 1.6f, i == 0 ? "health" : null); Progress.Save(); } else if (dropCount % 6 == 0 || f.kind.id == "brute") Supplies.Drop(f.Pos, null);
         }

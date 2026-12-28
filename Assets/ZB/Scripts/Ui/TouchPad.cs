@@ -37,7 +37,7 @@ namespace ZB.Ui
             float low = size.y - safe.w - m - r - (UiRoot.Tall ? 18 : 4); move.r = aim.r = r; move.home = new Vector2(safe.x + m + r, low); aim.home = new Vector2(size.x - safe.z - m - r, low); move.Place(move.home); aim.Place(aim.home);
             float far = r + 40 * q; void Arc(string act, float degrees, float dist, float rad) { float a = degrees * Mathf.Deg2Rad; Put(act, aim.home + new Vector2(-Mathf.Cos(a), -Mathf.Sin(a)) * dist, rad * q); }
             Arc("dodge", 2, far, 27); Arc("throw", 41, far + 2, 24); Arc("reload", 80, far, 24); Arc("swap", 24, far + 58 * q, 20); Arc("focus", 57, far + 58 * q, 20); Arc("fire", 122, far, 28); Get("fire").e.Seen(shoulder);
-            Put("use", new Vector2(size.x / 2, size.y - safe.w - (UiRoot.Tall ? 255 : 33)), 58); Put("pause", new Vector2(size.x - safe.z - 22, safe.y + 24), 20); Put("view", new Vector2(size.x - safe.z - 70, safe.y + 24), 20);
+            Put("use", new Vector2(size.x / 2, size.y - safe.w - (UiRoot.Tall ? 255 : 33)), 58); Put("pause", new Vector2(size.x - safe.z - 22, safe.y + 24), 20); Put("view", UiRoot.Tall ? new Vector2(size.x - safe.z - 22, safe.y + 76) : new Vector2(size.x - safe.z - 70, safe.y + 24), 20);
         }
         void Put(string act, Vector2 at, float r) { var b = Get(act); b.at = at; b.r = r; b.e.style.width = b.e.style.height = r * 2; b.e.Move(at.x - r, at.y - r); }
         Button Get(string act) { return buttons.Find(b => b.act == act); }
@@ -54,19 +54,19 @@ namespace ZB.Ui
                 if (f.began) Down(p, id); else if (f.ended) Up(id); else { if (move.finger == id) Drag(move, p); if (aim.finger == id) { if (shoulder) Look(f); else Drag(aim, p); } }
             }
             if (Finger.activeTouches.Count == 0) { if (move.finger >= 0) Release(move); if (aim.finger >= 0) Release(aim); foreach (var b in buttons) Free(b); }
-            UiData.Touch.move = move.value; UiData.Touch.aim = aim.value; UiData.Touch.fire = shoulder ? Get("fire").finger >= 0 : aim.value.magnitude > .3f; UiData.Touch.aiming = shoulder ? aim.finger >= 0 && Get("fire").finger >= 0 : aim.value.magnitude > .1f;
+            if (Get("use").finger >= 0) UiData.Touch.pressed.Add("use"); UiData.Touch.move = move.value; UiData.Touch.aim = aim.value; UiData.Touch.fire = shoulder ? Get("fire").finger >= 0 : aim.value.magnitude > .3f; UiData.Touch.aiming = shoulder ? aim.finger >= 0 && Get("fire").finger >= 0 : aim.value.magnitude > .1f;
         }
 
         void Down(Vector2 p, int id)
         {
             Button best = null; float d0 = 14; foreach (var b in buttons) { if (b.e.resolvedStyle.display == DisplayStyle.None) continue; float d = (p - b.at).magnitude - b.r; if (d < d0) { d0 = d; best = b; } }
-            if (best != null) { best.finger = id; best.e.AddToClassList("down"); UiData.Touch.pressed.Add(best.act); if (best.act == "pause") Cmd.Pause(); if (best.act == "view") Cmd.SwitchView(Run.view == View.Top ? "shoulder" : "top"); return; }
+            if (best != null) { best.finger = id; best.e.AddToClassList("down"); UiData.Touch.pressed.Add(best.act); if (best.act == "fire" && aim.finger < 0) { aim.finger = id; aim.value = Vector2.zero; } if (best.act == "pause") Cmd.Pause(); if (best.act == "view") Cmd.SwitchView(Run.view == View.Top ? "shoulder" : "top"); return; }
             // a stick comes to the thumb, as long as it stays near its corner
             if (p.x < UiRoot.Size.x * .45f && move.finger < 0) Grab(move, p, id); else if (p.x > UiRoot.Size.x * .5f && aim.finger < 0) Grab(aim, p, id);
         }
         static void Grab(Stick s, Vector2 p, int id) { s.finger = id; s.e.AddToClassList("down"); s.Place(s.home + Vector2.ClampMagnitude(p - s.home, s.r * 1.4f)); Drag(s, p); }
         static void Drag(Stick s, Vector2 p) { var v = (p - s.centre) / (s.r * .62f); v.y = -v.y; s.value = Vector2.ClampMagnitude(v, 1); if (s.value.magnitude < .12f) s.value = Vector2.zero; s.Knob(); }
-        void Look(Finger f) { aim.value = Vector2.ClampMagnitude(f.delta / UiRoot.Scale / 14f, 1); aim.Knob(); }   // shoulder view: the thumb drags the camera
+        void Look(Finger f) { aim.value = Vector2.ClampMagnitude(f.delta / UiRoot.Scale / (14f * Mathf.Clamp(Time.unscaledDeltaTime * 60, .5f, 4)), 1); aim.Knob(); }   // shoulder view: the thumb drags the camera
         static void Release(Stick s) { s.finger = -1; s.value = Vector2.zero; s.e.RemoveFromClassList("down"); s.Place(s.home); }
         static void Free(Button b) { if (b.finger < 0) return; b.finger = -1; b.e.RemoveFromClassList("down"); }
         void Up(int id) { if (move.finger == id) Release(move); if (aim.finger == id) Release(aim); foreach (var b in buttons) if (b.finger == id) Free(b); }

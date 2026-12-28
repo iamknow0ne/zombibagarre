@@ -25,6 +25,7 @@ namespace ZB
         // Small picture, no frame limit: soak runs go several times faster.
         public static string Fast(bool on = true) { Eye.width = on ? 480 : 1920; Eye.height = on ? 270 : 1080; Application.targetFrameRate = on ? 400 : 60; QualitySettings.vSyncCount = 0; return "fast " + on; }
         public static string Size(int w, int h) { Eye.width = w; Eye.height = h; return w + " x " + h; }
+        public static string At(float x, float z, float yaw = 0) { var p = new Vector3(x, 0, z); p.y = Town.I.Height(p); if (Nav.Sample(p, out var q, 6)) p = q; Hero.I.Place(p); Hero.I.facing = Geo.FromYaw(yaw); Cams.Face(yaw); return p.ToString(); }
         public static string View(string v) { Cmd.SwitchView(v); return v; }
         public static string God(bool on = true) { god = on; return "god " + on; }
         public static string Freeze(bool on = true) { Horde.frozen = on; return "frozen " + on; }
@@ -107,6 +108,14 @@ namespace ZB
 
         // Where a frame goes: threads first, then the dearest things on the main thread. Call once to listen, again some seconds later for the answer.
         static readonly List<(string name, Unity.Profiling.ProfilerRecorder rec)> all = new List<(string, Unity.Profiling.ProfilerRecorder)>(); static readonly UnityEngine.FrameTiming[] timings = new UnityEngine.FrameTiming[60];
+        // A long frame says where it went, once: to hunt the stalls of the finished app.
+        static double lateAt; static int hitches, gcs; public static string doing = "";
+        public static void Watch()
+        {
+            float dt = Time.unscaledDeltaTime; int g = System.GC.CollectionCount(0); if (dt > .14f && hitches < 60 && Run.phase != "loading" && Run.phase != "boot" && Time.frameCount > 5) { hitches++; UnityEngine.FrameTimingManager.CaptureFrameTimings(); uint n = UnityEngine.FrameTimingManager.GetLatestTimings(1, timings); Debug.Log("HITCH " + (dt * 1000).ToString("0") + " ms in " + Run.phase + " wave " + Run.wave + " at " + Run.time.ToString("0.0") + " s, scripts before it " + (lateAt * 1000).ToString("0") + " ms, collections " + (g - gcs) + ", alive " + Horde.alive.Count + (n > 0 ? ", main " + timings[0].cpuMainThreadFrameTime.ToString("0") + " render " + timings[0].cpuRenderThreadFrameTime.ToString("0") + " wait " + timings[0].cpuMainThreadPresentWaitTime.ToString("0") : "") + ", last: " + doing); doing = ""; }
+            gcs = g; began0 = Time.realtimeSinceStartupAsDouble;
+        }
+        static double began0; public static void Watched() { lateAt = Time.realtimeSinceStartupAsDouble - began0; }
         public static string Frame()
         {
             if (all.Count == 0)
