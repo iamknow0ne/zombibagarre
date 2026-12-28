@@ -136,16 +136,23 @@ namespace ZB
             }
             Pierced("boiserie" + col, a, d, n, L, y0, y0 + gf, holes);
             var side = Q(L - .35f, .1f); if (name == "PHARMACIE") Part("croix", Q(L * .5f, .12f), y0 + hs + .95f, yaw); if (name == "TABAC") Part("carotte", side, y0 + hs + .25f, yaw);
-            if (name is "CAFÉ DE LA HALLE" or "RESTAURANT" or "BAR LE BEFFROI" or "CRÊPERIE" or "HÔTEL DU LION") h.terraces.Add((V(Q(L / 2), y0), V(d, 0), V(n, 0), L));
+            if (name is "BAR DE LA MARÉE" or "CAFÉ DE LA HALLE" or "RESTAURANT" or "BAR LE BEFFROI" or "CRÊPERIE" or "HÔTEL DU LION") h.terraces.Add((V(Q(L / 2), y0), V(d, 0), V(n, 0), L));
         }
 
         // lettered board; the names are cells of one sheet, listed in signs.txt
         static string[] names; static string[] Names => names ??= Resources.Load<TextAsset>("World/signs").text.Split('\n');
         void Sign(string name, Vector3 at, Vector3 d, Vector3 n, float w)
         {
-            int i = name == null ? 24 + rng.Next(6) : System.Array.IndexOf(Names, name); if (i < 0) i = 29; float u = (i % 2) * .5f, v = 1 - (i / 2 + 1) / 16f, t = w / 8f * 1.0f; t = Mathf.Min(t, .46f); var x = d * (w / 2); bool lit = name is "PHARMACIE" or "CAFÉ DE LA HALLE" or "TABAC" or "HÔTEL DU LION" or "BAR LE BEFFROI" or "LAVERIE" or "ÉPICERIE";
+            if (name != null && System.Array.IndexOf(Names, name) < 0 && Port(name, at, d, n, w)) return; int i = name == null ? 24 + rng.Next(6) : System.Array.IndexOf(Names, name); if (i < 0) i = 29; float u = (i % 2) * .5f, v = 1 - (i / 2 + 1) / 16f, t = w / 8f * 1.0f; t = Mathf.Min(t, .46f); var x = d * (w / 2); bool lit = name is "PHARMACIE" or "CAFÉ DE LA HALLE" or "TABAC" or "HÔTEL DU LION" or "BAR LE BEFFROI" or "LAVERIE" or "ÉPICERIE";
             var keep = wall.tint; wall.tint = Color.white; wall.Quad(lit ? "enseigne_lum" : "enseigne", at - x, at + x, at + x + Vector3.up * t, at - x + Vector3.up * t, n, new Vector2(u + .002f, v + .002f), new Vector2(u + .498f, v + .002f), new Vector2(u + .498f, v + .0605f), new Vector2(u + .002f, v + .0605f)); wall.tint = keep;
             if (lit) h.signs.Add((at + n * .5f + Vector3.up * .2f, name));
+        }
+
+        // the port has a sheet of its own: two columns, eight rows
+        static string[] more; bool Port(string name, Vector3 at, Vector3 d, Vector3 n, float w)
+        {
+            more ??= (Resources.Load<TextAsset>("World/signs_port")?.text ?? "").Split('\n'); int i = System.Array.IndexOf(more, name); if (i < 0) return false; w = Mathf.Min(w, 2.5f); float u = (i % 2) * .5f, v = 1 - (i / 2 + 1) * .125f, t = w / 4; var x = d * (w / 2); bool lit = name == "BAR DE LA MARÉE"; at += Vector3.down * Mathf.Max(0, t - .46f) * .5f;
+            var keep = wall.tint; wall.tint = Color.white; wall.Quad(lit ? "enseigne_port_lum" : "enseigne_port", at - x, at + x, at + x + Vector3.up * t, at - x + Vector3.up * t, n, new Vector2(u + .003f, v + .003f), new Vector2(u + .497f, v + .003f), new Vector2(u + .497f, v + .122f), new Vector2(u + .003f, v + .122f)); wall.tint = keep; if (lit) h.signs.Add((at + n * .6f + Vector3.up * .2f, name)); return true;
         }
 
         void Extras(Vector2 a, Vector2 d, Vector2 n, float L, float y0, float gf, float yaw, bool shop, float bw)

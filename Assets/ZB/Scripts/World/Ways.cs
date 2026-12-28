@@ -29,7 +29,7 @@ namespace ZB
         {
             busy = true; marks.Clear(); foreach (var h in town.GetComponentsInChildren<House>()) marks.Add(new NavMeshBuildMarkup { root = h.transform, overrideArea = true, area = 1, ignoreFromBuild = false });
             foreach (var h in town.GetComponentsInChildren<House>()) if (h.Fallen) marks.RemoveAll(m => m.root == h.transform); // rubble may be walked on
-            sources.Clear(); NavMeshBuilder.CollectSources(area, (1 << 0) | (1 << Layer.Ground) | (1 << Layer.Prop), NavMeshCollectGeometry.PhysicsColliders, 0, marks, sources); sources.RemoveAll(s => s.component is Collider c && (!c.enabled || c.isTrigger)); yield return null;
+            sources.Clear(); NavMeshBuilder.CollectSources(area, (1 << 0) | (1 << Layer.Ground) | (1 << Layer.Prop), NavMeshCollectGeometry.PhysicsColliders, 0, marks, sources); sources.RemoveAll(s => s.component is Collider c && (!c.enabled || c.isTrigger || c.name is "water" or "sea bed")); yield return null;
             for (int i = 0; i < 2; i++)
             {
                 if (!data[i]) { data[i] = new NavMeshData(set[i].agentTypeID); placed[i] = NavMesh.AddNavMeshData(data[i]); }

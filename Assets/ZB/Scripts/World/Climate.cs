@@ -59,12 +59,15 @@ namespace ZB
             Rain(); Apply();
         }
 
+        // another town, another sky
+        Color moonlight = new(.70f, .82f, 1f); public void Air(string picture, float turn, Color haze, Color moon) { var c = Resources.Load<Cubemap>(picture); if (c) sky.hdriSky.Override(c); sky.rotation.Override(turn); fog.albedo.Override(haze); moonlight = moon; }
+
         static float SS(float a, float b, float x) { x = Mathf.Clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); }
         void Apply()
         {
             float up = Mathf.Sin((hour - 6.2f) / 12 * Mathf.PI) * 42, light = SS(-4, 10, up); bool isDay = light > .02f && hour > 5 && hour < 20; Lamps.Night = 1 - SS(-2, 5, up); float night = 1 - light;
             env.skyType.value = (int)(isDay ? SkyType.PhysicallyBased : SkyType.HDRI); sky.active = !isDay; day.active = isDay; sky.multiplier.Override(SkyNits * (1 - .35f * storm) * (1 + 9 * Flash)); float sunK = isDay ? 1 : 0;
-            sun.transform.rotation = isDay ? Quaternion.Euler(Mathf.Max(up, 2), Mathf.Lerp(80, 280, (hour - 6) / 12), 0) : Quaternion.Euler(44, 38, 0); sun.color = isDay ? Color.Lerp(new Color(1, .62f, .36f), new Color(1, .96f, .9f), SS(0, 18, up)) : Color.Lerp(new Color(.70f, .82f, 1f), new Color(.82f, .90f, 1), Flash);
+            sun.transform.rotation = isDay ? Quaternion.Euler(Mathf.Max(up, 2), Mathf.Lerp(80, 280, (hour - 6) / 12), 0) : Quaternion.Euler(44, 38, 0); sun.color = isDay ? Color.Lerp(new Color(1, .62f, .36f), new Color(1, .96f, .9f), SS(0, 18, up)) : Color.Lerp(moonlight, new Color(.82f, .90f, 1), Flash);
             sun.intensity = isDay ? Mathf.Lerp(400, 70000, SS(-1, 25, up)) * (1 - .85f * Mathf.Max(rain, mist)) : Moon * (1 - .45f * Mathf.Max(storm, mist)) + 300 * Flash;
             ex.fixedExposure.Override(Mathf.Lerp(EV - (FromAbove ? TopLift : 0), 9.9f - 1.2f * Mathf.Max(rain, mist), Mathf.Pow(sunK * SS(-4, 25, up), .35f))); ambient.indirectDiffuseLightingMultiplier.value = Mathf.Lerp(Ambient, 2.2f, light);
             fog.meanFreePath.value = Mathf.Lerp(FogLength * (FromAbove ? 2.1f : 1), FromAbove ? 30 : 17, mist) / (1 + .25f * rain) * Mathf.Lerp(1, 7, light); fog.maximumHeight.value = Mathf.Lerp(15, 26, mist); lens.night.value = .12f * night; grade.saturation.value = Mathf.Lerp(-3, -7, night);

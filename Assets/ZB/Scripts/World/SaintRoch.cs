@@ -21,34 +21,45 @@ namespace ZB
 
         public static SaintRoch S; public Plan plan; public readonly List<House> houses = new(); public readonly List<Vector3> wideGates = new(); public Climate climate; public bool Ready { get; private set; } public float loadSeconds; public string clock = "";
         float[] heights; byte[] surfaces; int cells; const float Cell = .25f; float half; int fallen; float t0;
-        static readonly HashSet<string> Flat = new() { "asphalt", "trottoir", "dalle", "place", "paves", "ruelle", "granit", "herbe", "terre", "gravier", "beton_sol", "peinture" };
+        static readonly HashSet<string> Flat = new() { "asphalt", "trottoir", "dalle", "place", "paves", "ruelle", "granit", "herbe", "terre", "gravier", "beton_sol", "peinture" }; string dir;
 
         public override IEnumerator Build(string townId, int seed)
         {
-            I = S = this; id = townId; t0 = Time.realtimeSinceStartup; Run.loading = 0; UnityEngine.Random.InitState(seed); string dir = Kit.Folder + townId + "/";
+            I = S = this; id = townId; t0 = Time.realtimeSinceStartup; Run.loading = 0; UnityEngine.Random.InitState(seed); dir = Kit.Folder + townId + "/";
             var read = Task.Run(() => (JsonConvert.DeserializeObject<Plan>(File.ReadAllText(dir + "plan.json")), File.ReadAllBytes(dir + "height.raw"), File.ReadAllBytes(dir + "surface.raw"), File.ReadAllBytes(dir + "ground.bin")));
             while (!read.IsCompleted) yield return null; plan = read.Result.Item1; surfaces = read.Result.Item3; heights = new float[read.Result.Item2.Length / 4]; Buffer.BlockCopy(read.Result.Item2, 0, heights, 0, read.Result.Item2.Length); cells = Mathf.RoundToInt(Mathf.Sqrt(heights.Length)); half = plan.size; bounds = new Bounds(new Vector3(0, 8, 0), new Vector3(224, 40, 224)); Mark("read");
-            Shared(); Wounds.Begin(half, -2.5f); Kit.Load(); Mark("kit"); Run.loading = .1f; yield return null;
-            Lamps.Begin(transform); Flames.Begin(transform); Rubble.Begin(transform); climate = Climate.Begin(transform); climate.Weather("clear", true); yield return Ground(read.Result.Item4); Mark("ground"); Run.loading = .3f;
+            Shared(); Wounds.Begin(half, -2.5f); Kit.Load(townId); Mark("kit"); Run.loading = .1f; yield return null;
+            Lamps.Begin(transform); Flames.Begin(transform); Rubble.Begin(transform); climate = Climate.Begin(transform); climate.Weather("clear", true); Harbour.Mood(false); if (plan.port != null) { Harbour.Begin(this, plan.port); yield return Ground(File.ReadAllBytes(dir + "solid.bin"), true); } yield return Ground(read.Result.Item4); Mark("ground"); Run.loading = .3f;
             int n = 0; foreach (var b in plan.buildings) { houses.Add(House.Make(b, transform, HouseGround)); if (++n % 14 == 0) { Run.loading = .3f + .35f * n / plan.buildings.Length; yield return null; } } Mark("houses");
             Walls(); Dress(); Mark("dress"); yield return null; foreach (var h in houses) { if (h.plan.ruin) StartCoroutine(h.Fall(true)); Terrace(h); Neon(h); } Run.loading = .8f; yield return null;
-            Physics.SyncTransforms(); yield return Ways.Begin(transform, new Bounds(new Vector3(0, 1.5f, 0), new Vector3(232, 9, 232))).Rebuild(); Mark("ways"); Points(); Probes(); Hour(climate.hour); Run.loading = 1; loadSeconds = Time.realtimeSinceStartup - t0; Ready = true; Debug.Log($"TOWN ready in {loadSeconds:0.0}s:{clock}, {houses.Count} houses, {Thing.All.Count} things");
+            Physics.SyncTransforms(); yield return Ways.Begin(transform, new Bounds(new Vector3(0, 1.5f, 0), new Vector3(232, 9, 232))).Rebuild(); Mark("ways"); Points(); Probes(); if (Harbour.I) Harbour.I.Settle(); Hour(climate.hour); Run.loading = 1; loadSeconds = Time.realtimeSinceStartup - t0; Ready = true; Debug.Log($"TOWN ready in {loadSeconds:0.0}s:{clock}, {houses.Count} houses, {Thing.All.Count} things");
         }
         void Mark(string s) => clock += $" {s} {Time.realtimeSinceStartup - t0:0.0}";
 
         // pictures every surface shares
         void Shared()
         {
-            var h = new Texture2D(cells, cells, TextureFormat.RFloat, false, true) { wrapMode = TextureWrapMode.Clamp, name = "height" }; h.SetPixelData(heights, 0); h.Apply(false, true); Shader.SetGlobalTexture("_ZBHeight", h); Shader.SetGlobalTexture("_ZBCtl", Resources.Load<Texture2D>("World/ground_ctl"));
+            var h = new Texture2D(cells, cells, TextureFormat.RFloat, false, true) { wrapMode = TextureWrapMode.Clamp, name = "height" }; h.SetPixelData(heights, 0); h.Apply(false, true); Shader.SetGlobalTexture("_ZBHeight", h); Shader.SetGlobalTexture("_ZBCtl", plan.port == null ? Resources.Load<Texture2D>("World/ground_ctl") : Picture(File.ReadAllBytes(dir + "ctl.png")));
             void Pair(string mat, string a, string b) { var m = Kit.Mat(mat); Shader.SetGlobalTexture(a, m.GetTexture("_Alb")); Shader.SetGlobalTexture(b, m.GetTexture("_Nor")); } Pair("coeur", "_ZBCoreD", "_ZBCoreN"); Pair("gravats", "_ZBRubD", "_ZBRubN"); Pair("feuilles_mortes", "_ZBLeafD", "_ZBLeafN");
         }
 
-        IEnumerator Ground(byte[] bytes)
+        // A district that is fetched on demand brings its own ground map as a file.
+        static Texture2D Picture(byte[] png)
         {
-            var r = new Kit.Reader(bytes); int n = r.Int(); var root = new GameObject("ground").transform; root.SetParent(transform, false); var made = new List<(GameObject, Mesh)>();
+            var t = new Texture2D(4, 4, TextureFormat.RGBA32, true, true) { name = "ground map" }; t.LoadImage(png); t.wrapMode = TextureWrapMode.Clamp; t.anisoLevel = 8;
+#if !ZB_WEB
+            t.Compress(true);
+#endif
+            t.Apply(false, true); return t;
+        }
+
+        // solid: walls and sheds instead of streets. A material with ~ behind its name is only to be seen, not to be touched.
+        IEnumerator Ground(byte[] bytes, bool solid = false)
+        {
+            var r = new Kit.Reader(bytes); int n = r.Int(); var root = new GameObject(solid ? "solid" : "ground").transform; root.SetParent(transform, false); var made = new List<(GameObject, Mesh)>();
             for (int i = 0; i < n; i++)
             {
-                r.Int(); r.Int(); string mat = r.Text(); var m = r.Mesh(mat); m.RecalculateTangents(); m.RecalculateBounds(); var g = new GameObject(mat) { layer = Layer.Ground }; g.transform.SetParent(root, false); g.AddComponent<MeshFilter>().sharedMesh = m; var mr = g.AddComponent<MeshRenderer>(); mr.sharedMaterial = Kit.Mat(mat); mr.shadowCastingMode = ShadowCastingMode.Off; mr.motionVectorGenerationMode = MotionVectorGenerationMode.Camera; if (mat != "peinture") made.Add((g, m)); if (i % 60 == 0) yield return null;
+                r.Int(); r.Int(); string mat = r.Text(); bool air = mat[^1] == '~'; if (air) mat = mat[..^1]; var m = r.Mesh(mat); m.RecalculateTangents(); m.RecalculateBounds(); var g = new GameObject(mat) { layer = solid ? Layer.Prop : Layer.Ground }; g.transform.SetParent(root, false); g.AddComponent<MeshFilter>().sharedMesh = m; var mr = g.AddComponent<MeshRenderer>(); mr.sharedMaterial = Kit.Mat(mat); mr.shadowCastingMode = solid ? ShadowCastingMode.TwoSided : ShadowCastingMode.Off; if (solid) { mr.staticShadowCaster = true; g.AddComponent<Standing>().surf = Standing.Of(mat); } mr.motionVectorGenerationMode = MotionVectorGenerationMode.Camera; if (!air && mat is not ("peinture" or "eau_port" or "rail")) made.Add((g, m)); if (i % 60 == 0) yield return null;
             }
             yield return Bake(made);
         }
@@ -79,13 +90,15 @@ namespace ZB
             w.Show("garden walls", root); foreach (var e in plan.ends) { var g = new GameObject("end") { layer = Layer.Prop }; g.transform.SetParent(root, false); g.transform.SetPositionAndRotation(new Vector3(e[0], 6, e[1]), Quaternion.Euler(0, e[2], 0)); g.AddComponent<BoxCollider>().size = new Vector3(e[3], 16, 1); }
         }
 
+        // boats and buoys lie as the water leaves them
+        static void Lean(Transform root, string name, Vector3 at, float yaw, float s, float pitch, float roll) { var t = Thing.Make(name, root, at, yaw, s); if (t && (pitch != 0 || roll != 0)) t.transform.rotation = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(roll, 0, pitch); }
         static float F(object o) => Convert.ToSingle(o, CultureInfo.InvariantCulture);
         void Dress()
         {
             var root = new GameObject("things").transform; root.SetParent(transform, false); int k = 0;
             foreach (var p in plan.props)
             {
-                string name = (string)p[0]; var at = new Vector3(F(p[1]), F(p[2]), F(p[3])); float yaw = F(p[4]), s = F(p[5]);
+                string name = (string)p[0]; var at = new Vector3(F(p[1]), F(p[2]), F(p[3])); float yaw = F(p[4]), s = F(p[5]); if (p.Length > 7) { Lean(root, name, at, yaw, s, F(p[6]), F(p[7])); k++; continue; }
                 switch (name)
                 {
                     case "tree": Tree(root, k % 2 == 0 ? "platane" + k % 3 : "tilleul" + k % 3, at, yaw, s * .8f); break; case "pollard": Tree(root, "tilleul" + k % 3, at, yaw, s * .72f); break; case "young": Tree(root, "jeune" + k % 3, at, yaw, s); break;
@@ -122,7 +135,8 @@ namespace ZB
         void Lamp(Transform root, string kind, Vector3 at, float yaw)
         {
             at.y = Height(at); var q = Quaternion.Euler(0, yaw, 0); float r = UnityEngine.Random.value; var mood = r < .13f ? Lamps.Mood.Tired : Lamps.Mood.Steady; bool dark = r > .93f; bool led = UnityEngine.Random.value < .28f; var sodium = led ? new Color(.86f, .93f, 1) : new Color(1, .66f + .06f * UnityEngine.Random.value, .36f); // the town had begun to change its lamps
-            if (kind == "lampadaire") { Thing.Make("candelabre_zb", root, at, yaw, 1); if (!dark) Lamps.Spot(at + q * new Vector3(0, 6.05f, -1.55f), Quaternion.Euler(90, yaw, 0), sodium, 2300, 21, 144, true, mood, true); }
+            if (kind == "quai") { Thing.Make("mat_quai", root, at, yaw, 1); if (!dark) Lamps.Spot(at + Vector3.up * 9.2f + q * new Vector3(0, 0, -.6f), Quaternion.Euler(84, yaw + 180, 0), new Color(.70f, .90f, 1), 4300, 27, 138, true, mood, true); }
+            else if (kind == "lampadaire") { Thing.Make("candelabre_zb", root, at, yaw, 1); if (!dark) Lamps.Spot(at + q * new Vector3(0, 6.05f, -1.55f), Quaternion.Euler(90, yaw, 0), sodium, 2300, 21, 144, true, mood, true); }
             else if (kind == "lanterne") { Thing.Make("lanterne", root, at, yaw, 1); Lamps.Point(at + Vector3.up * 3.55f, new Color(1, .64f, .32f), 620, 16, true, mood, true); }
             else { Thing.Make("console_zb", root, at + Vector3.up * 3.5f, yaw, 1); if (!dark) Lamps.Point(at + Vector3.up * 3.7f + q * new Vector3(0, 0, -.72f), sodium, 560, 15, true, mood, true); }
         }
@@ -166,6 +180,7 @@ namespace ZB
 #endif
 
         // ---------------------------------------------------------------- what the others ask
+        public bool SeaAt(Vector3 p) => plan.port != null && HeightAt(new Vector2(p.x, p.z)) < plan.port.water + .1f && surfaces[Mathf.Clamp((int)((p.z + half) / Cell), 0, cells - 1) * cells + Mathf.Clamp((int)((p.x + half) / Cell), 0, cells - 1)] == (byte)Surf.Water;
         float HouseGround(Vector2 p) => HeightAt(p);
         float HeightAt(Vector2 p)
         {
@@ -173,11 +188,11 @@ namespace ZB
         }
         public override float Height(Vector3 p)
         {
-            float y = HeightAt(new Vector2(p.x, p.z)); if (fallen == 0) return y; return Physics.Raycast(new Vector3(p.x, y + 5, p.z), Vector3.down, out var h, 6, 1 << Layer.Ground) ? h.point.y : y;
+            float y = HeightAt(new Vector2(p.x, p.z)); if (plan.port != null && SeaAt(p)) return y - 1.5f; if (fallen == 0) return y; return Physics.Raycast(new Vector3(p.x, y + 5, p.z), Vector3.down, out var h, 6, 1 << Layer.Ground) ? h.point.y : y;
         }
         public override Surf SurfaceAt(Vector3 p)
         {
-            int i = Mathf.Clamp((int)((p.x + half) / Cell), 0, cells - 1), j = Mathf.Clamp((int)((p.z + half) / Cell), 0, cells - 1); var s = (Surf)surfaces[j * cells + i]; if (s != Surf.Water) return s; return wet > .4f ? Surf.Water : Surf.Asphalt;
+            int i = Mathf.Clamp((int)((p.x + half) / Cell), 0, cells - 1), j = Mathf.Clamp((int)((p.z + half) / Cell), 0, cells - 1); var s = (Surf)surfaces[j * cells + i]; if (s != Surf.Water) return s; if (SeaAt(p)) return Surf.Water; return wet > .4f ? Surf.Water : Surf.Asphalt;
         }
 
         static readonly Collider[] near = new Collider[128]; static readonly HashSet<IHurt> done = new();
@@ -202,7 +217,7 @@ namespace ZB
         Light fill;
         public override void SeeThrough(Vector3 hero, View view)
         {
-            bool top = view == View.Top; Shader.SetGlobalVector(HeroId, new Vector4(hero.x, hero.y + 1.1f, hero.z, top ? 1 : 2));
+            bool top = view == View.Top; if (Harbour.I) Harbour.I.Look(hero, top); Shader.SetGlobalVector(HeroId, new Vector4(hero.x, hero.y + 1.1f, hero.z, top ? 1 : 2));
 #if !ZB_WEB
             Climate.FromAbove = top; if (!fill) { fill = new GameObject("fill").AddComponent<Light>(); fill.transform.SetParent(transform, false); fill.type = LightType.Point; fill.color = new Color(.74f, .84f, 1); fill.range = 15; var d = fill.gameObject.AddComponent<HDAdditionalLightData>(); fill.lightUnit = LightUnit.Candela; d.affectSpecular = false; d.affectsVolumetric = false; }
             fill.enabled = top && Lamps.Night > .1f; fill.intensity = Fill; fill.transform.position = hero + new Vector3(0, 6.5f, -1.5f); Pool(hero, top); // a breath of light over the fight, so that nobody is lost between two lamps

@@ -16,12 +16,14 @@ namespace ZB
         // where the hero would stand, and which way they face (0 north, 90 east)
         static readonly Dictionary<string, Vector3> spots = new()
         {
-            ["place"] = new(-8, 0, 20), ["eglise"] = new(3, 24, -8), ["fontaine"] = new(8, 2, -40), ["pharmacie"] = new(-33, -9, -60), ["grande"] = new(-20, -16, 268), ["cafe"] = new(36, 6, 100), ["tabac"] = new(-24, -13, 190), ["barrage"] = new(66, -13, 92), ["station"] = new(66, -68, 130), ["parc"] = new(-66, -70, 210), ["lilas"] = new(10, -95, 262), ["tanneurs"] = new(-62, 42, 265), ["cloitre"] = new(-18, 58, 10), ["chat"] = new(-2, -40, 190), ["mail"] = new(-39, 60, 185), ["nord"] = new(20, 95, 95), ["levant"] = new(95, 20, 190), ["couchant"] = new(-99, 0, 5), ["ruine"] = new(-58, -13, 330), ["cour"] = new(-101, 12, 270), ["gare"] = new(41, -78, 5)
+            ["place"] = new(-8, 0, 20), ["eglise"] = new(3, 24, -8), ["fontaine"] = new(8, 2, -40), ["pharmacie"] = new(-33, -9, -60), ["grande"] = new(-20, -16, 268), ["cafe"] = new(36, 6, 100), ["tabac"] = new(-24, -13, 190), ["barrage"] = new(66, -13, 92), ["station"] = new(66, -68, 130), ["parc"] = new(-66, -70, 210), ["lilas"] = new(10, -95, 262), ["tanneurs"] = new(-62, 42, 265), ["cloitre"] = new(-18, 58, 10), ["chat"] = new(-2, -40, 190), ["mail"] = new(-39, 60, 185), ["nord"] = new(20, 95, 95), ["levant"] = new(95, 20, 190), ["couchant"] = new(-99, 0, 5), ["ruine"] = new(-58, -13, 330), ["cour"] = new(-101, 12, 270), ["gare"] = new(41, -78, 5),
+            // Port des Cendres
+            ["bassin"] = new(-14, 1.5f, 352), ["bars"] = new(-58, 4.5f, 60), ["quai"] = new(-33, 30, 20), ["filets"] = new(-54, 41, 300), ["phare"] = new(-70, 72, 320), ["pont"] = new(-10, 55.6f, 75), ["grue"] = new(37, 40, 340), ["grand"] = new(20, 34, 40), ["cale"] = new(77, 49, 350), ["armee"] = new(70, 38, 80), ["allee"] = new(50.8f, -3.4f, 5), ["conteneurs"] = new(69.2f, 4, 10), ["depot"] = new(73, -44.5f, 60), ["criee"] = new(-38, -33, 80), ["criee_nord"] = new(-36, -14, 200), ["route"] = new(-20, -54, 268), ["hangars"] = new(-60, -64, 120), ["rails"] = new(32.4f, -30, 5), ["capitainerie"] = new(16, 3, 340), ["chantier"] = new(-82, -32, 30)
         };
         static GameObject stand; public static Vector3 hero; public static float yaw; public static bool above = true, follow = true;
 
         public static string Spots() => string.Join(" ", spots.Keys);
-        public static string Boot() { if (Town.I) return "already there"; var t = Make.Town(); t.StartCoroutine(t.Build("saint-roch", 1789)); return "building"; }
+        public static string Boot(string town = "saint-roch") { if (Town.I) return "already there"; var t = Make.Town(); t.StartCoroutine(t.Build(town, 1789)); return "building"; }
         public static string State() => SaintRoch.S && SaintRoch.S.Ready ? "ready " + SaintRoch.S.loadSeconds.ToString("0.0") + "s" + SaintRoch.S.clock : "not yet " + Run.loading;
         public static string Top(string spot) { var s = spots[spot]; return At(s.x, s.y, s.z, true); }
         public static string Eye(string spot) { var s = spots[spot]; return At(s.x, s.y, s.z, false); }
