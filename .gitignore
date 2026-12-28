@@ -32,3 +32,5 @@ Assets/ZB/Resources/Audio/Bed/
 Assets/ZB/Resources/Audio/Music/
 Tools/out/
 Tools/world/dl/
+/Assets/Resources/PerformanceTestRun*
+/Assets/Resources.meta

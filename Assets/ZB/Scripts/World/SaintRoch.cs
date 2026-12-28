@@ -213,7 +213,7 @@ namespace ZB
         Light pool;
         void Pool(Vector3 hero, bool top)
         {
-            if (!pool) { pool = new GameObject("pool").AddComponent<Light>(); pool.transform.SetParent(transform, false); pool.type = LightType.Spot; pool.spotAngle = 40; pool.innerSpotAngle = 12; pool.range = 11; pool.color = new Color(.80f, .90f, 1); var d = pool.gameObject.AddComponent<HDAdditionalLightData>(); pool.lightUnit = LightUnit.Candela; d.affectsVolumetric = false; pool.shapeRadius = .3f; }
+            if (!pool) { pool = new GameObject("pool").AddComponent<Light>(); pool.transform.SetParent(transform, false); pool.type = LightType.Spot; pool.spotAngle = 40; pool.innerSpotAngle = 12; pool.range = 11; pool.color = new Color(.80f, .90f, 1); var d = pool.gameObject.AddComponent<HDAdditionalLightData>(); pool.lightUnit = LightUnit.Candela; d.affectsVolumetric = false; d.affectSpecular = false; pool.shapeRadius = .3f; }
             pool.enabled = top && Lamps.Night > .1f; pool.intensity = Halo; var cam = Camera.main; if (!cam) return; var away = cam.transform.forward; away.y = 0; pool.transform.position = hero + away.normalized * 2.2f + Vector3.up * 5.2f; pool.transform.rotation = Quaternion.LookRotation(hero + Vector3.up * .8f - pool.transform.position);
         }
 #endif

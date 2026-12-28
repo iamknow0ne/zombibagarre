@@ -38,7 +38,7 @@ namespace ZB
             if (!I || size <= 0) return -1; bool red = (int)m < 16; int i = red ? I.nextBlood : Blood + I.nextHole; if (red) I.nextBlood = (I.nextBlood + 1) % Blood; else I.nextHole = (I.nextHole + 1) % Holes;
             ref var s = ref I.slot[i];
 #if !ZB_WEB
-            if (!s.tr) { var g = new GameObject("mark"); g.transform.SetParent(I.transform, false); s.tr = g.transform; s.d = g.AddComponent<DecalProjector>(); s.d.material = red ? I.blood : I.holes; s.d.drawDistance = 46; s.d.fadeScale = .85f; s.d.startAngleFade = 60; s.d.endAngleFade = 85; }
+            if (!s.tr) { var g = new GameObject("mark"); g.SetActive(false); g.transform.SetParent(I.transform, false); s.tr = g.transform; s.d = g.AddComponent<DecalProjector>(); s.d.material = red ? I.blood : I.holes; s.d.drawDistance = 46; s.d.fadeScale = .85f; s.d.startAngleFade = 60; s.d.endAngleFade = 85; g.SetActive(true); }
             // the projector looks along its z; its x and y are the picture's
             along = Vector3.ProjectOnPlane(along, normal); if (along.sqrMagnitude < 1e-4f) along = Vector3.Cross(normal, Mathf.Abs(normal.y) > .9f ? Vector3.forward : Vector3.up); along.Normalize();
             var up = Vector3.Cross(along, -normal); s.tr.SetPositionAndRotation(p, Quaternion.LookRotation(-normal, -up)); int c = (int)m % 16; bool flip = mirror && Random.value < .5f;

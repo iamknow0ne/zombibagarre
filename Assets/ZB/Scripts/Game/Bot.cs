@@ -23,12 +23,13 @@ namespace ZB
         static void Heard(string text, string trace, LogType type) { if (type != LogType.Exception && type != LogType.Error && type != LogType.Assert) return; errors++; if (lastError == "") lastError = text + " " + trace.Split('\n')[0]; }
 
         // The finished app can play by itself to prove that it works:  -zbbot top carbine 0.7 60   (view, weapon, skill, seconds). It writes bot.txt beside its saves and quits.
-        public static readonly bool Asked = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-zbbot") >= 0; static float quitAt = -1; static int frames; static float clock, slowest;
+        public static readonly bool Asked = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-zbbot") >= 0; static float quitAt = -1; static int frames; static float clock, slowest, shotAt; static int shots;
         static void Autoplay()
         {
             var a = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(a, "-zbbot"); string Arg(int n, string other) { return i + n < a.Length ? a[i + n] : other; } float F(string s, float o) { return float.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v) ? v : o; }
-            if (quitAt < 0 && Run.phase == "menu" && Game.Ready) { Go(Arg(1, "top"), Arg(2, "carbine"), F(Arg(3, ""), .7f), 1, 99); quitAt = Time.realtimeSinceStartup + F(Arg(4, ""), 60); GameDev.Times(); }
-            if (quitAt < 0) return; if (Run.phase == "play") { frames++; clock += Time.unscaledDeltaTime; slowest = Mathf.Max(slowest, Time.unscaledDeltaTime); } if (Time.realtimeSinceStartup < quitAt) return;
+            if (quitAt < 0 && Run.phase == "menu" && Game.Ready) { Go(Arg(1, "top"), Arg(2, "carbine"), F(Arg(3, ""), .7f), 1, 99); quitAt = Time.realtimeSinceStartup + F(Arg(4, ""), 60); GameDev.Times(); QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; }
+            if (quitAt < 0) return; if (Application.isBatchMode && Time.realtimeSinceStartup > shotAt) { shotAt = Time.realtimeSinceStartup + 14; if (shots > 0) Ui.UiDev.Frame(Application.persistentDataPath + "/bot/shot" + shots + ".jpg"); shots++; }
+            if (Run.phase == "play") { frames++; clock += Time.unscaledDeltaTime; slowest = Mathf.Max(slowest, Time.unscaledDeltaTime); } if (Time.realtimeSinceStartup < quitAt) return;
             string s = GameDev.State() + "\n" + GameDev.Times() + "\nframes " + frames + ", average " + (clock / Mathf.Max(1, frames) * 1000).ToString("0.0") + " ms, slowest " + (slowest * 1000).ToString("0") + " ms\n"; Debug.Log("BOT " + s); File.WriteAllText(Application.persistentDataPath + "/bot/bot.txt", s); quitAt = float.MaxValue; Application.Quit();
         }
 
