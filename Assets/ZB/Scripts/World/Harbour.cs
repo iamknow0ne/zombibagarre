@@ -49,7 +49,7 @@ namespace ZB
         public void Settle()
         {
             var b = plan.boss; bossGate = new Vector3(b[0], 0, b[1]); bossGate.y = town.Height(bossGate); if (Ways.Near(bossGate, 3, out var on, true)) bossGate = on;
-            foreach (var l in plan.lights) { var at = new Vector3(Convert.ToSingle(l[1]), Convert.ToSingle(l[2]), Convert.ToSingle(l[3])); if ((string)l[0] == "feu") { Flames.Light(at, Convert.ToSingle(l[4]), 1e9f, transform); continue; } var n = Lamps.Spot(at, Quaternion.Euler(90, 0, 0), new Color(.86f, 1, .95f), 900, 13, 156, true, (string)l[4] == "tired" ? Lamps.Mood.Tired : Lamps.Mood.Steady);
+            foreach (var l in plan.lights) { var at = new Vector3(Convert.ToSingle(l[1]), Convert.ToSingle(l[2]), Convert.ToSingle(l[3])); if ((string)l[0] == "point") { Lamps.Point(at, new Color(Convert.ToSingle(l[4]), Convert.ToSingle(l[5]), Convert.ToSingle(l[6])), Convert.ToSingle(l[7]), Convert.ToSingle(l[8]), true); continue; } if ((string)l[0] == "feu") { Flames.Light(at, Convert.ToSingle(l[4]), 1e9f, transform); continue; } var n = Lamps.Spot(at, Quaternion.Euler(90, 0, 0), new Color(.86f, 1, .95f), 900, 13, 156, true, (string)l[4] == "tired" ? Lamps.Mood.Tired : Lamps.Mood.Steady);
 #if !ZB_WEB
                 if (n) n.shapeRadius = .7f;
 #endif
@@ -87,7 +87,7 @@ namespace ZB
         {
 #if !ZB_WEB
             void Bank(Vector3 at, Vector3 size, float path, float soft) { var g = new GameObject("mist"); g.transform.SetParent(transform, false); g.transform.position = at; var f = g.AddComponent<LocalVolumetricFog>(); var q = f.parameters; q.albedo = new Color(.78f, .88f, 1); q.meanFreePath = path; q.size = size; q.blendingMode = LocalVolumetricFogBlendingMode.Additive; q.positiveFade = new Vector3(soft, .75f, soft); q.negativeFade = new Vector3(soft, .02f, soft); q.distanceFadeStart = 90; q.distanceFadeEnd = 140; f.parameters = q; }
-            Bank(new Vector3(10, plan.water + 1.7f, 98), new Vector3(290, 3.6f, 84), 20, .1f); Bank(new Vector3(-12, plan.water + 1.3f, 36), new Vector3(42, 3.2f, 70), 24, .2f);
+            Bank(new Vector3(10, plan.water + 1.7f, 98), new Vector3(290, 3.4f, 84), 30, .1f); Bank(new Vector3(-12, plan.water + 1.3f, 36), new Vector3(42, 2.8f, 70), 42, .2f);
 #endif
         }
 

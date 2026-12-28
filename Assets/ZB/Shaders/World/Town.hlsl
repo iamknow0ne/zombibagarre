@@ -273,21 +273,22 @@ void VertLeaf_float(float3 OPOS, float3 ONRM, float Sway, out float3 oP, out flo
 #if !ZB_PREVIEW
 float2 zchop(float2 p, float t, float wind, float dist)
 {
-    float2 s = 0, q = p + (float2(zfbm(p * .06 + 3), zfbm(p * .06 + 40)) - .5) * 26 + (float2(znoise(p * .31), znoise(p * .31 + 19)) - .5) * 2.6; float f = 1.05, a = .034 + .046 * wind;
+    float2 s = 0, q = p + (float2(znoise(p * .037 + 3), znoise(p * .037 + 40)) - .5) * 9; float f = 1.05, a = .034 + .046 * wind;
     [unroll] for (int i = 0; i < 8; i++)
     {
         float ang = i * 2.4 + .7 + .9 * sin(i * 5.1); float2 d = float2(cos(ang), sin(ang)) + _ZBWind.xz * .55; d = normalize(d); float x = dot(d, q) * f + t * sqrt(9.8 * f) * .62 + i * 3.7, w = exp(sin(x) - 1), dx = -w * cos(x);
         s += d * dx * a * saturate(3.2 - dist * f * .012); q += d * dx * .33 / f; f *= 1.62; a *= i < 3 ? 1.12 : .92;
     }
+    float2 r = p * 2.3 + _ZBWind.xz * t * .5; float n0 = znoise(r), k = .30 * (.4 + wind) * saturate(1.3 - dist * .035); s += float2(znoise(r + float2(.35, 0)) - n0, znoise(r + float2(0, .35)) - n0) * k; r = p * 6.1 - _ZBWind.zx * t * .8; n0 = znoise(r); s += float2(znoise(r + float2(.35, 0)) - n0, znoise(r + float2(0, .35)) - n0) * k * .8; // small cross chop breaks the long lines
     return s;
 }
 void zwater(float2 P, float dist, float4 g, out float3 c, out float3 N, out float Metal, out float Smooth, out float AO)
 {
     float t = _ZBClimate.z, big = zfbm(P * .045 + 3), fine = znoise(P * 13), mid = zfbm(P * .9 + float2(t * .02, 0)), wind = saturate(g.a * 1.25 + (big - .5) * 1.1) * (.55 + .6 * _ZBWind.w); // calm lanes lie between ruffled ones
     float2 s = zchop(P, t, wind, dist) * lerp(.35, 1.35, wind) * (1 + .5 * _ZBClimate.y); [branch] if (_ZBClimate.y > .02 && dist < 34) s += zrings(P, _ZBClimate.y) * saturate(1.4 - dist / 24) * .42;
-    float oil = saturate(g.g * 1.5 + (mid - .55) * g.g * 2); s *= 1 - .55 * oil; N = normalize(float3(s.x, 1, s.y)); c = float3(.0022, .0062, .0070) * (.7 + .7 * big); Metal = 0; Smooth = lerp(.955, .93, wind); AO = 1;
+    float oil = saturate(g.g * 1.5 + (mid - .55) * g.g * 2); s *= 1 - .55 * oil; N = normalize(float3(s.x, 1, s.y)); c = float3(.0050, .0135, .0150) * (.6 + .9 * big); Metal = 0; Smooth = lerp(.955, .93, wind); AO = 1;
     // a film of fuel: bands of dull colour
-    [branch] if (oil > .02) { float ph = (mid * 3.1 + big * 5 + dot(s, 1) * 2) * 6.283; float3 film = .5 + .5 * cos(ph + float3(0, 2.1, 4.2)); c = lerp(c, film * float3(.16, .13, .18), oil * .5); Metal = oil * .45; Smooth = lerp(Smooth, .97, oil); }
+    [branch] if (oil > .02) { float ph = (mid * 3.1 + big * 5 + dot(s, 1) * 2) * 6.283; float3 film = .5 + .5 * cos(ph + float3(0, 2.1, 4.2)); c = lerp(c, lerp(dot(film, .333).xxx, film, .4) * .11, oil * .4); Metal = oil * .3; Smooth = lerp(Smooth, .97, oil); }
     // scum along the walls, and what floats in it
     float foam = saturate(g.r * 1.35 + (mid - .5) * .9 + (fine - .5) * .35 - .42), k = smoothstep(.04, .34, foam); c = lerp(c, lerp(float3(.030, .032, .022), float3(.115, .112, .088), smoothstep(.3, .8, foam) * fine), k * .85); Smooth = lerp(Smooth, .52, k); Metal *= 1 - k; N = normalize(lerp(N, float3(0, 1, 0), k * .6));
     [branch] if (g.b > .05) { float4 lf = SAMPLE_TEXTURE2D(_ZBLeafD, REP, P * .33 + s * .02); float l = saturate(g.b * 1.2 - .12) * lerp(.6, 1.2, mid), cover = smoothstep(1 - l - .05, 1 - l + .05, lf.a) * step(.02, l) * step(.02, lf.a); c = lerp(c, dot(lf.rgb, .33) * float3(1.0, .95, .72), cover); Smooth = lerp(Smooth, .5, cover); Metal *= 1 - cover; }
@@ -322,7 +323,7 @@ void SurfGround_float(float3 POS, float3 NRM, float4 UV, UnityTexture2D Alb, Uni
     // street dirt settles in the joints and along the walls
     float d = saturate(g.g * 1.15 + (mid - .5) * .5), sil = saturate(d * 1.3 - hgt * .75); c = lerp(c, lerp(float3(.055, .045, .034), float3(.10, .085, .065), fine), sil * .72); Smooth = lerp(Smooth, .25, sil * .6);
     float moss = saturate((1 - hgt) * 1.3 - .45) * smoothstep(.42, .70, zfbm(P * .31 + 21) + g.g * .25) * (Kind > .5 && Kind < 2.5 ? 1 - Smo.w : .15); c = lerp(c, float3(.040, .052, .018) * (.6 + .8 * fine), moss * .75);
-    if (Kind > 4.5) { Alp = step(.5, a.a * .55 + (zfbm(P * 1.9) - .5) * .9 + .22); c = float3(.50, .49, .45) * lerp(.5, 1, mid) * (1 - .6 * d); }
+    if (Kind > 4.5) { Alp = step(.5, a.a * .55 + (zfbm(P * 1.9) - .5) * .9 + .22 - Smo.w * (.10 + .22 * mid + .12 * d)); c = float3(.50, .49, .45) * lerp(.5, 1, mid) * (1 - .6 * d); }
     // blown leaves
     float leaves = 0;
     [branch] if (g.b > .05 && !upright)

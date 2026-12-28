@@ -59,7 +59,7 @@ lay('beton_port', unary_union([YARD, box(5, 23, 99, 62), box(41, -27, 99, 23), b
 B.flat('beton_port', RAMP, h_ramp, 2., 1.); PAINT = [edge.buffer(1.62, join_style='mitre').boundary.buffer(.07).intersection(quay).difference(box(-30, 52, 6, 59))]   # paint: the edge line, bays, hatching where nothing may stand
 PAINT += [strip([(x, -20), (x, 23)], .06) for x in (43.2, 49.2, 52.4, 58.4, 61.6, 67.6, 70.8, 76.8, 80, 86, 89.2, 95.2)] + [strip([(42, z), (97, z)], .06) for z in (-6, -2.6, 10.6, 14.4)] + [strip([(14, -100), (14, 22)], .07), strip([(-98, -54.5), (54, -54.5)], .07)]
 PAINT += [strip([(x + k * 1.1, 24.6), (x + k * 1.1 + 2.2, 28.4)], .13) for x in (41, 87) for k in range(8)] + [strip([(8, 46.6), (64, 46.6)], .10), strip([(8, 61 - .2), (64, 61 - .2)], .10)] + [strip([(x + k * .9, -19.4), (x + k * .9 + 1.6, -16.6)], .11) for x in (-64.6, -50.6, -29.6, -15.6) for k in range(5)] + [strip([(x, -75.6), (x, -62.4)], .07) for x in (-86, -80, -67.6, -61.6, -42.4, -36.4, -18, -12, 53, 59)] + [strip([(27.4, z), (38, z)], .2) for z in (-60.8, -48.2)]
-paint = unary_union(PAINT).intersection(quay).difference(HALL).difference(DEPOT).difference(edge.buffer(.7)); [B.flat('peinture', g, lambda x, y: h_land(x, y) + .008, 4, 2.) for g in [paint]]
+paint = unary_union(PAINT).intersection(quay).difference(HALL).difference(DEPOT).difference(edge.buffer(.7)); [B.flat('peinture_port', g, lambda x, y: h_land(x, y) + .008, 4, 2.) for g in [paint]]
 far = box(-440, -260, 440, 460); B.flat('terre', far.difference(area).intersection(box(-440, -260, 440, 62)), lambda x, y: np.full(np.shape(x), -.1), 60, 0)
 B.flat('eau_port', sea, h_sea, 9, 0); B.flat('eau_port', far.difference(area).intersection(box(-440, 62, 440, 460)), h_sea, 60, 0); print('ground', B.save(OUT + 'ground.bin'), round(time.time() - T0, 1))
 
@@ -238,7 +238,7 @@ for i in range(150):
     if x < -56 and z > -25: continue
     if all(abs(x - (hx0 + 7 * k + 3.5)) > 2.4 or min(abs(z - hz0), abs(z - hz1)) > 3.6 for k in range(8)) and not (abs(z + 33) < 1.7) and min(abs(x - hx0), abs(x - hx1)) > 1.8 and all(abs(x - (hx0 + 14 * k + 7)) > 1.3 for k in range(4)): under_roof(n, x, z, RNG.randint(4) * 90 + rnd(-8, 8), .95 if n.startswith('caisses') else .75)
 [under_roof(*q) for q in (('hand_truck', -45, -35, 40), ('chariot', -17.6, -35.4, 200, 1.3), ('worn_metal_rack', -62.8, -26, 180), ('worn_metal_rack', -60.6, -26, 180), ('television_02', -58, -40, 70), ('trashbag', -64.6, -44.8, 0), ('trashbag', -64, -45, 80), ('caisses0', -11.4, -30, 90), ('caisses3', -11.4, -35.4, 90), ('bac', -30.6, -21.4, 0), ('bac', -29.1, -21.4, 4), ('caisses1', -44.4, -21.5, 0), ('caisses1', -58.6, -44.6, 0))]
-lights = [['feu', 93, .3, -36.4, 1.25], ['feu', 91.2, .2, -38, .7], ['feu', 98.6, .1, -33.4, .55]]
+lights = [['point', -23.7, W + 5.1, 29.2, 1, .74, .46, 620, 15], ['point', -23.7, W + 5.6, 40.4, 1, .82, .62, 260, 10], ['point', 91.5, W + 4.4, 66.6, .8, .92, 1, 240, 12], ['feu', 93, .3, -36.4, 1.25], ['feu', 91.2, .2, -38, .7], ['feu', 98.6, .1, -33.4, .55]]
 for i in range(7):
     for z in (-39.5, -26.5): x = hx0 + 7 * i + 7; put('caged_hanging_light', x, z, 0 if i % 2 else 90, 1, 4.5); (i * 2 + (z > -30)) % 5 != 3 and lights.append(['neon', x, 4.5, z, 'tired' if (i * 3 + (z > -30)) % 5 == 1 else 'steady'])
 
@@ -274,6 +274,8 @@ for _ in range(38):
 for _ in range(40): x, z = rnd(-96, 98), rnd(-74, -61); item(['palettes', 'palettes', 'trashbag', 'cardboard_box_01', 'wooden_crate_02', 'old_tyre', 'Barrel_02', 'bobine', 'hand_truck', 'industrial_pastic_container', 'bac'][RNG.randint(11)], x, z, None, 1, 0, 1.1)
 item('chariot', 36.6, 42.6, 140, 1, 0, 1.4); item('chariot', -48, -64.4, 10, 1, 0, 1.4)
 
+# the great quay stays open for the big one: cover only at its rim, and flat things a body can cross
+for n, x, z, y in (('concrete_road_barrier', 17.6, 51.4, 14), ('concrete_road_barrier', 19.6, 52.6, 48), ('palettes', 49.6, 41.2, 20), ('palettes', 51.2, 41.6, 74), ('bobine', 22.2, 39.4, 60), ('concrete_road_barrier', 54.4, 51.8, 96), ('concrete_road_barrier', 54.2, 48.9, 84), ('caisses3', 14.4, 58.2, 5), ('bac', 16.2, 58.4, 0), ('filet_tas1', 26.6, 57.0, 15), ('cordage', 45.2, 60.2, 0), ('cordage', 12.6, 60.4, 0), ('wooden_crate_01', 48.8, 57, 10), ('Barrel_01', 53.4, 56.4, 0), ('Barrel_01', 54.1, 56.9, 0), ('Barrel_01', 18.6, 45.0, 0)): item(n, x, z, y, 1, 0, .8)
 # ---- the army's landing in the north-east
 for x, z, y in ((73, 35.4, 0), (81.4, 35.6, 180), (90.6, 33, 90)): item('tente', x, z, y, 1, 0, 3, True)
 for x, z, y in ((67.6, 45, 90), (86.6, 46, -90), (69, 27.4, 0), (94, 48, 200)): item('projecteur_mat', x, z, y, 1, 0, .8, True)
@@ -290,9 +292,9 @@ CARS = (('berline', -20, -51.6, (1, .06), 'open'), ('citadine', 9.6, -57, (-1, .
 for m, x, z, h, st in CARS: h = unit(h); y = math.degrees(math.atan2(-h[1], h[0])); taken.append(foot(x, z, y, 4.8, 2).buffer(.3)); cars.append([m, x, z, round(y, 1), st])
 
 # ---- light: cold lamps on tall masts, one warm sign, the crane's single projector
-for x, z, y in ((-31.6, 24, 90), (-31.6, 50, 90), (-60, 58, 0), (-88, 58, 30), (-70.6, 74, 90), (-94, 74, -90), (-74, 25, 0), (-20, 2.4, 0), (1, 2.2, 0), (-46, -4.4, 0), (-72.6, -4.6, 0), (7.8, 27.4, 90), (7.6, 46.6, 90), (26.4, 44.6, 0), (52.6, 43.4, 0), (63.8, 56.4, 90), (28.4, -14.8, 90), (12.2, -12, 90), (11.6, -44, 90), (28.6, -46.6, 0), (-7.8, -47.6, 0), (-34, -61.6, 0), (-70, -47.8, 0), (-94, -62, 0), (45.4, -21.6, 0), (69.2, -22.6, 0), (90, -22.4, 0), (50.9, -1.6 + 13.4, 0), (78.4, -4.2, 0), (96.6, 24.6, 0), (55.2, -61.6, 0), (78.2, -66, 0), (6.8, -66, 0)):
+for x, z, y in ((-31.6, 24, 90), (-31.6, 50, 90), (-60, 58, 0), (-88, 58, 30), (-70.6, 74, 90), (-94, 74, -90), (-74, 25, 0), (-20, 2.4, 0), (1, 2.2, 0), (-46, -4.4, 0), (-72.6, -4.6, 0), (7.8, 27.4, 90), (-30.4, 59.6, 20), (5.8, 52.6, 160), (-12, 56.86, 0), (7.6, 46.6, 90), (26.4, 44.6, 0), (52.6, 43.4, 0), (63.8, 56.4, 90), (28.4, -14.8, 90), (12.2, -12, 90), (11.6, -44, 90), (28.6, -46.6, 0), (-7.8, -47.6, 0), (-34, -61.6, 0), (-70, -47.8, 0), (-94, -62, 0), (45.4, -21.6, 0), (69.2, -22.6, 0), (90, -22.4, 0), (50.9, -1.6 + 13.4, 0), (78.4, -4.2, 0), (96.6, 24.6, 0), (55.2, -61.6, 0), (78.2, -66, 0), (6.8, -66, 0)):
     lamps.append(['quai', x, z, y]); taken.append(Point(x, z).buffer(.4))
-for h in H_[:9]: a, b = h['p'][0], h['p'][1]; RNG.rand() < .42 and lamps.append(['console', round((a[0] + b[0]) / 2 + 1.2, 2), 11, 0])
+for i, h in enumerate(H_[:9]): a, b = h['p'][0], h['p'][1]; i in (0, 2, 4, 5, 8) and lamps.append(['console', round((a[0] + b[0]) / 2 + 1.2, 2), 11, 0])
 for x, z, y in ((-99.98, -45, 0), (-99.98, 8, 0), (-99.98, 44, 0)): lamps.append(['console', x, z, yaw_front((1, 0))])
 
 SHEDS = [(-90.7, SH), (-70.5, SH - 1.2), (-59.5, SH - 1.2), (-44.2, SH), (-34.7, SH), (-21.6, SH - .8), (-8.6, SH - .8), (5.3, SH), (49.3, SH), (60.7, SH), (75.5, SH - 1), (90.5, SH - 1)]
@@ -332,12 +334,12 @@ dirt = .5 * np.exp(-wall / .7) + .4 * np.exp(-trk / .5) + .5 * (n2 - .42) + .3 *
 tone = Image.new('L', (C, C), 128); d = ImageDraw.Draw(tone); px = lambda p: ((p[0] + E) / cs, (p[1] + E) / cs)
 for x in np.arange(-100, 100, 5.): d.line([px((x, -76)), px((x, 62))], fill=84, width=1)
 for z in np.arange(-76, 62, 5.): d.line([px((-100, z)), px((100, z))], fill=84, width=1)
-for _ in range(150): c = A_([rnd(-98, 98), rnd(-75, 60)]); a = rnd(0, 3); u = A_([math.cos(a), math.sin(a)]); v = A_([-u[1], u[0]]); w, h = rnd(.5, 2.4), rnd(.5, 3); d.polygon([px(c + u * w * i + v * h * j) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], fill=int(rnd(94, 152)))
+for _ in range(260): c = A_([rnd(-98, 98), rnd(-75, 60)]); a = rnd(0, 3); u = A_([math.cos(a), math.sin(a)]); v = A_([-u[1], u[0]]); w, h = rnd(.5, 2.4), rnd(.5, 3); d.polygon([px(c + u * w * i + v * h * j) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], fill=int(rnd(94, 152)))
 for _ in range(420): x, z = rnd(-98, 98), rnd(-75, 60); r = rnd(.12, .7); d.ellipse([*px((x - r, z - r)), *px((x + r * rnd(.6, 1), z + r))], fill=int(rnd(48, 100)))
-for _ in range(46): # wheels of lorries and forklifts
+for _ in range(110): # wheels of lorries and forklifts
     p = A_([rnd(-90, 90), rnd(-72, 56)]); a = rnd(0, 6.28); b = rnd(-.05, .05); L = []
     for i in range(50): L.append((p.copy(), a)); a += b; p = p + A_([math.cos(a), math.sin(a)]) * .5
-    [d.line([px(q + A_([-math.sin(t), math.cos(t)]) * o) for q, t in L], fill=96, width=2) for o in (-.8, .8)]
+    [d.line([px(q + A_([-math.sin(t), math.cos(t)]) * o) for q, t in L], fill=88, width=2) for o in (-.8, .8)]
 ton = np.asarray(tone.filter(ImageFilter.GaussianBlur(.7))).astype(np.float32) / 255 + .16 * (n1 - .5) + .1 * (n4 - .5)
 calm = np.exp(-din / 6.); scum = np.clip(1.25 * np.exp(-din / .55) + 1.5 * np.exp(-din / 2.4) * (n2 - .42) + .8 * calm * (n1 - .62), 0, 1); oil = np.clip((n4 * .6 + n1 * .5 - .62) * 3, 0, 1) * np.exp(-din / 16); junk = np.clip(np.exp(-din / 1.1) * (n2 - .25) * 1.6 + calm * (n3 * .5 + n2 * .5 - .66) * 2, 0, 1); wind = np.clip(.35 + .5 * smooth(din / 22) + .7 * (n4 - .5), 0, 1); rim = np.minimum(1, np.minimum.reduce([np.arange(C)[None] + 0 * n1, C - 1 - np.arange(C)[None] + 0 * n1, C - 1 - np.arange(C)[:, None] + 0 * n1]) / 60)
 img = np.dstack([np.where(wet_, scum, pud), np.where(wet_, oil * rim, dirt), np.where(wet_, junk * rim, litter), np.where(wet_, .6 + (wind - .6) * rim, ton)]); img = (np.clip(img, 0, 1) * 255).astype(np.uint8); Image.fromarray(img[::-1], 'RGBA').save(OUT + 'ctl.png', compress_level=9)
