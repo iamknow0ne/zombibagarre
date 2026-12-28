@@ -69,7 +69,7 @@ namespace ZB.Joined
 
         void Update()
         {
-            Cool(); if (torchIn > 0 && --torchIn == 0) Torches(); Fingers();
+            Cool(); Sharpness(); if (torchIn > 0 && --torchIn == 0) Torches(); Fingers();
             if ((refreshIn -= Time.unscaledDeltaTime) > 0) return; refreshIn = 4; if (Run.phase == "play") FindFires();
         }
 

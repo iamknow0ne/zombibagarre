@@ -52,7 +52,7 @@ namespace ZB
             Slide("triggers", "Trigger resistance", "DualSense only.", pad, 0, 1, .05f, 1);
             Flip("light", "Controller light", "Shows your health on the light bar.", pad, true);
 
-            Pick("quality", "Quality", "", pic, 2, "Performance", "Balanced", "High");
+            Pick("quality", "Quality", "", pic, 1, "Performance", "Balanced", "High");
             Slide("brightness", "Brightness", "", pic, -1, 1, .05f, 0);
             Flip("motionBlur", "Motion blur", "", pic, true);
             Flip("grain", "Film grain", "", pic, true);

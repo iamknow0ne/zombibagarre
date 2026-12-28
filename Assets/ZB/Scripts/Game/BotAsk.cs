@@ -22,10 +22,11 @@ namespace ZB.Play
             {
                 case "pic": Eye.file = Dir + p[1] + ".jpg"; return Eye.file;
                 case "frame": return GameDev.Frame();
-                case "times": return GameDev.Times();
+                case "times": return GameDev.Times() + ", drawn at " + Joined.Join.sharp + " %";
                 case "state": return GameDev.State();
                 case "wave": return GameDev.Jump(int.Parse(p[1]));
                 case "view": return GameDev.View(p[1]);
+                case "set": Settings.Set(p[1], float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); return "ok";
                 case "god": return GameDev.God(true);
                 case "vol": foreach (var v in vols) { var pr = v.profile; if (pr) foreach (var c in pr.components) if (c && c.GetType().Name == p[1]) { c.active = p[2] == "1"; b.Append(v.name + " "); } } return b.ToString();
                 case "feature": { var d = cam.GetComponent<HDAdditionalCameraData>(); var fs = (FrameSettingsField)System.Enum.Parse(typeof(FrameSettingsField), p[1]); d.customRenderingSettings = true; d.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)fs] = true; d.renderingPathCustomFrameSettings.SetEnabled(fs, p[2] == "1"); return "ok"; }

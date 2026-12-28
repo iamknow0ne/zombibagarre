@@ -35,8 +35,20 @@ namespace ZB.Joined
             float b = Settings.Get("brightness"); gamma.gamma.overrideState = Mathf.Abs(b) > .01f; gamma.gamma.value = new Vector4(1, 1, 1, b * .45f);
             blur.intensity.overrideState = !Settings.On("motionBlur"); blur.intensity.value = 0; grain.intensity.overrideState = !Settings.On("grain"); grain.intensity.value = 0;
         }
+        // Finer or coarser drawing, from 100 % of the screen down to a floor, so that a heavy fight stays smooth. It drops quickly, climbs back slowly, and does not try again at once a size that was too much.
+        public static float sharp = 100; static float smooth = .016f, stepAt, tooMuch = 101, forgetAt; static bool scaled;
+        static void Sharpness()
+        {
+            if (Application.isBatchMode || !Camera.main) return; var d = Camera.main.GetComponent<HDAdditionalCameraData>(); if (!d) return;
+            if (!scaled) { scaled = true; DynamicResolutionHandler.SetDynamicResScaler(() => sharp, DynamicResScalePolicyType.ReturnsPercentage); } d.allowDynamicResolution = true;
+            int q = (int)Settings.Get("quality"); float floor = q == 0 ? 55 : q == 1 ? 62 : 75, top = q == 0 ? 80 : 100, dt = Time.unscaledDeltaTime; if (dt < .1f) smooth = Mathf.Lerp(smooth, dt, .06f); sharp = Mathf.Clamp(sharp, floor, top); if (Time.unscaledTime < stepAt || Run.phase == "loading") return;
+            if (Time.unscaledTime > forgetAt) tooMuch = 101;
+            if (smooth > .0195f && sharp > floor) { tooMuch = sharp; forgetAt = Time.unscaledTime + 25; sharp = Mathf.Max(floor, sharp - 6); stepAt = Time.unscaledTime + .5f; }
+            else if (smooth < .0175f && sharp + 3 < tooMuch && sharp < top) { sharp = Mathf.Min(top, sharp + 3); stepAt = Time.unscaledTime + 2; }
+        }
 #else
         static void Picture() { }
+        static void Sharpness() { }
 #endif
 
         // ---------- things in the air ----------
