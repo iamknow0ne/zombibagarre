@@ -32,6 +32,10 @@ namespace ZB.Cast
             holster[2].localPosition = new Vector3(-.10f, .16f, -.21f); holster[2].localRotation = Quaternion.LookRotation(new Vector3(.55f, -1, 0), Vector3.back); holster[3].localPosition = new Vector3(.17f, -.10f, .02f); holster[3].localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
         }
 
+        // One of the town who never fell ill: the same clothes, a warm skin, clean hands.
+        public void Living(Color skin, Color hair) { Rows.Set(row, 0, new Vector4(0, 0, .25f, .37f)); Rows.Set(row, 7, new Vector4(skin.r, skin.g, skin.b, 0)); Rows.Set(row, 6, new Vector4(hair.r, hair.g, hair.b, 1)); Rows.Set(row, 2, new Vector4(0, 1, 0, -1)); }
+        public void Dye(Color upper, Color lower, Color head, bool on) { float k = on ? .55f : 0; Rows.Set(row, 3, new Vector4(upper.r, upper.g, upper.b, k)); Rows.Set(row, 4, new Vector4(lower.r, lower.g, lower.b, k)); Rows.Set(row, 5, new Vector4(head.r, head.g, head.b, k)); }
+
         // ---- what the game asks for ----
         public override void Hold(WeaponModel r, WeaponModel l)
         {

@@ -99,7 +99,7 @@ namespace ZB.Play
         static string AmmoKey(string id, int hand) { return hand == 1 ? id + "/left" : id; }
         Gun Draw(string id, int hand)
         {
-            var d = Arsenal.At(id, Arsenal.TierFor(mastery[Arsenal.Get(id).index])); var g = new Gun { def = d, model = Make.Weapon(id, d.tier) }; if (g.model) { g.model.id = id; g.model.tier = d.tier; }
+            var d = Gear.Tuned(Arsenal.At(id, Arsenal.TierFor(mastery[Arsenal.Get(id).index]))); int look = Gear.IsRelic(id) ? 3 : d.tier; var g = new Gun { def = d, model = Make.Weapon(id, look) }; if (g.model) { g.model.id = id; g.model.tier = look; }
             g.ammo = spareAmmo.TryGetValue(AmmoKey(id, hand), out int left) ? left : Magazine(d); return g;
         }
         void PutAway(Gun g)
@@ -142,7 +142,7 @@ namespace ZB.Play
         void Evolve()
         {
             if (!evolved || swing != null || move != Move.Free || hands[0].reload > 0 || hands[1] != null && hands[1].reload > 0) return; evolved = false; bool changed = false;
-            foreach (var g in hands) { if (g == null) continue; int t = Arsenal.TierFor(mastery[g.def.index]); if (t == g.def.tier) continue; g.def = Arsenal.At(g.def.id, t); changed = true; }
+            foreach (var g in hands) { if (g == null) continue; int t = Arsenal.TierFor(mastery[g.def.index]); if (t == g.def.tier) continue; g.def = Gear.Tuned(Arsenal.At(g.def.id, t)); changed = true; }
             if (changed) { float keep = busy; Carry(hands[0].def.id, hands[1]?.def.id); busy = keep; }
         }
 

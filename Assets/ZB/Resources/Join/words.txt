@@ -39,3 +39,266 @@ act.up	Forward	Avancer
 act.down	Back	Reculer
 act.left	Left	Gauche
 act.right	Right	Droite
+act.map	Map	Plan
+menu.outfit	Shelter	Abri
+pause.map	Map	Plan
+pause.outfit	Outfit	Tenue
+folk.mara	Mara	Mara
+folk.mara.full	Mara Vasseur	Mara Vasseur
+folk.mara.role	Armourer, canal workshop	Armurière, atelier du canal
+folk.lenoir	Dr Lenoir	Dr Lenoir
+folk.lenoir.full	Dr Lenoir	Dr Lenoir
+folk.lenoir.role	Street doctor	Médecin de rue
+folk.nocturne	Nocturne	Nocturne
+folk.nocturne.full	Nocturne	Nocturne
+folk.nocturne.role	Relics and rumours	Reliques et rumeurs
+folk.shut	Closed until the street is clear	Fermé tant que la rue n’est pas dégagée
+talk.mara	Talk to Mara	Parler à Mara
+talk.lenoir	Talk to Dr Lenoir	Parler au Dr Lenoir
+talk.nocturne	Talk to Nocturne	Parler à Nocturne
+talk.wares	Counter	Comptoir
+talk.jobs	Contracts	Contrats
+talk.buy	Buy	Acheter
+talk.owned	Yours	À vous
+talk.level	From level {0}	À partir du niveau {0}
+talk.dear	{0} coins short	Il manque {0} pièces
+talk.nothing	Nothing for now. Come back after the next wave.	Rien pour l’instant. Revenez après la prochaine vague.
+prompt.work	{0}%	{0} %
+prompt.take	Take it	Prendre
+street.skip	Call the next wave	Appeler la prochaine vague
+mara.hello	You came on foot? Good. Engines call them. I am Mara. If it shoots, cuts or shuts, I can make it do so for longer.	Vous êtes à pied ? Tant mieux, les moteurs les attirent. Moi, c’est Mara. Ce qui tire, coupe ou ferme, je le fais durer.
+mara.1	Put it on the bench. No, slowly. It has had a worse night than you.	Posez-la sur l’établi. Non, doucement. Elle a passé une pire nuit que vous.
+mara.2	I cut a notch in every weapon that leaves here. I would like to see this one again.	Je fais une encoche à chaque arme qui sort d’ici. Celle-ci, j’aimerais la revoir.
+mara.3	You hear the canal? It used to be louder than this. Everything did.	Vous entendez le canal ? Avant, il faisait plus de bruit. Tout en faisait plus.
+mara.4	Coins are for the metal. The work I do anyway.	Les pièces, c’est pour le métal. Le travail, je le ferais de toute façon.
+mara.ready	You have it. I can tell from the way you walk.	Vous l’avez. Ça se voit à votre démarche.
+mara.bell	It stopped ringing. I had forgotten what the square sounds like.	Elle ne sonne plus. J’avais oublié le bruit que fait la place.
+mara.hurt	See Lenoir first. I repair things, not people.	Passez d’abord voir Lenoir. Je répare les choses, pas les gens.
+mara.thanks	Good. Now bring it back.	Bien. Maintenant, rapportez-la.
+lenoir.hello	Sit down before you fall down. Lenoir. I keep the register of those nobody came back for. Do not make me write your name in it.	Asseyez-vous avant de tomber. Lenoir. Je tiens le registre de ceux qu’on n’est pas revenu chercher. Ne m’obligez pas à y écrire votre nom.
+lenoir.1	Clean water, clean hands, clean cloth. In that order, if we are lucky.	De l’eau propre, des mains propres, du linge propre. Dans cet ordre, avec un peu de chance.
+lenoir.2	There is always one more bed to prepare.	Il reste toujours un lit à préparer.
+lenoir.3	The missing are in pencil. I keep an eraser.	Les disparus sont au crayon. J’ai gardé une gomme.
+lenoir.4	You are bleeding on my floor. That is what it is for.	Vous saignez sur mon carrelage. Il est là pour ça.
+lenoir.ready	You are back, and not alone in your pockets. Show me.	Vous revenez, et pas les poches vides. Montrez-moi.
+lenoir.bell	The bell is down? Then I can sleep. An hour, perhaps.	La cloche est tombée ? Alors je peux dormir. Une heure, peut-être.
+lenoir.hurt	Do not talk. Hold this. Press harder.	Ne parlez pas. Tenez ça. Appuyez plus fort.
+lenoir.thanks	Keep the dressing dry. I know. Try.	Gardez le pansement au sec. Je sais. Essayez.
+nocturne.hello	You have a courier’s shoes and a debtor’s eyes. We will get along. They call me Nocturne. The rest costs extra.	Des chaussures de coursier et un regard de débiteur : on va s’entendre. On m’appelle Nocturne. Le reste est en supplément.
+nocturne.1	Everything I sell is true. What I leave out is free.	Tout ce que je vends est vrai. Ce que je tais est gratuit.
+nocturne.2	Someone still broadcasts the evacuation schedule. Nobody ever asks who.	Quelqu’un diffuse encore les horaires d’évacuation. Personne ne demande jamais qui.
+nocturne.3	That coat belonged to a man who paid on time. I miss him.	Ce manteau appartenait à un homme qui payait à l’heure. Il me manque.
+nocturne.4	Streets have names so that we can say where we lost each other.	Les rues ont des noms pour qu’on sache dire où l’on s’est perdus.
+nocturne.ready	You found it. I had a small bet against you. No hard feelings.	Vous avez trouvé. J’avais un petit pari contre vous. Sans rancune.
+nocturne.bell	So bronze can bleed. That will change the prices.	Le bronze peut donc saigner. Les prix vont bouger.
+nocturne.hurt	If you die here I keep the boots. Fair warning.	Si vous mourez ici, je garde les bottes. À bon entendeur.
+nocturne.thanks	A pleasure. We never met.	Un plaisir. On ne s’est jamais vus.
+ware.ammo	Full pouches	Poches pleines
+ware.ammo.t	Every weapon refilled, two throwables more.	Toutes les armes rechargées, deux projectiles de plus.
+ware.plates	Steel plates	Plaques d’acier
+ware.plates.t	60 armour for tonight.	60 de blindage pour cette nuit.
+ware.file	Filed and fitted	Lime et réglage
+ware.file.t	650 mastery for the weapon in your hands. She charges more each time.	650 de maîtrise pour l’arme que vous avez en main. Plus cher à chaque fois.
+ware.dress	Proper care	Vrais soins
+ware.dress.t	All wounds dressed. Full health.	Toutes les plaies pansées. Santé complète.
+ware.tonic	Camphor tonic	Tonique au camphre
+ware.tonic.t	25 more health until morning. Three bottles at most.	25 de santé en plus jusqu’au matin. Trois flacons au plus.
+ware.rumour	A useful rumour	Une rumeur utile
+ware.rumour.t	One more chance to ask for other coupons.	Une occasion de plus de demander d’autres bons.
+ware.envelope	Sealed envelope	Enveloppe scellée
+ware.envelope.t	One upgrade, chosen by someone else.	Une amélioration, choisie par quelqu’un d’autre.
+ware.envelope.got	Inside: “{0}”. You did not get it from me.	Dedans : « {0} ». Ça ne vient pas de moi.
+gear.scout.head	Pathfinder cap	Casquette d’éclaireur
+gear.scout.chest	Pathfinder coat	Veste d’éclaireur
+gear.scout.legs	Pathfinder boots	Bottes d’éclaireur
+gear.warden.head	Bastion helmet	Casque Bastion
+gear.warden.chest	Bastion vest	Gilet Bastion
+gear.warden.legs	Bastion guards	Jambières Bastion
+gear.reaper.head	Revenant hood	Capuche de revenant
+gear.reaper.chest	Revenant coat	Manteau de revenant
+gear.reaper.legs	Revenant boots	Bottes de revenant
+relic.ash	Ashbringer	Cendreuse
+relic.ash.t	Relic katana. 35% more damage; its cuts set dry enemies on fire for 3 seconds.	Katana relique. 35 % de dégâts en plus ; ses coupes enflamment les ennemis secs pendant 3 secondes.
+relic.storm	Tempest	Tempête
+relic.storm.t	Relic arc projector. 20% more damage, and the current jumps to 3 more targets. It can be carried without training.	Projecteur d’arc relique. 20 % de dégâts en plus, et le courant saute vers 3 cibles de plus. Se porte sans formation.
+relic.void	Black Star	Étoile noire
+relic.void.t	Relic launcher. 25% more damage, blasts 35% wider. It can be carried without training.	Lanceur relique. 25 % de dégâts en plus, explosions 35 % plus larges. Se porte sans formation.
+outfit.head	Head	Tête
+outfit.chest	Chest	Buste
+outfit.legs	Legs	Jambes
+outfit.relic	Relic	Relique
+outfit.dye	Cloth	Tissu
+outfit.camp	Shelter	Abri
+outfit.wear	Wear	Porter
+outfit.off	Take off	Retirer
+outfit.carry	Carry	Emporter
+outfit.missing	Not found yet	Pas encore trouvée
+outfit.health	Health	Santé
+outfit.guard	Resistance	Résistance
+outfit.damage	Damage	Dégâts
+outfit.speed	Speed	Vitesse
+outfit.dye.t	The colour of your clothes. It changes nothing else.	La couleur de vos vêtements. Rien d’autre ne change.
+dye.olive	Field olive	Vert olive
+dye.ivory	Rescue ivory	Ivoire
+dye.rust	Oxide red	Rouge oxyde
+dye.slate	Storm slate	Ardoise
+camp.rank	{0} of {1}	{0} sur {1}
+camp.build	Pay	Payer
+camp.vitality	A second mattress	Un second matelas
+camp.vitality.t	Everyone sleeps better. 10 more health to start with, each time.	Tout le monde dort mieux. 10 de santé de plus au départ, à chaque fois.
+camp.firepower	The cellar range	Le stand de la cave
+camp.firepower.t	Bottles on a beam. 5% more weapon damage, each time.	Des bouteilles sur une poutre. 5 % de dégâts d’arme en plus, à chaque fois.
+camp.mobility	The stairwell	La cage d’escalier
+camp.mobility.t	Six floors, twice a day. 4% more speed, each time.	Six étages, deux fois par jour. 4 % de vitesse en plus, à chaque fois.
+camp.supply	The larder shelf	L’étagère du cellier
+camp.supply.t	Somebody always finds something. One more throwable to start with, each time.	Quelqu’un trouve toujours quelque chose. Un projectile de plus au départ, à chaque fois.
+map.title	Map	Plan
+map.jobs	In your pocket	Dans votre poche
+map.nojobs	No contract yet. The three who stayed always need something.	Pas encore de contrat. Les trois qui sont restés ont toujours besoin de quelque chose.
+map.zoom	Closer	De près
+map.set	Marked. Follow the arrow.	Marqué. Suivez la flèche.
+map.way	Your mark	Votre marque
+map.exit	Way out	Sortie
+map.crate	Supply crate	Caisse de vivres
+map.none	No plan of this place exists.	Il n’existe aucun plan de cet endroit.
+town.saint-roch	Saint-Roch	Saint-Roch
+town.port-des-cendres	Port des Cendres	Port des Cendres
+rue.grande	Grande Rue	Grande Rue
+rue.ouest	Western Rampart	Rempart Ouest
+rue.est	Eastern Rampart	Rempart Est
+rue.nord	Northern Rampart	Rempart Nord
+rue.sud	Quai Sud	Quai Sud
+rue.mail	Rue du Mail	Rue du Mail
+rue.halle	Rue de la Halle	Rue de la Halle
+rue.moulin	Rue du Moulin	Rue du Moulin
+rue.gare	Rue de la Gare	Rue de la Gare
+rue.parc	Rue du Parc	Rue du Parc
+rue.pompe	Rue de la Pompe	Rue de la Pompe
+rue.tanneurs	Rue des Tanneurs	Rue des Tanneurs
+rue.orme	Rue de l’Orme	Rue de l’Orme
+rue.cloitre	Rue du Cloître	Rue du Cloître
+rue.sacristie	Rue de la Sacristie	Rue de la Sacristie
+rue.chat	Rue du Chat	Rue du Chat
+rue.forge	Rue de la Forge	Rue de la Forge
+event.cache	Supply drop	Largage
+event.cache.t	A red light, a crate. They have seen it too.	Une lumière rouge, une caisse. Eux aussi l’ont vue.
+event.cache.won	Drop secured	Largage récupéré
+event.cache.lost	The crate was torn open before you came.	La caisse a été éventrée avant vous.
+event.relay	Dead air	Silence radio
+event.relay.t	A radio is calling. Stand by it until the message is through.	Une radio appelle. Restez à côté jusqu’à la fin du message.
+event.relay.hold	Transmitting {0}%	Transmission {0} %
+event.relay.won	Message received	Message reçu
+event.relay.lost	The battery died in the middle of a word.	La batterie a lâché au milieu d’un mot.
+event.hunt	The night watch	La garde de nuit
+event.hunt.t	One of them still wears the uniform. Bring it down.	L’un d’eux porte encore l’uniforme. Abattez-le.
+event.hunt.won	Watch relieved	La garde est relevée
+event.rescue	A lamp behind a shutter	Une lampe derrière un volet
+event.rescue.t	Somebody is still waiting. Fetch them, take them to the doctor.	Quelqu’un attend encore. Allez le chercher, menez-le au médecin.
+event.rescue.hold	Hold out your hand	Tendre la main
+event.rescue.follow	They are with you	Quelqu’un vous suit
+event.rescue.follow.t	To Dr Lenoir. Do not run too far ahead.	Chez le Dr Lenoir. Ne courez pas trop loin devant.
+event.rescue.won	One name erased	Un nom effacé
+event.rescue.lost	The lamp went out.	La lampe s’est éteinte.
+event.lost	Too late	Trop tard
+quest.new	New	Nouveau
+quest.story	Your own business	Une affaire personnelle
+quest.late	Only tonight, this late	Seulement à cette heure-ci
+quest.count	{0} of {1}	{0} sur {1}
+quest.done	Done	Terminé
+quest.accept	Accept	Accepter
+quest.follow	Follow	Suivre
+quest.claim	Collect	Encaisser
+quest.pays	Pays	Paie
+quest.coins	coins	pièces
+quest.ready	Contract done	Contrat rempli
+quest.back.mara	Go and see Mara.	Passez voir Mara.
+quest.back.lenoir	Go and see Dr Lenoir.	Passez voir le Dr Lenoir.
+quest.back.nocturne	Go and see Nocturne.	Passez voir Nocturne.
+quest.quarter	Added to your plan.	Ajoutée à votre plan.
+quest.recruit	Someone joins you	Quelqu’un vous rejoint
+meet.saint	“I am Inès. Most people call me Saint; it was not my idea.” She goes out with you from the next night on.	« Je suis Inès. On m’appelle Saint, ce n’était pas mon idée. » Elle peut sortir dès la prochaine nuit.
+meet.torque	“Malik Diallo. Torque, if we are working. There are people out there, and I owe them a ride.” He can go out from the next night on.	« Malik Diallo. Torque, si on travaille. Il reste des gens dehors et je leur dois un trajet. » Il peut sortir dès la prochaine nuit.
+meet.vesper	“You found my list. I am Aya.” She can go out from the next night on.	« Vous avez trouvé ma liste. Je suis Aya. » Elle peut sortir dès la prochaine nuit.
+q.scout-contacts	A name at every door	Un nom à chaque porte
+q.scout-contacts.t	Meet Lenoir, Mara and Nocturne. A courier without addresses is only someone running.	Rencontrez Lenoir, Mara et Nocturne. Un coursier sans adresses n’est que quelqu’un qui court.
+q.scout-contacts.end	Three doors still open. And somebody called on the radio tonight: a medic, before the relay failed.	Trois portes encore ouvertes. Et quelqu’un a appelé à la radio cette nuit : une soignante, avant que le relais ne lâche.
+q.scout-districts	The route she took	Le chemin qu’elle a pris
+q.scout-districts.t	Walk four streets to their heart, then report to Nocturne. The ambulances stopped somewhere along them.	Allez jusqu’au cœur de quatre rues, puis allez voir Nocturne. Les ambulances se sont arrêtées quelque part par là.
+q.scout-districts.end	It ends near the dead relay. The same detour you used to take to avoid patrols, I am told.	Il s’arrête près du relais muet. Le détour que vous preniez vous-même pour éviter les patrouilles, me dit-on.
+q.scout-signal	Someone is still listening	Quelqu’un écoute encore
+q.scout-signal.t	Hold the street around a calling radio. A medic’s broken message keeps repeating.	Tenez la rue autour d’une radio qui appelle. Le message coupé d’une soignante se répète.
+q.scout-signal.end	She answered. She is washing her hands in the next room, as if it were a Tuesday.	Elle a répondu. Elle se lave les mains dans la pièce d’à côté, comme un mardi.
+q.medic-cases	Two cases, one promise	Deux caisses, une promesse
+q.medic-cases.t	Open two supply crates. Sort what can still be used for the street rounds.	Ouvrez deux caisses de vivres. Triez ce qui peut encore servir aux tournées.
+q.medic-cases.end	Most of the dressings are ruined. Enough survived to make the next round matter.	La plupart des pansements sont perdus. Il en reste assez pour que la prochaine tournée compte.
+q.medic-runners	A corridor for the living	Un couloir pour les vivants
+q.medic-runners.t	Put down twelve runners. They cut off every approach to the doctor’s door.	Abattez douze coureurs. Ils coupent tous les accès à la porte du médecin.
+q.medic-runners.end	It is quieter outside. An engine answered from Mara’s side of town.	C’est plus calme dehors. Un moteur a répondu du côté de chez Mara.
+q.medic-watch	Until the relief arrives	Jusqu’à la relève
+q.medic-watch.t	Reach wave 6, then see Mara. A stranded mechanic is trying to get through.	Atteignez la vague 6, puis allez voir Mara. Un mécanicien bloqué essaie de passer.
+q.medic-watch.end	He made it, on foot, carrying the carburettor. He has not given up on the engine.	Il est arrivé, à pied, le carburateur sous le bras. Il n’a pas renoncé au moteur.
+q.biker-tools	Something worth repairing	Quelque chose à réparer
+q.biker-tools.t	Mara’s precision tools were left in the Rue des Tanneurs. Bring them back to her.	Les outils de précision de Mara sont restés rue des Tanneurs. Rapportez-les-lui.
+q.biker-tools.end	She lays them out in a row. For the first time this feels like a repair.	Elle les aligne. Pour la première fois, ça ressemble à une réparation.
+q.biker-convoy	The delivery that never came	La livraison jamais arrivée
+q.biker-convoy.t	Secure a supply drop on the old delivery route.	Récupérez un largage sur l’ancienne route de livraison.
+q.biker-convoy.end	Someone was there first: neat cuts, and a list of names pinned under the lid.	Quelqu’un est passé avant : des coupes nettes, et une liste de noms épinglée sous le couvercle.
+q.biker-blockade	No road belongs to them	Aucune route n’est à eux
+q.biker-blockade.t	Bring down six brutes or armoured infected, then speak to Nocturne about the list.	Abattez six brutes ou blindés, puis parlez de la liste à Nocturne.
+q.biker-blockade.end	I know that handwriting. She is waiting outside. She does not like waiting inside.	Je connais cette écriture. Elle attend dehors. Elle n’aime pas attendre dedans.
+q.ronin-enforcer	The first name	Le premier nom
+q.ronin-enforcer.t	Bring down the marked one of the night watch. The uniform is familiar.	Abattez le marqué de la garde de nuit. L’uniforme rappelle quelqu’un.
+q.ronin-enforcer.end	She crosses out a name without celebrating.	Elle raye un nom, sans fêter ça.
+q.ronin-confessor	Bells do not confess	Les cloches n’avouent pas
+q.ronin-confessor.t	Bring down the Bell Warden, then come back to Nocturne.	Abattez le Gardien de la cloche, puis revenez voir Nocturne.
+q.ronin-confessor.end	The square is silent. She keeps the list but turns it over: there is room for the names of the living.	La place se tait. Elle garde la liste mais la retourne : il y a de la place pour les noms des vivants.
+q.ronin-covenant	The names we keep	Les noms que l’on garde
+q.ronin-covenant.t	Bring two people home from behind their shutters.	Ramenez chez eux deux de ceux qui attendent derrière leurs volets.
+q.ronin-covenant.end	She puts the list away. Tomorrow’s route belongs to all of you.	Elle range la liste. La route de demain est à vous tous.
+q.mercy	Mercy on the streets	Pitié pour les rues
+q.mercy.t	Put down 20 of the infected. They were patients of mine, most of them.	Abattez 20 infectés. La plupart étaient mes patients.
+q.lamp	A lamp behind a shutter	Une lampe derrière un volet
+q.lamp.t	During a wave, someone may light a lamp. Fetch them and bring them to me.	Pendant une vague, quelqu’un allume parfois une lampe. Allez le chercher et amenez-le-moi.
+q.medicine	Medicine before morning	Des remèdes avant le matin
+q.medicine.t	A sealed box was left in the Rue de la Gare the night the trains stopped. I need it.	Une boîte scellée est restée rue de la Gare la nuit où les trains se sont arrêtés. Il me la faut.
+q.runner	A message for Mara	Un message pour Mara
+q.runner.t	Take this to Mara. Do not read it. You will read it.	Portez ça à Mara. Ne le lisez pas. Vous allez le lire.
+q.runner.given	From Lenoir? “Eat something.” Seven years, and always the same letter.	De Lenoir ? « Mangez quelque chose. » Sept ans, et toujours la même lettre.
+q.hunters	Fast company	Mauvaises rencontres
+q.hunters.t	Put down 12 runners. My patients cannot outrun them.	Abattez 12 coureurs. Mes patients ne courent pas aussi vite.
+q.nightshift	Night shift	Garde de nuit
+q.nightshift.t	Hold out until wave 6. I will leave the light on.	Tenez jusqu’à la vague 6. Je laisse la lumière allumée.
+q.night-hunt	Until the lamps go out	Jusqu’à l’extinction des lampes
+q.night-hunt.t	Put down 18 more, from the fifth wave on. The late rounds must be clear.	Abattez-en encore 18, à partir de la cinquième vague. Les tournées de nuit doivent passer.
+q.watch	No one left behind	Ne laisser personne
+q.watch.t	Answer three different calls: a drop, a radio, a lamp, a uniform. I will know.	Répondez à trois appels différents : un largage, une radio, une lampe, un uniforme. Je le saurai.
+q.salvage	A coat against the dark	Un manteau contre le noir
+q.salvage.t	Open two supply crates. I need the straps and the plates.	Ouvrez deux caisses de vivres. Il me faut les sangles et les plaques.
+q.tools	Tools of the trade	Les outils du métier
+q.tools.t	My second-best files are still in the Rue du Moulin. I had to choose what to carry.	Mes limes de rechange sont restées rue du Moulin. J’ai dû choisir quoi emporter.
+q.convoy	Last delivery	Dernière livraison
+q.convoy.t	Secure a supply drop before they do.	Récupérez un largage avant eux.
+q.enforcer	Break the blockade	Forcer le barrage
+q.enforcer.t	One of the night watch still stands guard. Relieve it.	Un de la garde de nuit est encore à son poste. Relevez-le.
+q.armoured	Crack the shell	Fendre la coque
+q.armoured.t	Bring down 6 brutes or armoured infected. Aim where the plates meet.	Abattez 6 brutes ou blindés. Visez la jointure des plaques.
+q.wardrobe	Ready for the night	Tenue de nuit
+q.wardrobe.t	Wear something on your head, your chest and your legs. I mean it.	Portez quelque chose sur la tête, le buste et les jambes. Je suis sérieuse.
+q.night-courier	Medicine after midnight	Des remèdes après minuit
+q.night-courier.t	Take the insulated box to Lenoir. It cannot wait for the morning.	Portez la boîte isolée à Lenoir. Elle ne peut pas attendre le matin.
+q.night-courier.given	Still cold. Tell her she packs better than the hospital did.	Encore froid. Dites-lui qu’elle emballe mieux que l’hôpital.
+q.signal	The voice below	La voix d’en bas
+q.signal.t	Stand by a calling radio until its message is through. Then tell me what it said.	Restez près d’une radio qui appelle jusqu’au bout du message. Puis dites-moi ce qu’elle disait.
+q.atlas	Names of the lost	Les noms des disparus
+q.atlas.t	Walk four streets to their heart. I am writing down who lived there.	Allez jusqu’au cœur de quatre rues. J’écris qui y vivait.
+q.survey	Beyond the barricades	Au-delà des barricades
+q.survey.t	Nine streets. I will need more paper.	Neuf rues. Il me faudra plus de papier.
+q.bell	The bell goes quiet	La cloche se tait
+q.bell.t	Bring down the Bell Warden. I have a blade that has been waiting for that.	Abattez le Gardien de la cloche. J’ai une lame qui n’attend que ça.
+q.night-atlas	Where the streetlights end	Là où s’arrêtent les lampadaires
+q.night-atlas.t	Visit three streets after the fifth wave. They are not the same streets, that late.	Visitez trois rues après la cinquième vague. À cette heure, ce ne sont plus les mêmes rues.
+q.covenant	Keep the lights on	Garder la lumière
+q.covenant.t	Bring down the warden twice more. Some things only believe it the second time.	Abattez encore deux fois un gardien. Certaines choses n’y croient qu’à la deuxième.
+tip.folk	Someone is up	Quelqu’un veille
+tip.folk.t	Between two waves, Mara, Lenoir and Nocturne open their counters. Follow their marks.	Entre deux vagues, Mara, Lenoir et Nocturne ouvrent leur comptoir. Suivez leurs marques.
+outfit.nothing	Nothing to put on yet. Mara, Lenoir and Nocturne all have something for sale.	Rien à mettre pour l’instant. Mara, Lenoir et Nocturne ont chacun de quoi vous habiller.

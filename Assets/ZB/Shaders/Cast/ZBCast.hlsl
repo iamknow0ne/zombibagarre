@@ -55,7 +55,7 @@ void CastSurf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV0, 
     oAlb = .5; oN = NRM; Metal = 0; Smooth = .4; AO = 1; Emis = 0; Alp = 1; Cut = .5; Sss = 0;
 #ifndef SHADERGRAPH_PREVIEW
     float3 rest = UV1.xyz; int kind = (int)(UV2.w + .5); float slice = floor(UV0.z + .5), edge = UV2.y, vao = UV2.z;
-    float4 r0 = zbRow(Row, 0), r2 = zbRow(Row, 2), r8 = zbRow(Row, 8);     // sick, blood, dirt, seed | tatter, wet, fade, infected | cuts, wounds, mouth height
+    float4 r0 = zbRow(Row, 0), r2 = zbRow(Row, 2), r8 = zbRow(Row, 8); float living = r2.w < -.5 ? 1 : 0; r2.w = max(r2.w, 0);     // sick, blood, dirt, seed | tatter, wet, fade, infected | cuts, wounds, mouth height
     int cuts = (int)(r8.x + .5), wounds = (int)(r8.y + .5);
     float3 seed = float3(r0.w, r0.w * 1.7, r0.w * 2.3) * 7.13;
     float4 n2 = zbNoise(rest * 3.7 + seed.zxy), n3 = zbNoise(rest * 13 + seed);
@@ -81,6 +81,10 @@ void CastSurf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV0, 
     float3 N = normalize(NRM); if (!FACE) N = -N;
     float3 bump = 0; float2 nx = 0; float4 m = float4(0, 1, 0, .4);
     if (slice >= 0) { nx = SAMPLE_TEXTURE2D_ARRAY(Nrm.tex, Nrm.samplerstate, UV0.xy, slice).xy * 2 - 1; m = SAMPLE_TEXTURE2D_ARRAY(Msk.tex, Msk.samplerstate, UV0.xy, slice); }
+    if (living > .5 && kind == K_SKIN && slice >= 0)   // a townsperson who never fell ill wears the same face without its sores: colour from far away, only a hint of the marks
+    {
+        float3 soft = SAMPLE_TEXTURE2D_ARRAY_LOD(Sheet.tex, Sheet.samplerstate, UV0.xy, slice, 5).rgb; float far = dot(soft, float3(.3, .59, .11)), near = dot(c.rgb, float3(.3, .59, .11)); c.rgb = lerp(far.xxx, soft, .8) / max(far, .01) * lerp(far, max(near, far * .72), .34);
+    }
     float3 alb = c.rgb; float sm = m.a, met = m.r, ao = m.g * vao; float sss = 0;
     if (kind != K_EYE && kind != K_HAIR)
     {

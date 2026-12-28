@@ -15,7 +15,7 @@ namespace ZB
     [Serializable] public class PlanWall { public float[][] p; public float h; }
     [Serializable] public class Plan
     {
-        public float size; public PlanHouse[] buildings; public object[][] props, lamps, cars; public Dictionary<string, PlanStreet> streets; public PlanWall[] walls; public float[][] ends, gates, caches, start, probes, papers, blood;
+        public float size; public PlanHouse[] buildings; public object[][] props, lamps, cars; public Dictionary<string, PlanStreet> streets; public PlanWall[] walls; public float[][] ends, gates, caches, start, probes, papers, blood; public Dictionary<string, float[]> folk;     // optional: where the three keep their counters
     }
 
     // Loads the parts the town is made of: the facade kit, cars, street things and scanned props.

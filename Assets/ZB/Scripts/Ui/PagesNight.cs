@@ -52,7 +52,7 @@ namespace ZB.Ui
         {
             Kit.Pic(top, UiRoot.Tall ? "Art/shade_down" : "Art/shade_left", "title-shade"); var l = Kit.Div(top, "pause-left"); Kit.Plate(l, Txt.T("pause.title")); var m = Kit.Div(l, "menu");
             first = Item(m, Txt.T("pause.resume"), Back); Item(m, Txt.T(Run.view == View.Top ? "pause.view.shoulder" : "pause.view.top"), () => { Cmd.SwitchView(Run.view == View.Top ? "shoulder" : "top"); UiRoot.Rebuild(); });
-            Item(m, Txt.T("pause.settings"), () => UiRoot.I.Push(new SettingsPage())); Item(m, Txt.T("pause.restart"), () => Cmd.Restart()); Item(m, Txt.T("pause.quit"), () => Cmd.Quit());
+            Item(m, Txt.T("pause.map"), () => UiRoot.I.Push(new MapPage())); Item(m, Txt.T("pause.outfit"), () => UiRoot.I.Push(new OutfitPage())); Item(m, Txt.T("pause.settings"), () => UiRoot.I.Push(new SettingsPage())); Item(m, Txt.T("pause.restart"), () => Cmd.Restart()); Item(m, Txt.T("pause.quit"), () => Cmd.Quit());
             var s = Kit.Pic(top, "Art/slip", "pockets"); Kit.Text(s, Txt.T("hud.wave", Run.wave) + ", " + Txt.Clock(Run.time), "slip-title"); Kit.Text(s, Txt.T("pause.build"), "pockets-head"); var list = Kit.Scroll(s, "pockets-list");
             if (Run.owned.Count == 0) Kit.Text(list, Txt.T("pause.build.none"), "slip-text"); foreach (var c in Run.owned) { var r = Kit.Div(list, "pocket"); Kit.Icon(r, string.IsNullOrEmpty(c.icon) ? "book" : c.icon, "pocket-icon"); Kit.Text(r, Txt.CardName(c), "pocket-name"); r.Add(new Dots()); Kit.Text(r, Roman(c.rank), "pocket-rank"); }
         }

@@ -1,0 +1,3 @@
+#!/bin/zsh
+# Portraits of living looks on one sheet: faces.sh a,b,c -> Captures/faces/sheet.jpg
+cd "$(dirname "$0")/../../../.."; G=Assets/ZB/Editor/Game/gd.sh; rm -rf Captures/faces; mkdir -p Captures/faces; $G "set Run.hint x" >/dev/null; $G "Ui.UiDev.Faces $1" >/dev/null; for i in {1..70}; do [[ $($G "get Run.hint") == faces ]] && break; sleep 1; done; mv Assets/ZB/Resources/Ui/Photos/face_*.png Captures/faces/; rm -f Assets/ZB/Resources/Ui/Photos/face_*.meta; cd Captures; ffmpeg -loglevel error -y -pattern_type glob -i "faces/face_*.png" -vf "scale=320:-1,tile=5x3" -frames:v 1 -update 1 faces/sheet.jpg

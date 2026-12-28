@@ -20,6 +20,9 @@ namespace ZB
         public List<BindPair> binds = new List<BindPair>();
         // what the player has met: kinds of infected, wardens, people, quarters of a town ("saint-roch/halles")
         public List<string> seen = new List<string>();
+        // clothes, relics, contracts, people who joined
+        public List<string> owned = new List<string>(), relics = new List<string>(), accepted = new List<string>(), claimed = new List<string>(), recruits = new List<string>(); public List<Pair> counts = new List<Pair>();
+        public string head = "", chest = "scout-chest-0", legs = "", relic = "", dye = "olive", tracked = "";
     }
 
     public static class Progress
@@ -73,7 +76,7 @@ namespace ZB
         static Profile Clean(Profile p)
         {
             p.xp = Mathf.Clamp(p.xp, 0, 1000000); p.coins = Mathf.Clamp(p.coins, 0, 1000000);
-            p.skills ??= new List<string>(); p.attributes ??= new List<Pair>(); p.shop ??= new List<Pair>(); p.settings ??= new List<Pair>(); p.binds ??= new List<BindPair>(); p.seen ??= new List<string>();
+            p.skills ??= new List<string>(); p.attributes ??= new List<Pair>(); p.shop ??= new List<Pair>(); p.settings ??= new List<Pair>(); p.binds ??= new List<BindPair>(); p.seen ??= new List<string>(); Gear.Clean(p); Play.Quests.Clean(p);
             // a save from before the dossier was kept: what that night must have shown
             void Must(string id, bool so) { if (so && !p.seen.Contains(id)) p.seen.Add(id); } Must("walker", p.kills > 0); Must("runner", p.bestWave >= 2); Must("spitter", p.bestWave >= 3); Must("warden", p.bestWave >= 4 || p.bosses > 0); Must("brute", p.bestWave >= 5); Must("armored", p.bestWave >= 5); Must("volatile", p.bestWave >= 6);
             int budget = Earned(LevelOf(p.xp).level);
@@ -141,6 +144,9 @@ namespace ZB
             P.coins -= cost; SetValue(P.shop, ware, rank + 1); return Yes();
         }
         public static void Respec() { P.skills.Clear(); P.attributes.Clear(); Yes(); }
+        public static int CountOf(string id) { return (int)Value(P.counts, id); }
+        public static void SetCount(string id, int n) { SetValue(P.counts, id, n); Save(); }
+        public static void AddCount(string id, int n) { SetCount(id, CountOf(id) + n); }
         public static bool Saw(string id) { return P.seen.Contains(id); }
         public static bool See(string id) { if (P.seen.Contains(id)) return false; P.seen.Add(id); Save(); return true; }
         static bool Yes() { Ev.Ui("buy"); Mirror(); Save(true); Changed(); return true; }
@@ -152,7 +158,7 @@ namespace ZB
         public static string WeaponLock(string id)
         {
             if (!Arsenal.Has(id)) return "Unknown weapon";
-            if (Settings.On("sandbox") || id == "carbine" || id == "katana") return "";
+            if (Settings.On("sandbox") || id == "carbine" || id == "katana" || Gear.IsRelic(id)) return "";
             foreach (var s in Skills.All) if (Array.IndexOf(s.weapons, id) >= 0) return P.skills.Contains(s.id) ? "" : "Learn " + s.name + ", level " + s.level;
             return "";
         }
@@ -170,7 +176,7 @@ namespace ZB
             foreach (var w in Skills.Shop) w.apply(s, WareOf(w.id));
             foreach (var a in Skills.Attributes) a.apply(s, AttributeOf(a.id));
             foreach (var id in P.skills) Skills.Get(id)?.apply?.Invoke(s);
-            Survivors.Get(hero).apply(s);
+            Gear.Apply(s); s.maxHealth += Play.Folk.Tonic; Survivors.Get(hero).apply(s);
             foreach (var c in Run.owned) { var f = Cards.Get(c.id); for (int r = 1; r <= c.rank; r++) f.apply(s, Cards.Boost[r - 1]); }
             return s;
         }

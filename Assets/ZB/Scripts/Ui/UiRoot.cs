@@ -110,6 +110,7 @@ namespace ZB.Ui
                 case "menu": Only(new TitlePage()); break;
                 case "pause": Only(new PausePage()); break;
                 case "cards": Only(new CardsPage()); break;
+                case "page": Only(StreetPage.Of(Run.page)); break;
                 case "dead": Only(new DeathPage()); break;
                 case "won": Only(new VictoryPage()); break;
                 default: Only(null); break;

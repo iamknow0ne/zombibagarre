@@ -28,7 +28,9 @@ namespace ZB.Joined
 
             Shots.Look = LookOfShot; Shots.Launched = (t, id) => { if (id != "acid") Fx.Trace(t, ArmsName(id)); }; Supplies.Look = LookOfSupply;
             AudioData.Rain = () => Climate.I ? Climate.I.rain : 0; AudioData.Lamps = () => lamps; AudioData.Fires = () => fires;
-            Words(); PlugUi();
+            Words(); PlugUi(); Hero.Dressed = DressHero; Folk.Paint = PaintFolk;
+            Quarters.Read = () => { var s = SaintRoch.S; if (!s || s.plan == null || s.plan.streets == null) return null; var l = new List<Quarters.Street_>(); foreach (var k in s.plan.streets) l.Add(new Quarters.Street_ { id = k.Key, w = k.Value.w, p = System.Array.ConvertAll(k.Value.p, q => new Vector2(q[0], q[1])) }); return l; };
+            MapPage.Plan = TownPlan;
         }
 
         // ---------- loading and new runs ----------
@@ -37,6 +39,19 @@ namespace ZB.Joined
             var make = Make.Foe; if (!wrapped) { wrapped = true; Make.Foe = (kind, seed) => { var b = make(kind, seed); Shadow(b, true); return b; }; } return CastPool.Warm(2);
         }
         static bool wrapped;
+        static void PaintFolk(Body b, string who)
+        {
+            if (!(b is HeroBody h)) return; Color skin = new Color(.93f, .69f, .55f), hair = new Color(.06f, .045f, .035f); if (who == "mara") hair = new Color(.17f, .055f, .025f); if (who == "lenoir") hair = new Color(.30f, .29f, .27f); if (who == "nocturne") { skin = new Color(.86f, .66f, .55f); hair = new Color(.012f, .012f, .014f); } h.Living(skin, hair);
+        }
+        static PlanOfTown drawn; static string drawnOf;
+        static PlanOfTown TownPlan()
+        {
+            var s = SaintRoch.S; if (!s || s.plan == null) return null; if (drawn != null && drawnOf == s.id) return drawn; drawnOf = s.id; drawn = new PlanOfTown { radius = Mathf.Max(60, s.bounds.extents.x + 2) }; float far = drawn.radius + 6;
+            foreach (var b in s.plan.buildings) { var c = b.p[0]; if (Mathf.Abs(c[0]) < far && Mathf.Abs(c[1]) < far) drawn.houses.Add((System.Array.ConvertAll(b.p, q => new Vector2(q[0], q[1])), b.ruin)); }
+            foreach (var p in s.plan.props) if ((string)p[0] is "tree" or "pollard" or "young") drawn.trees.Add(new Vector2(System.Convert.ToSingle(p[1]), System.Convert.ToSingle(p[3]))); drawn.streets.AddRange(Quarters.all); return drawn;
+        }
+        // The clothes take the colour of what is worn: upper body, belt and legs have their own tint in the cast's sheets.
+        static void DressHero(Body b) { if (b is HeroBody h) h.Dye(Gear.Cloth("chest"), Gear.Cloth("legs"), Gear.Cloth("head"), Gear.Outfit > 0 || Progress.P.dye != "olive"); }
 
         // The dead lie flat: after a few seconds nobody misses their shadow, and every lamp is spared drawing them.
         static readonly Queue<(Body b, float at)> cooling = new Queue<(Body, float)>();
@@ -74,7 +89,7 @@ namespace ZB.Joined
         }
 
         // ---------- fingers ----------
-        static readonly Dictionary<string, Do> buttons = new Dictionary<string, Do> { ["dodge"] = Do.Dodge, ["throw"] = Do.Throw, ["reload"] = Do.Reload, ["swap"] = Do.NextWeapon, ["focus"] = Do.Focus, ["use"] = Do.Interact };
+        static readonly Dictionary<string, Do> buttons = new Dictionary<string, Do> { ["dodge"] = Do.Dodge, ["throw"] = Do.Throw, ["reload"] = Do.Reload, ["swap"] = Do.NextWeapon, ["focus"] = Do.Focus, ["use"] = Do.Interact, ["map"] = Do.Map };
         static void Fingers()
         {
             if (Bot.on || Trials.running) return; if (Run.device != "touch") { if (Controls.feed == touch) Controls.feed = null; return; }

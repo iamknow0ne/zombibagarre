@@ -40,10 +40,10 @@ namespace ZB.Ui
         {
             top = host; var s = UiRoot.Safe;
             wound = Kit.Pic(host, "Art/wound", "fill wound"); focusVeil = Kit.Pic(host, "Art/vignette", "fill veil");
-            BuildMarks(host);
+            BuildMarks(host); pinHost = Kit.Div(host, "fill");
             var frame = Kit.Div(host, "fill frame"); frame.style.left = s.x; frame.style.top = s.y; frame.style.right = s.z; frame.style.bottom = s.w;
             BuildNight(frame); BuildBody(frame); BuildHands(frame); BuildMiddle(frame);
-            slips = Kit.Div(frame, "slips"); Listen(true);
+            slips = Kit.Div(frame, "slips"); pins = new Pins(pinHost, night.e); Listen(true);
         }
         public void Shut() { Listen(false); }
 
@@ -99,8 +99,9 @@ namespace ZB.Ui
         {
             top.Seen(shown); if (!shown) return; if (playing) clock += dt;
             if (clock > optionsAt || optionsAt > clock + 1) { optionsAt = clock + .5f; numbers = UiData.ShowNumbers(); hitMarks = UiData.ShowHitMarks(); markers = UiData.ShowMarkers(); calm = UiData.LessMotion(); }
-            TickBody(dt); TickHands(dt); TickNight(dt); TickMiddle(dt); TickMarks(dt, playing);
+            TickBody(dt); TickHands(dt); TickNight(dt); TickMiddle(dt); TickMarks(dt, playing); pins.Tick(Eye(), markers);
         }
+        readonly Pins pins; readonly VisualElement pinHost;
 
         void TickBody(float dt)
         {
@@ -171,11 +172,12 @@ namespace ZB.Ui
             }
             if (comboSize > 1) { comboSize = Mathf.MoveTowards(comboSize, 1, dt * 2); comboCount.Size(comboSize); }
             combo.Tick(clock, dt, seenStreak >= 5); comboPaint.Set(UiData.StreakLeft());
-            if (promptDevice != Nav.Device) { promptDevice = Nav.Device; seenHint = "\n"; } string hint = Run.hint ?? ""; if (hint == seenHint) return; seenHint = hint; promptBox.Seen(hint != ""); if (hint == "") return;
+            if (promptDevice != Nav.Device) { promptDevice = Nav.Device; seenHint = "\n"; } string hint = Run.hint ?? ""; if (hint == seenHint) return; bool sameWords = seenHint != "" && hint != "" && Head(seenHint) == Head(hint); seenHint = hint; promptBox.Seen(hint != ""); if (hint == "") return;
             // "{use} Open the crate": the word in braces is the action whose key is shown
             string act = "use", words = hint; if (hint[0] == '{') { int e = hint.IndexOf('}'); act = hint.Substring(1, e - 1); words = hint.Substring(e + 1).Trim(); }
-            promptKey.Clear(); Kit.Key(promptKey, act); promptText.Say(Txt.Any(words)); Kit.Play(promptBox, 110, t => { promptBox.style.opacity = t; promptBox.Move(0, (1 - t) * 10); });
+            promptKey.Clear(); promptKey.Seen(act != "none"); if (act != "none") Kit.Key(promptKey, act); promptText.Say(Txt.Prompt(words)); if (sameWords) return; Kit.Play(promptBox, 110, t => { promptBox.style.opacity = t; promptBox.Move(0, (1 - t) * 10); });
         }
+        static string Head(string s) { int i = s.IndexOf('|'); return i < 0 ? s : s.Substring(0, i); }
         float comboSize = 1; string promptDevice = "";
 
         // ---------- events ----------
@@ -245,6 +247,7 @@ namespace ZB.Ui
             {
                 for (int b = 0; b < 360; b += 10) { float x = At(b, w); if (x > 0 && x < w) Tick_(x, b % 90 == 0 ? 0 : b % 30 == 0 ? 10 : 6, 1.6f, ink); }
                 if (foes) foreach (var f in Run.foeSpots) { var d = f - hero; float x = At(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, w), far = new Vector2(d.x, d.z).magnitude; if (x > 0 && x < w && far < 45) Tick_(x, Mathf.Lerp(18, 7, far / 45), 3, hot); }
+                foreach (var m in Marks.all) { if (!(m.main || m.live || m.person)) continue; var d = m.at - hero; float x = At(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, w); if (x > 0 && x < w) Tick_(x, m.main ? 22 : 15, 4, m.live ? new Color(1, .55f, .2f) : new Color(.97f, .82f, .46f)); }
                 Tick_(w / 2, 4, 2, ink); return;
             }
             for (int i = 0; i <= 40; i++) Tick_(w * i / 40f, i % 10 == 0 ? 13 : i % 5 == 0 ? 9 : 5, 1.6f, ink);

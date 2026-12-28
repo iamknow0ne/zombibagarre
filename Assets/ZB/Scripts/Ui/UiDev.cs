@@ -45,6 +45,7 @@ namespace ZB.Ui
         // The running game exactly as a player would see it, HUD and all, from a windowless editor:  UiDev.Frame("Captures/x.jpg")
         public static void Frame(string file) { Live = true; Backdrop = null; UiRoot.Rebuild(); Shot(file, Eye.width, Eye.height, 1, .25f); }
 
+        public static void Sized(string file, int w, int h, float dense) { Live = true; Backdrop = null; Eye.width = Mathf.RoundToInt(w * dense); Eye.height = Mathf.RoundToInt(h * dense); Run.device = w < 1000 ? "touch" : "keyboard"; UiRoot.Rebuild(); Shot(file, w, h, dense, .6f); }
         // The interface at w x h points, drawn `dense` times finer, over `Backdrop` (or the camera), written as a JPEG.
         public static void Shot(string file, int w, int h, float dense = 1, float wait = .5f) { done = ""; It.StartCoroutine(It.Take(file, w, h, dense, wait)); }
         IEnumerator Take(string file, int w, int h, float dense, float wait)
@@ -90,6 +91,9 @@ namespace ZB.Ui
             }
         }
 #endif
+        // Faces of the living, to cast somebody: "worker,nurse" into Captures/faces.
+        public static void Faces(string looks) { It.StartCoroutine(It.Cast_(looks.Split(','))); }
+        IEnumerator Cast_(string[] looks) { Studio.Exposure = 7.7f; foreach (var l in looks) { done = ""; bool known = System.Array.IndexOf(ZB.Play.Folk.Ids, l) >= 0; var b = ZB.Play.Folk.Living(known ? ZB.Play.Folk.LookOf(l) : l, l).gameObject; yield return Photograph(640, b, known ? l : "face_" + l, 1.75f); } done = "faces"; Studio.Exposure = 8.3f; Run.hint = "faces"; }
         IEnumerator Photograph(int size, GameObject only, string onlyName, float onlyClose = 1)
         {
             var far = new Vector3(0, 400, 0); var g = new GameObject("studio"); g.transform.position = far; var c = new GameObject("lens").AddComponent<Camera>(); c.transform.SetParent(g.transform, false); c.fieldOfView = 24; c.nearClipPlane = .05f; c.farClipPlane = 60; c.clearFlags = CameraClearFlags.SolidColor; c.backgroundColor = new Color(.012f, .015f, .017f, 1); Studio.Prepare(c, g.transform);
@@ -107,6 +111,7 @@ namespace ZB.Ui
                 var m = j.make(); m.transform.SetPositionAndRotation(far, Quaternion.Euler(0, j.gun ? 90 : 198, 0)); for (int i = 0; i < 6; i++) { var body = m.GetComponent<Body>(); if (body) body.Drive(Vector3.zero, m.transform.forward, far + Vector3.up * 1.5f + m.transform.forward * 5, 0); yield return null; }
                 var b = new Bounds(far, Vector3.zero); bool any = false; foreach (var r in m.GetComponentsInChildren<Renderer>()) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
                 Vector3 look = b.center; float span = Mathf.Max(b.size.y, new Vector2(b.size.x, b.size.z).magnitude * (j.gun ? 1 : .6f)); if (j.close > 0) { look = new Vector3(b.center.x, b.max.y - b.size.y * .17f, b.center.z); span = b.size.y * .42f / j.close; look.y = b.max.y - span * .42f; }
+                var bd = m.GetComponent<Body>(); if (onlyClose > 1.5f && bd && bd.head) { look = bd.head.position + Vector3.up * .02f; span = .50f; }
                 c.transform.position = look + new Vector3(0, span * .04f, -span * .5f / Mathf.Tan(12 * Mathf.Deg2Rad) * 1.08f); c.transform.LookAt(look); for (int i = 0; i < 14; i++) yield return null; yield return null; yield return null;
                 var old = RenderTexture.active; RenderTexture.active = tex; var t = new Texture2D(size, size, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, size, size), 0, 0); t.Apply(); RenderTexture.active = old; File.WriteAllBytes(dir + j.name + ".png", t.EncodeToPNG()); Destroy(t); Destroy(m); yield return null;
             }
@@ -117,13 +122,14 @@ namespace ZB.Ui
     // The lamps of the little studio: warm key from the left, cold rim from behind, almost no fill.
     static class Studio
     {
+        public static float Exposure = 8.3f;
         public static void Prepare(Camera c, Transform root)
         {
             Lamp(root, new Vector3(-1.6f, 2.6f, -2.0f), new Color(1, .74f, .48f), 900); Lamp(root, new Vector3(1.9f, 2.5f, 1.7f), new Color(.50f, .70f, 1), 1500); Lamp(root, new Vector3(.8f, 1.1f, -3.0f), new Color(.62f, .74f, .86f), 110);
 #if !ZB_WEB
             var d = c.gameObject.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>(); d.clearColorMode = UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData.ClearColorMode.Color; d.backgroundColorHDR = new Color(.012f, .015f, .017f, 1); d.antialiasing = UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing; d.volumeLayerMask = 1 << 31;
             var v = new GameObject("studio volume") { layer = 31 }.AddComponent<UnityEngine.Rendering.Volume>(); v.transform.SetParent(root, false); v.isGlobal = true; v.profile = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>();
-            var e = v.profile.Add<UnityEngine.Rendering.HighDefinition.Exposure>(); e.mode.Override(UnityEngine.Rendering.HighDefinition.ExposureMode.Fixed); e.fixedExposure.Override(8.3f); var tone = v.profile.Add<UnityEngine.Rendering.HighDefinition.Tonemapping>(); tone.mode.Override(UnityEngine.Rendering.HighDefinition.TonemappingMode.ACES); var fog = v.profile.Add<UnityEngine.Rendering.HighDefinition.Fog>(); fog.enabled.Override(false);
+            var e = v.profile.Add<UnityEngine.Rendering.HighDefinition.Exposure>(); e.mode.Override(UnityEngine.Rendering.HighDefinition.ExposureMode.Fixed); e.fixedExposure.Override(Exposure); var tone = v.profile.Add<UnityEngine.Rendering.HighDefinition.Tonemapping>(); tone.mode.Override(UnityEngine.Rendering.HighDefinition.TonemappingMode.ACES); var fog = v.profile.Add<UnityEngine.Rendering.HighDefinition.Fog>(); fog.enabled.Override(false);
 #endif
         }
         static void Lamp(Transform root, Vector3 at, Color colour, float power)

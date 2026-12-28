@@ -13,7 +13,7 @@ namespace ZB.Play
         // ---------- start ----------
         public static void Begin()
         {
-            Run.wave = Run.kills = Run.score = Run.streak = 0; Run.waves = Campaign.TownWaves; Run.time = 0; Run.lull = 0; Run.owned.Clear(); Run.offer.Clear(); Run.hint = ""; Run.boss = null; Run.effects.Clear(); Cards.Forget(); told.Clear();
+            Run.wave = Run.kills = Run.score = Run.streak = 0; Run.waves = Campaign.TownWaves; Run.time = 0; Run.lull = 0; Run.owned.Clear(); Run.offer.Clear(); Run.hint = ""; Run.boss = null; Run.effects.Clear(); Cards.Forget(); told.Clear(); Folk.Begin(); Street.Clear();
             coldFor = streakLeft = deadFor = damageTaken = extraction = 0; clearedIn = -1; dropCount = finishers = 0; rerolls = 2; endless = extracting = false; Progress.P.runs++; Progress.Mirror();
         }
 
@@ -22,15 +22,23 @@ namespace ZB.Play
         {
             Run.time += dt; coldFor -= dt; if ((streakLeft -= dt) <= 0) Run.streak = 0;
             if (deadFor > 0 && (deadFor -= Clock.real * Clock.pace) <= 0) Game.I.Enter("dead");
-            if (!Hero.I.Alive) return; Waves.Tick(dt); Supplies.Tick(dt);
+            if (!Hero.I.Alive) return; Waves.Tick(dt); Supplies.Tick(dt); bool asked = Supplies.Busy || extracting; if (!asked) asked = Street.Tick(dt); else Street.Rest(dt); if (!asked) asked = Folk.Tick(dt); if (!asked) Skip(dt);
             if (clearedIn > 0 && (clearedIn -= dt) <= 0) AfterWave();
             if (Run.lull > 0 && (Run.lull -= dt) <= 0) { Run.lull = 0; NextWave(); }
             if (extracting) Extract(dt);
         }
 
+        // Nobody has to wait for the counters to close.
+        static float skipFor; static bool skipFresh;
+        static void Skip(float dt)
+        {
+            if (Run.lull < 4 || Run.wave == 0 || clearedIn > 0) { skipFor = 0; skipFresh = false; return; } if (!Controls.Held(Do.Interact)) { skipFor = 0; skipFresh = true; Run.hint = "{use} street.skip"; return; } if (!skipFresh) return;
+            skipFor += dt; Run.hint = "{use} prompt.work|" + Mathf.RoundToInt(Mathf.Clamp01(skipFor / .8f) * 100); if (skipFor > .8f) { Run.lull = 3; skipFor = 0; Run.hint = ""; Ev.Ui("click"); }
+        }
+        static float Lull => Folk.Any ? Run.wave == 1 ? 40 : 32 : Run.wave % 4 == 3 ? 12 : 8;      // time to reach a counter and back
         public static void NextWave()
         {
-            var h = Hero.I; h.armour = Mathf.Max(h.armour, h.stats.waveShield); if (Run.wave > 0) h.grenades += h.stats.waveGrenades; Waves.Begin(Run.wave + 1);
+            var h = Hero.I; h.armour = Mathf.Max(h.armour, h.stats.waveShield); if (Run.wave > 0) h.grenades += h.stats.waveGrenades; Waves.Begin(Run.wave + 1); Street.WaveBegan(Run.wave, Waves.Plan.boss != null);
             if (Run.wave == 1) Tip("start", "Hold together||Tenez bon", "Aim for the head. " + Controls.Prompt(Do.Dodge) + " to dodge, " + Controls.Prompt(Do.View) + " to change the camera.||Visez la tête. " + Controls.Prompt(Do.Dodge) + " pour esquiver, " + Controls.Prompt(Do.View) + " pour changer de vue."); if (Run.wave == 2) Tip("focus", "Focus||Sang-froid", Controls.Prompt(Do.Focus) + " slows everything but your aim. Kills refill it.||" + Controls.Prompt(Do.Focus) + " ralentit tout, sauf votre visée. Tuer le recharge."); if (Run.wave == 3) Tip("finish", "Staggered||Sonné", "Strike a reeling foe with " + Controls.Prompt(Do.Melee) + " to finish it.||Frappez un ennemi sonné avec " + Controls.Prompt(Do.Melee) + " pour l’achever.");
         }
         public static void Tip(string id, string title, string text) { if (Settings.On("tips") && told.Add(id)) Ev.Note(title, text); }
@@ -38,7 +46,7 @@ namespace ZB.Play
         // ---------- kills ----------
         public static void Killed(Foe f, in Hit h)
         {
-            var hero = Hero.I; Gone(f); Progress.See(f.kind.id); Run.kills++; Run.streak++; streakLeft = 3.5f; Progress.P.kills++; float many = 1 + Mathf.Min(4, Run.streak / 5) * .25f; if (h.limb == Limb.Head) many += .25f;
+            var hero = Hero.I; Gone(f); Street.Killed(f); Progress.See(f.kind.id); Run.kills++; Run.streak++; streakLeft = 3.5f; Progress.P.kills++; float many = 1 + Mathf.Min(4, Run.streak / 5) * .25f; if (h.limb == Limb.Head) many += .25f;
             Run.score += Mathf.RoundToInt(f.kind.score * many * (hero.doubleFor > 0 ? 2 : 1) * Difficulty.Now.reward); hero.Heal(hero.stats.lifeSteal * (hero.stats.regen > 0 ? 2 : 1)); Progress.GainXp(f.kind.xp); Progress.GainCoins(Mathf.RoundToInt(f.kind.coins * Difficulty.Now.reward));
             dropCount++; if (f.kind.boss) { Progress.P.bosses++; for (int i = 0; i < 3; i++) Supplies.Drop(f.Pos + Geo.FromYaw(i * 120) * 1.6f, i == 0 ? "health" : null); Progress.Save(); } else if (dropCount % 6 == 0 || f.kind.id == "brute") Supplies.Drop(f.Pos, null);
         }
@@ -49,7 +57,7 @@ namespace ZB.Play
         // ---------- between waves ----------
         public static void Cleared()
         {
-            Ev.WaveClear(Run.wave); clearedIn = 1.7f; Focus.End(); Progress.P.bestWave = Mathf.Max(Progress.P.bestWave, Run.wave); Progress.GainCoins(10 + Run.wave * 5); Progress.Save();
+            Ev.WaveClear(Run.wave); Street.WaveOver(); clearedIn = 1.7f; Focus.End(); Progress.P.bestWave = Mathf.Max(Progress.P.bestWave, Run.wave); Progress.GainCoins(10 + Run.wave * 5); Progress.Save();
         }
         static void AfterWave()
         {
@@ -63,7 +71,7 @@ namespace ZB.Play
         {
             if (Run.phase != "cards") return; if (i < 0) { if (rerolls <= 0) { Ev.Ui("deny"); return; } rerolls--; Deal(); Ev.Ui("click"); return; }
             if (i >= Run.offer.Count) return; var c = Run.offer[i]; Give(c.id); Run.offer.Clear(); Ev.Ui("level"); var h = Hero.I; h.Heal(Run.wave % 4 == 3 ? h.stats.maxHealth * .6f : 25);           // a real rest before the Warden
-            h.grenades++; h.RefillAll(); Run.lull = Run.wave % 4 == 3 ? 12 : 8; cratesWanted = 2; Supplies.Crates(cratesWanted); Nav.Broken(0); Game.I.Enter("play");
+            h.grenades++; h.RefillAll(); Run.lull = Lull; if (Run.wave == 1 && Folk.Any) Tip("folk", "tip.folk", "tip.folk.t"); cratesWanted = 2; Supplies.Crates(cratesWanted); Nav.Broken(0); Game.I.Enter("play");
         }
         public static void Give(string id)
         {
@@ -89,7 +97,7 @@ namespace ZB.Play
 
         public static void HeroFell() { deadFor = 2.2f; Ev.HeroDied(); Record(); }
         static void Record() { var p = Progress.P; p.bestScore = Mathf.Max(p.bestScore, Run.score); p.seconds += Run.time; Progress.Save(true); }
-        public static void Clear() { CloseExit(); Supplies.Clear(); Waves.Stop(); clearedIn = -1; deadFor = 0; Run.lull = 0; }
+        public static void Clear() { CloseExit(); Street.Clear(); Supplies.Clear(); Waves.Stop(); clearedIn = -1; deadFor = 0; Run.lull = 0; }
     }
 
     // ---------- things to pick up ----------
@@ -106,6 +114,9 @@ namespace ZB.Play
         sealed class Item { public string kind; public GameObject go; public float left; public bool crate; }
         static readonly List<Item> items = new List<Item>(); static float opening; static Item near;
 
+        public static bool Busy => near != null;
+        public static IEnumerable<Vector3> CratePlaces() { foreach (var i in items) if (i.crate && i.go) yield return i.go.transform.position; }
+        public static bool NearestCrate(Vector3 from, out Vector3 at) { at = from; float best = 9999; foreach (var p in CratePlaces()) { float d = Geo.FlatDistance(p, from); if (d < best) { best = d; at = p; } } return best < 9999; }
         public static void Drop(Vector3 at, string kind)
         {
             kind ??= Hero.I.health < 45 ? "health" : Kinds[Rng.Range(0, Kinds.Length)].id; if (!Geo.Ground(at, out at)) return; var g = Look(kind); g.transform.position = at; items.Add(new Item { kind = kind, go = g, left = 40 });
@@ -133,7 +144,7 @@ namespace ZB.Play
         {
             if (near == null) { opening = 0; if (!Match.extracting) Run.hint = ""; return; }
             Run.hint = opening > 0 ? "Opening " + Mathf.RoundToInt(opening * 100) + "%||Ouverture " + Mathf.RoundToInt(opening * 100) + " %" : "{use} prompt.crate"; if (!Controls.Held(Do.Interact)) { opening = 0; return; } if (opening == 0) Hero.I.body.Act("interact");
-            if ((opening += dt / .55f) < 1) return; var at = near.go.transform.position; Object.Destroy(near.go); items.Remove(near); opening = 0; float extra = Hero.I.stats.cacheBonus; Hero.I.armour = Mathf.Min(120, Hero.I.armour + extra); Progress.GainCoins(35 + Mathf.RoundToInt(extra)); Progress.GainXp(20); Ev.Pickup("crate", at); Drop(at + Vector3.right * .6f, "ammo"); Drop(at - Vector3.right * .6f, null); Drop(at + Vector3.forward * .7f, "grenade");
+            if ((opening += dt / .55f) < 1) return; var at = near.go.transform.position; Object.Destroy(near.go); items.Remove(near); opening = 0; float extra = Hero.I.stats.cacheBonus; Hero.I.armour = Mathf.Min(120, Hero.I.armour + extra); Progress.GainCoins(35 + Mathf.RoundToInt(extra)); Progress.GainXp(20); Ev.Pickup("crate", at); Quests.Count("crates"); Drop(at + Vector3.right * .6f, "ammo"); Drop(at - Vector3.right * .6f, null); Drop(at + Vector3.forward * .7f, "grenade");
         }
 
         static void Take(string kind, Vector3 at)

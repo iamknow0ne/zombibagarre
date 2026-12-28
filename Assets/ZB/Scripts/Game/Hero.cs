@@ -27,10 +27,12 @@ namespace ZB.Play
             // The hero's own body never stops the hero's own bullets.
             foreach (var c in b.GetComponentsInChildren<Collider>(true)) if (c.gameObject.layer == Layer.Limb) c.gameObject.layer = Layer.Actor;
             var h = b.gameObject.AddComponent<Hero>(); I = h; h.body = b; h.who = id; h.rumble = rumble; h.Rebuild(); h.traits = new Traits(h, id);
-            h.health = h.stats.maxHealth; h.armour = h.stats.waveShield; h.grenades = h.stats.grenades; h.SetUpFeet(); h.Arm(weapon); Run.heroBody = b; h.Publish(); return h;
+            h.health = h.stats.maxHealth; h.armour = h.stats.waveShield; h.grenades = h.stats.grenades; h.SetUpFeet(); h.Arm(weapon); Run.heroBody = b; Dressed(b); h.Publish(); return h;
         }
 
         // Numbers change with cards, skills and shop: rebuild them and keep the wounds.
+        public static System.Action<Body> Dressed = delegate { };                    // the cast colours the clothes
+        public void Refit() { Rebuild(); Dressed(body); if (hands[0] != null) { int w = 0; foreach (var g in hands) if (g != null) { g.def = Gear.Tuned(Arsenal.At(g.def.id, g.def.tier)); w++; } } }
         public void Rebuild() { stats = Progress.Build(who); health = Mathf.Min(health, stats.maxHealth); }
 
         // ---------- every frame ----------

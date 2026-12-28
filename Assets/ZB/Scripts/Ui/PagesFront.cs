@@ -25,7 +25,7 @@ namespace ZB.Ui
         protected override void Build(VisualElement top)
         {
             Kit.Pic(top, UiRoot.Tall ? "Art/shade_down" : "Art/shade_left", "title-shade"); var left = Kit.Div(top, "title-left"); Kit.Pic(left, "Art/logo", "logo"); var menu = Kit.Div(left, "menu");
-            first = Item(menu, "play", () => UiRoot.I.Push(new PlayPage())); Item(menu, "arsenal", () => UiRoot.I.Push(new ArsenalPage())); Item(menu, "survivor", () => UiRoot.I.Push(new SurvivorPage()));
+            first = Item(menu, "play", () => UiRoot.I.Push(new PlayPage())); Item(menu, "arsenal", () => UiRoot.I.Push(new ArsenalPage())); Item(menu, "survivor", () => UiRoot.I.Push(new SurvivorPage())); Item(menu, "outfit", () => UiRoot.I.Push(new OutfitPage()));
             Item(menu, "dossier", () => UiRoot.I.Push(new DossierPage())); Item(menu, "settings", () => UiRoot.I.Push(new SettingsPage())); if (Application.platform != RuntimePlatform.WebGLPlayer) Item(menu, "quit", () => UiRoot.I.Push(new QuitPage()));
             Notice(top);
         }

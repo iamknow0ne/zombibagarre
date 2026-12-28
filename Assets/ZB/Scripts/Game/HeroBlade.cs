@@ -96,7 +96,7 @@ namespace ZB.Play
             s.hit.Add(f); s.landed++; var d = s.def; if (s.finisher && s.landed == 1) FinisherLanded(); var across = Vector3.Cross(Vector3.up, s.dir) * Mathf.Sign(s.to - s.from); var dir = d.id == "spear" || d.blunt ? s.dir : (s.dir * .6f + across * .8f).normalized;
             var type = d.blunt ? Dmg.Blunt : Dmg.Blade;
             Combat.Strike(f, new Blow { amount = d.damage * stats.damage * (s.finisher ? 1.6f : 1) * (heavy ? 1.15f : 1), shove = d.shove * (s.finisher ? 2.2f : 1), point = point, dir = dir, normal = -s.dir, type = type, limb = limb, weapon = d.id, tier = d.tier, finisher = s.finisher, direct = true });
-            if (d.blunt && f.Alive) f.slow = Mathf.Max(f.slow, s.finisher ? 1.2f : .6f); if (f.Alive && stats.burn > 0) f.Ignite(stats.burn, d.id);
+            if (d.blunt && f.Alive) f.slow = Mathf.Max(f.slow, s.finisher ? 1.2f : .6f); float hot = stats.burn + (d.id == stats.relic ? stats.relicBurn : 0); if (f.Alive && hot > 0) f.Ignite(hot, d.id);
             // One pause for the first body, shorter ones for those behind it, so a wide cut drags through a crowd.
             Clock.Catch((s.landed == 1 ? .055f : .025f) * (d.blunt ? 1.6f : d.id == "dual" ? .7f : 1) * (s.finisher ? 1.5f : 1)); Cams.Hit(dir, s.finisher ? .34f : .18f);
             float k = s.finisher ? 1.3f : 1; bool swapHands = d.id == "dual" && s.combo % 2 == 1; rumble.Play(Mathf.Min(1, (swapHands ? d.high * .7f : d.low) * k), Mathf.Min(1, (swapHands ? d.low : d.high) * k), d.ms);

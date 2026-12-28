@@ -103,6 +103,7 @@ namespace ZB
         public Bounds bounds;
         public Vector3 start = Vector3.zero;                // where the hero begins
         public readonly List<Vector3> gates = new List<Vector3>();   // where the infected come in, out of sight
+        public readonly Dictionary<string, (Vector3 at, float yaw)> fronts = new Dictionary<string, (Vector3, float)>();   // where the people who stayed keep their counters
         public readonly List<Vector3> caches = new List<Vector3>();  // where supplies may appear
         public float wet = 1;                               // 0 dry .. 1 soaked
         public abstract IEnumerator Build(string townId, int seed);  // yields while it works
@@ -119,7 +120,7 @@ namespace ZB
     public class Slot { public string id; public int ammo, magazine; public float reload = -1; public int tier; public float mastery; }
     public static class Run
     {
-        public static string phase = "boot";               // boot loading menu play pause cards dead won
+        public static string phase = "boot";               // boot loading menu play pause cards page dead won
         public static string hero = "rook", town = "saint-roch", difficulty = "standard";
         public static int wave, waves = 32, foesLeft, foesTotal, kills, score, streak, level = 1, coins;
         public static float health = 100, healthMax = 100, armour, armourMax, focus = 1, dodge = 1, xp, xpNext = 100, time, loading;
@@ -133,6 +134,7 @@ namespace ZB
         public static Action<int> Pick = delegate { };     // the interface calls this with the chosen card
         public static readonly List<Card> owned = new List<Card>();
         public static readonly List<(string id, float left, float total)> effects = new List<(string, float, float)>();
+        public static string page = "";                    // with phase "page": whose counter, "map" or "outfit"
         public static string hint = "";                    // context prompt, "" for none
         public static string device = "keyboard";          // keyboard gamepad touch
         public static readonly List<Vector3> foeSpots = new List<Vector3>(); // for the compass, refreshed a few times a second

@@ -72,7 +72,7 @@ namespace ZB.Play
             if (f.kind.elite) k += s.elite;
             if (b.type == Dmg.Fire) k += s.fireDamage;
             if (b.type == Dmg.Shock) k += s.electric;
-            if (w.melee) k += s.slice;
+            if (w.melee) k += s.slice; if (b.weapon == s.relic) k += s.relicDamage;
             if (!b.direct || b.execution) return k;
             float d = Geo.FlatDistance(hero.Pos, f.Pos);
             if (d < 4) k += s.close; if (d > 10) k += s.far;

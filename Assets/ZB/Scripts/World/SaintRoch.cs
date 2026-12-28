@@ -141,7 +141,25 @@ namespace ZB
         {
             gates.Clear(); wideGates.Clear(); caches.Clear(); start = Ways.Near(On(plan.start[0]), 4, out var s) ? s : On(plan.start[0]);
             foreach (var g in plan.gates) { if (Ways.Near(On(g), 3, out var p) && Ways.Reach(start, p)) gates.Add(p); if (Ways.Near(On(g), 3, out p, true) && Ways.Reach(start, p, true)) wideGates.Add(p); }
-            foreach (var c in plan.caches) if (Ways.Near(On(c), 3, out var p) && Ways.Reach(start, p)) caches.Add(p);
+            foreach (var c in plan.caches) if (Ways.Near(On(c), 3, out var p) && Ways.Reach(start, p)) caches.Add(p); Fronts();
+        }
+        // The people who stayed keep their counters in front of a house: the nearest honest wall to where they would like to be.
+        void Fronts()
+        {
+            fronts.Clear(); var s = new Vector2(start.x, start.z); var wish = plan.folk ?? (id == "saint-roch" ? new Dictionary<string, float[]> { ["mara"] = new[] { -18f, -23f }, ["lenoir"] = new[] { -44f, 0f }, ["nocturne"] = new[] { 46f, -1f } } : new Dictionary<string, float[]> { ["mara"] = new[] { s.x, s.y - 26 }, ["lenoir"] = new[] { s.x - 34, s.y }, ["nocturne"] = new[] { s.x + 34, s.y } });
+            foreach (var w in wish)
+            {
+                var want = new Vector2(w.Value[0], w.Value[1]); float best = 9999; Vector3 at = start; Vector2 face = Vector2.up; foreach (var b in plan.buildings)
+                {
+                    if (b.ruin) continue; var c = Vector2.zero; foreach (var q in b.p) c += new Vector2(q[0], q[1]) / b.p.Length; for (int i = 0; i < b.p.Length; i++)
+                    {
+                        if (b.street[i] == 0) continue; Vector2 p = new(b.p[i][0], b.p[i][1]), r = new(b.p[(i + 1) % b.p.Length][0], b.p[(i + 1) % b.p.Length][1]); if ((r - p).magnitude < 4.2f) continue; var m = (p + r) / 2; float d = (m - want).magnitude; if (d >= best) continue; var n = new Vector2(-(r - p).y, (r - p).x).normalized; if (Vector2.Dot(n, m - c) < 0) n = -n;
+                        var spot = On(new[] { m.x + n.x * 1.25f, m.y + n.y * 1.25f }); if (!Ways.Near(spot, 1.6f, out var on) || !Ways.Reach(start, on)) continue; best = d; at = on; face = n;
+                    }
+                }
+                if (best > 60) continue; fronts[w.Key] = (at, Mathf.Atan2(face.x, face.y) * Mathf.Rad2Deg); var side = new Vector3(face.y, 0, -face.x); var back = -new Vector3(face.x, 0, face.y) * .35f; Lamps.Point(at + Vector3.up * 2.35f + back, new Color(1, .70f, .38f), 330, 8, false);
+                string[] goods = w.Key == "mara" ? new[] { "wooden_military_crate", "hand_truck" } : w.Key == "lenoir" ? new[] { "medical_box", "old_military_crate" } : new[] { "vintage_suitcase", "television_02" }; for (int i = 0; i < 2; i++) { var g = at + back + side * (i == 0 ? 1.15f : -1.2f); g.y = Height(g); Thing.Make(goods[i], transform, g, Mathf.Atan2(face.x, face.y) * Mathf.Rad2Deg + (i == 0 ? 8 : -14), 1); }
+            }
         }
         Vector3 On(float[] p) { var q = new Vector3(p[0], 0, p[1]); q.y = Height(q); return q; }
 

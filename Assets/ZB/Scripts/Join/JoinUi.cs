@@ -57,7 +57,7 @@ namespace ZB.Joined
         static readonly Dictionary<string, Do> acts = new Dictionary<string, Do>
         {
             ["fire"] = Do.Fire, ["aim"] = Do.Aim, ["reload"] = Do.Reload, ["dodge"] = Do.Dodge, ["throw"] = Do.Throw, ["swap"] = Do.NextWeapon, ["focus"] = Do.Focus, ["view"] = Do.View, ["use"] = Do.Interact, ["melee"] = Do.Melee, ["sprint"] = Do.Sprint,
-            ["nextthrow"] = Do.NextThrow, ["last"] = Do.LastWeapon, ["offhand"] = Do.OffHand, ["side"] = Do.Side, ["up"] = Do.Up, ["down"] = Do.Down, ["left"] = Do.Left, ["right"] = Do.Right,
+            ["nextthrow"] = Do.NextThrow, ["last"] = Do.LastWeapon, ["offhand"] = Do.OffHand, ["side"] = Do.Side, ["map"] = Do.Map, ["up"] = Do.Up, ["down"] = Do.Down, ["left"] = Do.Left, ["right"] = Do.Right,
         };
         static string KeyName(string act, string device, Func<string, string, string> usual)
         {
@@ -99,7 +99,7 @@ namespace ZB.Joined
         static void Words()
         {
             Txt.Has(""); if (!(typeof(Txt).GetField("table", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null) is Dictionary<string, string[]> t)) return;
-            var file = Resources.Load<TextAsset>("Join/words"); if (!file) return; foreach (var line in file.text.Split('\n')) { var c = line.Trim('\r').Split('\t'); if (c.Length == 3) t[c[0]] = new[] { c[1], c[2] }; }
+            var file = Resources.Load<TextAsset>("Join/words"); if (!file) return; foreach (var line in file.text.Split('\n')) { var c = line.Trim('\r').Split('\t'); if (c.Length == 3) t[c[0]] = new[] { c[1].Replace("\\n", "\n"), Txt.Spaces(c[2].Replace("\\n", "\n")) }; }
         }
     }
 }

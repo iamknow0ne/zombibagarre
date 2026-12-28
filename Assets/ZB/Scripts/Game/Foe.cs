@@ -8,6 +8,7 @@ namespace ZB.Play
 {
     public partial class Foe : MonoBehaviour, IHurt
     {
+        public bool marked;                                  // the one an event is about
         public enum Mind { Rise, Roam, Hunt, Wind, Strike, Recover, Stagger, Down, Leap, Charge, Dead }
 
         public FoeKind kind; public Body body; public Mind mind;

@@ -35,7 +35,7 @@ namespace ZB.Ui
         }
 
         // French keeps a space before : ; ! ? % and inside quotes, and a line must never break there.
-        static string Spaces(string s)
+        public static string Spaces(string s)
         {
             return Regex.Replace(s, " (?=[:;!?%»×])|(?<=«) ", "\u00A0");
         }
@@ -59,6 +59,11 @@ namespace ZB.Ui
             return cut < 0 ? s : French ? Spaces(s.Substring(cut + 2)) : s.Substring(0, cut);
         }
 
+        // A prompt: "key", "key|number" or "English||Français".
+        public static string Prompt(string s)
+        {
+            int cut = s == null ? -1 : s.IndexOf('|'); if (cut < 0 || cut + 1 < s.Length && s[cut + 1] == '|' || !Has(s.Substring(0, cut))) return Any(s); return T(s.Substring(0, cut), s.Substring(cut + 1));
+        }
         static readonly Regex number = new Regex(@"\d+(?:\.\d+)?", RegexOptions.CultureInvariant);
 
         // An upgrade's text. The numbers always come from the game's own sentence; the table only supplies the words around them.

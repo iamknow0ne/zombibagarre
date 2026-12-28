@@ -11,7 +11,7 @@ namespace ZB
         public float maxHealth = 100, speed = 5.2f, damage = 1, dodgeWait = 1.5f, reload = 1, fire = 1, resistance, regen, lifeSteal, crit, critPower;
         public float magazine, burn, frost, blast = 1, blastRadius = 1, pickup = 1.35f;
         public int pierce, grenades = 3, waveGrenades;
-        public float waveShield, elite, close, far, wounded, slice, finisherHeal, fireDamage, electric, slowed, dodgeShield, ambush, reloadHeal, supplyHeal, mastery, cacheBonus;
+        public float waveShield, elite, close, far, wounded, slice, finisherHeal, fireDamage, electric, slowed, dodgeShield, ambush, reloadHeal, supplyHeal, mastery, cacheBonus, relicDamage, relicBurn; public string relic = "";
 
         // Card caps apply to what cards give; skills may go past them.
         public float cardCrit, cardResistance;
@@ -201,6 +201,6 @@ namespace ZB
                 ability = "Crimson cadence", abilityText = "+0.3 m/s. Blade finishers deal 25% more damage; landing one heals 4 and recovers half a second of dodge, every 2.5 seconds.", unlock = "Put down 600 of the infected.", apply = s => s.speed += .3f, open = p => p.kills >= 600 },
         };
         public static Survivor Get(string id) { foreach (var s in All) if (s.id == id) return s; return All[0]; }
-        public static string LockOf(string id) { var s = Get(id); return Settings.On("sandbox") || s.open(Progress.P) ? "" : s.unlock; }
+        public static string LockOf(string id) { var s = Get(id); return Settings.On("sandbox") || s.open(Progress.P) || Progress.P.recruits.Contains(id) ? "" : s.unlock; }
     }
 }

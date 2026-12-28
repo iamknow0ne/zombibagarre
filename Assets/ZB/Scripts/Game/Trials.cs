@@ -20,6 +20,8 @@ namespace ZB
         }
 
         // For stills: the card page and the end of the hero, at once.
+        public static string Greet(string who) { if (System.Array.IndexOf(Folk.Ids, who) >= 0) Folk.Meet(who); return who; }
+        public static string Page(string p) { if (p == "none") Cmd.Resume(); else Game.I.OpenPage(p); return Run.phase; }
         public static string Cards() { Match.Cleared(); Run.wave = Mathf.Max(3, Run.wave); ZB.Cards.Roll(Run.wave, Hero.I.Equipped, Hero.I.stats, id => 0); Game.I.Enter("cards"); return Run.offer.Count + " cards"; }
         public static string Kill() { GameDev.god = false; Hero.I.Hurt(new Hit { amount = 9999, force = 60, type = Dmg.Blunt, dir = Vector3.forward, normal = Vector3.back, weapon = "" }); return Run.health + ""; }
 

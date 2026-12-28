@@ -437,6 +437,65 @@
 .wedge { position: absolute; left: 0; top: 0; width: 40px; height: 40px; }
 .sight { position: absolute; left: 0; top: 0; width: 160px; height: 160px; }
 
+/* ---------- counters, outfit, map ---------- */
+.purse { flex-direction: row; align-items: center; margin-left: 22px; background-color: rgba(10, 11, 11, 0.72); padding: 6px 16px 5px 12px; }
+.purse-icon { width: 26px; height: 26px; margin-right: 10px; }
+.purse-text { font-size: 26px; -unity-font-definition: resource("Ui/Fonts/monobold"); }
+.wares { flex-grow: 1; flex-basis: 0; padding: 20px 18px 16px 0; }
+.wares-words { -unity-font-definition: resource("Ui/Fonts/type"); font-size: 23px; white-space: normal; padding: 0 30px 16px 40px; border-bottom-width: 1px; border-bottom-color: rgba(232, 225, 209, 0.35); }
+.wares-scroll { flex-grow: 1; }
+.wares-scroll .unity-scroll-view__content-container { padding-left: 34px; }
+.wares-none { font-size: 22px; color: var(--dim); white-space: normal; margin: 24px 20px 0 8px; }
+.ware { height: 80px; flex-shrink: 0; }
+.ware-icon { width: 46px; height: 46px; margin-right: 22px; margin-left: 6px; flex-shrink: 0; }
+.ware-gun { width: 104px; height: 44px; margin-right: 18px; flex-shrink: 0; }
+.crate-tier.hot { color: var(--hot); -unity-font-definition: resource("Ui/Fonts/textbold"); }
+.ware-price { flex-direction: row; align-items: center; }
+.ware-coins { font-size: 26px; -unity-font-definition: resource("Ui/Fonts/monobold"); }
+.ware-coin { width: 22px; height: 22px; margin-left: 9px; }
+.dear .ware-coins { color: rgb(150, 142, 126); }
+.dear .ware-coin { opacity: 0.45; }
+.ware-check { width: 28px; height: 28px; -unity-background-image-tint-color: var(--hot); }
+.ware.worn .crate-name { -unity-font-definition: resource("Ui/Fonts/affiche"); color: var(--bone); }
+.ware.on .ware-coins, .ware.on .crate-tier.hot { color: var(--ink); }
+.ware.on .ware-coin, .ware.on .ware-check { -unity-background-image-tint-color: var(--ink); opacity: 1; }
+.wareslip { width: 400px; }
+.outfit-stats { margin-top: 18px; }
+.outfit-row { flex-direction: row; align-items: center; height: 36px; }
+.outfit-label { font-size: 20px; }
+.outfit-value { font-size: 21px; -unity-font-definition: resource("Ui/Fonts/monobold"); }
+.map-town { font-size: 24px; color: var(--dim); }
+.mapsheet { flex-grow: 1; flex-basis: 0; margin: -8px 0 -8px 0; padding: 52px 54px 50px 54px; }
+.map-clip { flex-grow: 1; overflow: hidden; }
+.map-field { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.rue { position: absolute; width: 180px; -unity-text-align: middle-center; font-size: 17px; color: rgb(24, 21, 17); -unity-font-definition: resource("Ui/Fonts/typebold"); }
+.rue.unknown { color: rgb(168, 45, 16); font-size: 26px; }
+.pin { position: absolute; width: 34px; height: 34px; margin-left: -17px; margin-top: -17px; border-radius: 17px; background-color: rgb(24, 21, 17); align-items: center; justify-content: center; border-width: 2px; border-color: rgb(214, 206, 190); }
+.pin-icon { width: 19px; height: 19px; }
+.pin.hot { background-color: var(--rust); }
+.pin.on { background-color: var(--hot); scale: 1.25 1.25; }
+.mapslip { width: 400px; max-height: 760px; }
+.mapjobs { margin-top: 12px; flex-shrink: 1; }
+.mapjob { flex-direction: row; align-items: center; justify-content: space-between; min-height: 48px; padding: 4px 6px 4px 0; border-bottom-width: 1px; border-bottom-color: rgba(24, 21, 17, 0.3); }
+.mapjob .swipe { left: -14px; right: -10px; }
+.mapjob-name { font-size: 20px; color: var(--ink); -unity-font-definition: resource("Ui/Fonts/monobold"); white-space: normal; flex-shrink: 1; }
+.mapjob-count { font-size: 18px; color: rgb(70, 60, 48); -unity-font-definition: resource("Ui/Fonts/monobold"); margin-left: 10px; flex-shrink: 0; }
+.mapjob-count.hot { color: var(--rust); }
+.mapjob.on .mapjob-count { color: var(--ink); }
+.mapjob.followed { border-bottom-width: 3px; border-bottom-color: var(--rust); }
+.map-note { margin-top: 16px; }
+.task { flex-direction: row; align-items: center; margin-top: 6px; }
+.task-icon { width: 18px; height: 18px; margin-right: 9px; -unity-background-image-tint-color: rgb(247, 209, 118); }
+.task-text { font-size: 19px; -unity-font-definition: resource("Ui/Fonts/textbold"); }
+.waypin { position: absolute; left: 0; top: 0; width: 90px; align-items: center; }
+.waypin-disc { width: 38px; height: 38px; border-radius: 19px; align-items: center; justify-content: center; background-color: rgba(10, 11, 11, 0.78); border-width: 2px; border-color: rgba(232, 225, 209, 0.7); }
+.waypin-icon { width: 21px; height: 21px; }
+.waypin.main .waypin-disc { border-color: rgb(247, 209, 118); }
+.waypin.main .waypin-icon { -unity-background-image-tint-color: rgb(247, 209, 118); }
+.waypin.live .waypin-disc { border-color: var(--hot); }
+.waypin.live .waypin-icon { -unity-background-image-tint-color: rgb(255, 150, 90); }
+.waypin-far { font-size: 17px; -unity-font-definition: resource("Ui/Fonts/textbold"); -unity-text-align: middle-center; }
+
 /* ---------- touch ---------- */
 .stick { position: absolute; left: 0; top: 0; border-width: 2px; border-color: rgba(232, 225, 209, 0.75); border-radius: 200px; background-color: rgba(0, 0, 0, 0.24); }
 .knob { position: absolute; left: 0; top: 0; border-radius: 200px; background-color: rgba(232, 225, 209, 0.72); }
@@ -701,6 +760,45 @@
 .phone .number { font-size: 27px; }
 .phone .number.crit { font-size: 38px; }
 
+.phone .purse { margin-left: 8px; padding: 4px 9px 3px 8px; }
+.phone .purse-icon { width: 17px; height: 17px; margin-right: 6px; }
+.phone .purse-text { font-size: 17px; }
+.phone .wares { padding: 6px 6px 4px 0; }
+.phone .wares-words { font-size: 16px; padding: 0 12px 6px 14px; }
+.phone .wares-scroll .unity-scroll-view__content-container { padding-left: 14px; }
+.phone .wares-none { font-size: 16px; margin: 10px 8px 0 2px; }
+.phone .ware { height: 52px; }
+.phone .ware-icon { width: 28px; height: 28px; margin-right: 11px; margin-left: 2px; }
+.phone .ware-gun { width: 62px; height: 28px; margin-right: 9px; }
+.phone .ware .crate-name { font-size: 21px; }
+.phone .ware-coins { font-size: 17px; }
+.phone .ware-coin { width: 15px; height: 15px; margin-left: 5px; }
+.phone .ware-check { width: 20px; height: 20px; }
+.phone .wareslip { width: 262px; }
+.phone .outfitpage .tab { margin: 0 5px 0 5px; }
+.phone .outfitpage .tab-text { font-size: 16px; }
+.phone .map-town { display: none; }
+.phone .mapsheet { padding: 22px 24px 20px 24px; margin: -4px 0 -4px 0; }
+.phone .rue { font-size: 9px; }
+.phone .rue.unknown { font-size: 13px; }
+.phone .pin { width: 26px; height: 26px; margin-left: -13px; margin-top: -13px; border-width: 1.5px; }
+.phone .pin-icon { width: 14px; height: 14px; }
+.phone .mapslip { width: 250px; max-height: none; }
+.phone .mapjob { min-height: 40px; }
+.phone .mapjob-name { font-size: 16px; }
+.phone .mapjob-count { font-size: 16px; }
+.phone .map-note { margin-top: 8px; }
+.phone .task { margin-top: 1px; }
+.phone .task-icon { width: 13px; height: 13px; margin-right: 5px; }
+.phone .task-text { font-size: 16px; }
+.phone .waypin-disc { width: 28px; height: 28px; border-radius: 14px; }
+.phone .waypin-icon { width: 16px; height: 16px; }
+.phone .waypin-far { font-size: 16px; }
+.phone .hands { right: 152px; }
+.phone .pausepage .menu { width: 340px; }
+.phone .pausepage .menu-item { width: 164px; }
+.phone .pausepage .menu-word { font-size: 25px; white-space: normal; }
+
 /* ---------- portrait ---------- */
 .tall .title-shade { left: -14px; right: -14px; top: auto; bottom: -10px; width: auto; height: 74%; }
 .tall .title-left { left: 0; right: 0; top: 14px; align-items: center; justify-content: space-between; bottom: 18px; }
@@ -782,6 +880,21 @@
 .tall .combo { top: 108px; }
 .tall .banner { top: 24%; }
 .tall .prompt-row { bottom: 236px; }
+
+.tall .hands { right: 88px; }
+.tall .pausepage .menu-item { width: 300px; height: 44px; }
+.tall .pausepage .menu-word { font-size: 28px; }
+.tall .pockets { max-height: 240px; }
+.tall .counter { min-height: 0; }
+.tall .personpage .head-right, .tall .outfitpage .head-right { width: 100%; justify-content: space-between; align-items: flex-end; margin-top: 4px; }
+.tall .outfitpage .tabs { width: 250px; }
+.tall .wares { flex-grow: 1; }
+.tall .wareslip { width: auto; min-height: 150px; }
+.tall .mapsheet { flex-grow: 0; flex-basis: auto; height: 380px; margin: 0 -8px 0 -8px; padding: 20px 20px 20px 20px; }
+.tall .mapjobs { max-height: 92px; flex-shrink: 0; margin-top: 2px; }
+.tall .mapslip .skill-name { font-size: 22px; }
+.tall .mapslip { width: auto; flex-grow: 1; flex-shrink: 0; min-height: 222px; padding: 22px 26px 18px 26px; }
+.tall .task { margin-top: 2px; }
 
 /* very wide screens: keep the paperwork within arm's reach */
 .wide .page { padding-left: 200px; padding-right: 200px; }
