@@ -21,13 +21,13 @@ concurrency:
 jobs:
   capture:
     if: github.repository == 'iamknow0ne/zombibagarre' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository))
-    runs-on: ubuntu-latest
-    timeout-minutes: 14
+    runs-on: macos-15 # the game needs a real GPU
+    timeout-minutes: 20
     steps:
       - name: Prepare isolated browser
         run: |
           npm install --no-audit --ignore-scripts --no-fund --save-exact playwright@1.66.1
-          npx playwright install chromium --only-shell
+          ls -d '/Applications/Google Chrome.app' || npx playwright install chrome
       - name: Play the deployed web build
         run: |
           cat > run.cjs <<'ARCADE'
@@ -53,29 +53,46 @@ jobs:
              if(buf.length<14000)throw Error('Empty frame')
             }
             const key=(name,delay=240)=>p.keyboard.press(name,{delay})
-            await (async({p,wait,shot})=>{
-           await p.waitForSelector('#start:visible')
-           await wait(12)
+            await (async({p,shot,key})=>{
+           // `game` is the Unity instance of the page; its "ask" object takes test commands
+           const say=t=>p.evaluate(t=>game.SendMessage('ask','Say',t),t)
+           const pause=ms=>p.waitForTimeout(ms)
+           let state=''
+           p.on('console',m=>{const t=m.text();if(t.startsWith('ASK phase'))state=t})
+           const until=async(test,max,label)=>{
+            const end=Date.now()+max
+            while(Date.now()<end){await say('state');await pause(700);if(test(state))return}
+            throw Error('Not reached: '+label+' '+state.slice(0,120))
+           }
+           // several frames of the same fight, the fullest one is kept (it weighs the most)
+           const best=async(n,frames,gap)=>{
+            let top=null
+            for(let i=0;i<frames;i++){
+             const buf=await p.screenshot({type:'jpeg',quality:90,timeout:60000})
+             if(state.includes('phase play')&&(!top||buf.length>top.length))top=buf
+             await pause(gap);await say('state')
+            }
+            if(!top||top.length<14000)throw Error('Empty frame')
+            require('node:fs').writeFileSync((process.argv[3]||'stills')+'/'+n+'.jpg',top)
+            console.log('kept',n,top.length)
+           }
+           await p.waitForFunction(()=>document.querySelector('#load').classList.contains('off'),null,{timeout:420000})
+           await until(s=>s.includes('phase menu'),120000,'menu')
+           await pause(4000)
            await shot(4)
-           await p.click('#open-arsenal',{timeout:30000})
-           await p.waitForSelector('#arsenal-dialog[open]',{timeout:10000})
-           await wait(6)
+           await key('ArrowDown');await pause(900)
+           await key('Enter');await pause(2500)
            await shot(3)
-           await p.keyboard.press('Escape')
-           await p.click('#start',{timeout:30000})
-           await p.waitForSelector('#hud:visible')
-           await p.mouse.move(890,295)
-           await p.keyboard.down('d')
-           await wait(65)
-           await p.keyboard.up('d')
-           await p.mouse.down()
-           await wait(10)
-           await shot(1)
-           await p.mouse.up()
-           await p.click('#map-action',{timeout:30000})
-           await p.waitForSelector('#map-dialog[open]',{timeout:10000})
-           await wait(6)
-           await shot(2)
+           await key('Escape');await pause(1500)
+           // the game's own bot plays; invulnerable, so that the scene cannot end early
+           await say('bot shoulder carbine 0.5 1 8')
+           await until(s=>s.includes('phase play'),120000,'play')
+           await say('god 1');await say('jump 3')
+           await until(s=>/phase play wave 3/.test(s)&&+(/kills (\d+)/.exec(s)||[])[1]>=2,150000,'street fight')
+           await best(1,7,2200)
+           await say('view top');await pause(3000)
+           await until(s=>/phase play/.test(s)&&+(/foes (\d+)/.exec(s)||[])[1]>=4,150000,'fight from above')
+           await best(2,9,2200)
           })({game,p,wait,shot,key})
            }finally{await b.close()}
           })().catch(err=>{console.error(err);process.exitCode=1})
@@ -84,7 +101,7 @@ jobs:
       - name: Reject empty or duplicate scenes and encode WebP
         run: |
           mkdir gallery
-          python3 -m pip install --quiet Pillow
+          python3 -m pip install --quiet --break-system-packages Pillow
           python3 - <<'PY'
           from PIL import Image, ImageStat, ImageChops
           samples=[]
