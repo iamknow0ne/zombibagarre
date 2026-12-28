@@ -69,7 +69,7 @@ jobs:
             let top=null
             for(let i=0;i<frames;i++){
              const buf=await p.screenshot({type:'jpeg',quality:90,timeout:60000})
-             if(state.includes('phase play')&&(!top||buf.length>top.length))top=buf
+             if(/phase play .*foes [1-9]/.test(state)&&(!top||buf.length>top.length))top=buf
              await pause(gap);await say('state')
             }
             if(!top||top.length<14000)throw Error('Empty frame')
@@ -87,7 +87,7 @@ jobs:
            // the game's own bot plays; invulnerable, so that the scene cannot end early
            await say('bot shoulder carbine 0.5 1 8')
            await until(s=>s.includes('phase play'),120000,'play')
-           await say('god 1');await say('jump 3')
+           await say('god 1');await say('set gore 0.25');await say('jump 3')
            await until(s=>/phase play wave 3/.test(s)&&+(/kills (\d+)/.exec(s)||[])[1]>=2,150000,'street fight')
            await best(1,7,2200)
            await say('view top');await pause(3000)
