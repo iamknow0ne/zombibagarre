@@ -1,0 +1,182 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
+
+namespace ZB.Cast
+{
+    // A small photo studio for the cast. Works in the editor without entering play mode:
+    //   Tools/Cast/run.py CastDev.LineUp night top "postman suit"      stills go to Captures/cast_*.jpg
+    //   Tools/Cast/run.py CastDev.Strip shoulder walker 3 attack 12    one action as a film strip
+    //   Tools/Cast/run.py CastDev.Gait walker 24                       how far planted feet slip
+    public static class CastDev
+    {
+        static GameObject set; static Camera cam; static readonly List<Body> on = new List<Body>(); static string mood = "";
+
+        // ---- lights ----
+        public static string Studio(string light = "day")
+        {
+            CastSystem.Ready(); if (set && mood == light) return light; if (set) Object.DestroyImmediate(set);
+            foreach (var g in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (g && g.transform.parent == null && g.name.StartsWith("castdev")) Object.DestroyImmediate(g);
+            foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) l.enabled = false;
+            mood = light; set = new GameObject("castdev studio") { hideFlags = HideFlags.DontSave }; bool night = light == "night";
+            var fl = GameObject.CreatePrimitive(PrimitiveType.Cube); fl.transform.SetParent(set.transform); fl.transform.position = new Vector3(0, -.5f, 0); fl.transform.localScale = new Vector3(60, 1, 60); fl.layer = Layer.Ground;
+            var m = new Material(Shader.Find("HDRP/Lit")); m.SetColor("_BaseColor", night ? new Color(.10f, .10f, .11f) : new Color(.32f, .32f, .33f)); m.SetFloat("_Smoothness", night ? .72f : .25f); fl.GetComponent<Renderer>().sharedMaterial = m;
+            Light L(LightType t, Vector3 at, Vector3 aim, float lux, Color c, float range = 14, float angle = 70)
+            {
+                var g = new GameObject("l"); g.transform.SetParent(set.transform); g.transform.position = at; g.transform.rotation = Quaternion.LookRotation(aim - at); var l = g.AddComponent<Light>(); l.type = t; var h = g.AddComponent<HDAdditionalLightData>(); l.range = range; l.spotAngle = angle; l.color = c; l.lightUnit = t == LightType.Directional ? LightUnit.Lux : LightUnit.Candela; l.intensity = lux; l.shadows = LightShadows.Soft; h.EnableShadows(true); h.SetShadowResolutionOverride(true); h.SetShadowResolution(1024); return l;
+            }
+            if (night)
+            {   // a sodium lamp ahead, cold moon from behind, a red sign to one side
+                L(LightType.Spot, new Vector3(-2.6f, 5.2f, 2.2f), new Vector3(0, 0, 0), 420, new Color(1, .62f, .28f), 14, 110); L(LightType.Directional, Vector3.zero, new Vector3(.45f, -.8f, 1f), 1.1f, new Color(.55f, .70f, 1)); L(LightType.Spot, new Vector3(4.5f, 2.6f, -1.5f), new Vector3(0, 1, 0), 75, new Color(1, .16f, .10f), 10, 80); L(LightType.Spot, new Vector3(-4.8f, 2.5f, -3f), new Vector3(0, 1.1f, 0), 90, new Color(.25f, 1, .55f), 10, 80);
+            }
+            else { L(LightType.Directional, Vector3.zero, new Vector3(.55f, -.75f, -.6f), 9, new Color(1, .95f, .88f)); L(LightType.Directional, Vector3.zero, new Vector3(-.7f, -.25f, -.35f), 2.2f, new Color(.7f, .82f, 1)).shadows = LightShadows.None; L(LightType.Directional, Vector3.zero, new Vector3(-.3f, -.5f, 1), 5f, new Color(.95f, .97f, 1)).shadows = LightShadows.None; }
+            var v = set.AddComponent<Volume>(); v.isGlobal = true; v.priority = 40; var p = v.profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            var env = p.Add<VisualEnvironment>(true); env.skyType.Override((int)SkyType.Gradient); env.skyAmbientMode.Override(SkyAmbientMode.Dynamic); var sky = p.Add<GradientSky>(true); float k = night ? .055f : 1.1f; sky.top.Override(new Color(.45f, .55f, .75f) * k); sky.middle.Override(new Color(.42f, .45f, .52f) * k); sky.bottom.Override(new Color(.20f, .19f, .19f) * k);
+            var ex = p.Add<Exposure>(true); ex.mode.Override(ExposureMode.Fixed); ex.fixedExposure.Override(night ? -.8f : .3f); var tm = p.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES); p.Add<Bloom>(true).intensity.Override(.12f); p.Add<MotionBlur>(true).intensity.Override(0);
+            var ao = p.Add<ScreenSpaceAmbientOcclusion>(true); ao.intensity.Override(1.1f); ao.radius.Override(.6f); var sh = p.Add<HDShadowSettings>(true); sh.maxShadowDistance.Override(40); if (night) { var r = p.Add<ScreenSpaceReflection>(true); r.enabled.Override(true); }
+            CastSystem.devWet = night ? .85f : 0; var cg = new GameObject("cam"); cg.transform.SetParent(set.transform); cam = cg.AddComponent<Camera>(); cam.allowHDR = true; cam.nearClipPlane = .05f; cam.farClipPlane = 120; var hd = cg.AddComponent<HDAdditionalCameraData>(); hd.antialiasing = HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing; hd.TAAQuality = HDAdditionalCameraData.TAAQualityLevel.High; hd.clearColorMode = HDAdditionalCameraData.ClearColorMode.Color; hd.backgroundColorHDR = night ? new Color(.010f, .013f, .02f) : new Color(.16f, .165f, .175f); cam.enabled = false; return light;
+        }
+
+        // ---- cameras: the two the game has, and a portrait lens ----
+        public static void Look(string view, Vector3 at, float yaw = 0, float extra = 1)
+        {
+            var q = Quaternion.Euler(0, yaw, 0);
+            switch (view)
+            {
+                case "top": { cam.fieldOfView = 35; var d = Quaternion.Euler(54, yaw, 0) * Vector3.forward; cam.transform.position = at + Vector3.up - d * 15 * extra; cam.transform.rotation = Quaternion.LookRotation(d); break; }
+                case "shoulder": cam.fieldOfView = 58; cam.transform.position = at + q * new Vector3(.55f, 1.62f, -2.1f * extra); cam.transform.rotation = q * Quaternion.Euler(6, 0, 0); break;
+                case "front": cam.fieldOfView = 30; cam.transform.position = at + q * new Vector3(0, 1.0f + .15f * extra, 4.4f * extra); cam.transform.LookAt(at + Vector3.up * .93f); break;
+                case "back": cam.fieldOfView = 30; cam.transform.position = at + q * new Vector3(0, 1.25f, -4.4f * extra); cam.transform.LookAt(at + Vector3.up * .93f); break;
+                case "side": cam.fieldOfView = 30; cam.transform.position = at + q * new Vector3(4.6f * extra, 1.15f, 0); cam.transform.LookAt(at + Vector3.up * .9f); break;
+                case "quarter": cam.fieldOfView = 30; cam.transform.position = at + q * new Vector3(-2.4f, 1.35f, 3.9f) * extra; cam.transform.LookAt(at + Vector3.up * .9f); break;
+                default: cam.fieldOfView = 24; cam.transform.position = at + q * new Vector3(.22f, .06f, 1.25f * extra); cam.transform.LookAt(at); break;   // portrait of a point
+            }
+        }
+
+        static Texture2D Take(int w, int h, int warm = 10)
+        {
+            var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); cam.targetTexture = rt; for (int i = 0; i < warm; i++) cam.Render();
+            RenderTexture.active = rt; var t = new Texture2D(w, h, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, w, h), 0, 0); t.Apply(); RenderTexture.active = null; cam.targetTexture = null; RenderTexture.ReleaseTemporary(rt); return t;
+        }
+        static string Save(Texture2D t, string name) { Directory.CreateDirectory("Captures"); string p = "Captures/cast_" + name + ".jpg"; File.WriteAllBytes(p, t.EncodeToJPG(90)); Object.DestroyImmediate(t); return p; }
+        public static string Snap(string name, int w = 1440, int h = 810) { return Save(Take(w, h), name); }
+
+        // ---- people ----
+        public static void Clear() { foreach (var p in Resources.FindObjectsOfTypeAll<Person>()) if (p && p.gameObject.scene.IsValid() && !on.Contains(p)) { CastSystem.Leave(p); Object.DestroyImmediate(p.gameObject); } foreach (var b in on) if (b) { if (b is FoeBody f) { f.gameObject.SetActive(true); CastSystem.Leave(f); Object.DestroyImmediate(f.gameObject); } else Object.DestroyImmediate(b.gameObject); } on.Clear(); CastPool.Clear(); }
+        static Body Bring(string who, int seed, Vector3 at, float yaw)
+        {
+            if (who.StartsWith("hero:")) { var w = who.Substring(5).Split('+'); var h = (HeroBody)HeroBody.Make(w[0]); h.transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); h.Drive(Vector3.zero, h.transform.forward, at + h.transform.forward * 8 + Vector3.up * 1.4f, 0); if (w.Length > 1) h.Hold(Prop(w[1]), w[1] == "pair" || w[1] == "dual" ? Prop(w[1]) : null); on.Add(h); return h; }
+            Body b; var q = who.Split(':'); if (new[] { "rook", "saint", "torque", "vesper" }.Contains(who)) b = Make.Hero(who); else if (CastPool.Kinds.ContainsKey(q[0]) && q.Length == 1) b = CastPool.Foe(who, seed); else b = CastPool.Exact(q[0], q.Length > 1 ? q[1] : "walker", seed);
+            b.transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); b.Drive(Vector3.zero, b.transform.forward, at + b.transform.forward * 8 + Vector3.up * 1.4f, 0); on.Add(b); return b;
+        }
+        // plain weapons with the markers the real ones will have: hero:rook+carbine
+        public static WeaponModel Prop(string id)
+        {
+            var g = new GameObject(id); var w = g.AddComponent<WeaponModel>(); w.id = id; var steel = new Material(Shader.Find("HDRP/Lit")); steel.SetColor("_BaseColor", new Color(.05f, .05f, .055f)); steel.SetFloat("_Smoothness", .6f); steel.SetFloat("_Metallic", .7f); var wood = new Material(steel); wood.SetColor("_BaseColor", new Color(.16f, .08f, .035f)); wood.SetFloat("_Metallic", 0);
+            Transform B(Vector3 at, Vector3 size, Material m, PrimitiveType t = PrimitiveType.Cube) { var c = GameObject.CreatePrimitive(t); Object.DestroyImmediate(c.GetComponent<Collider>()); c.transform.SetParent(g.transform, false); c.transform.localPosition = at; c.transform.localScale = size; c.GetComponent<Renderer>().sharedMaterial = m; return c.transform; }
+            Transform Mark(string n, Vector3 at) { var t = new GameObject(n).transform; t.SetParent(g.transform, false); t.localPosition = at; return t; }
+            void Pole(float a, float b, float r) { B(new Vector3(0, 0, (a + b) / 2), new Vector3(r * 2, (b - a) / 2, r * 2), wood, PrimitiveType.Cylinder).localRotation = Quaternion.Euler(90, 0, 0); }
+            switch (id)
+            {
+                case "revolver": case "pistol": case "pair": w.oneHand = true; B(new Vector3(0, -.03f, -.012f), new Vector3(.028f, .10f, .045f), wood).localRotation = Quaternion.Euler(14, 0, 0); B(new Vector3(0, .045f, .06f), new Vector3(.028f, .034f, .20f), steel); w.magazine = B(new Vector3(0, -.085f, -.022f), new Vector3(.02f, .02f, .035f), steel); w.muzzle = Mark("muzzle", new Vector3(0, .05f, .17f)); break;
+                case "katana": w.melee = true; Pole(-.17f, .10f, .016f); B(new Vector3(0, 0, .46f), new Vector3(.006f, .030f, .70f), steel); w.gripL = Mark("gripL", new Vector3(0, 0, -.11f)); break;
+                case "dual": w.melee = true; Pole(-.07f, .08f, .015f); B(new Vector3(0, 0, .32f), new Vector3(.006f, .034f, .46f), steel); break;
+                case "axe": w.melee = true; Pole(-.32f, .52f, .017f); B(new Vector3(0, -.06f, .47f), new Vector3(.025f, .20f, .10f), steel); w.gripL = Mark("gripL", new Vector3(0, 0, -.22f)); break;
+                case "hammer": w.melee = true; Pole(-.34f, .55f, .018f); B(new Vector3(0, 0, .55f), new Vector3(.08f, .20f, .08f), steel); w.gripL = Mark("gripL", new Vector3(0, 0, -.24f)); break;
+                case "spear": w.melee = true; Pole(-.75f, .95f, .015f); B(new Vector3(0, 0, 1.05f), new Vector3(.01f, .05f, .24f), steel); w.gripL = Mark("gripL", new Vector3(0, 0, .42f)); break;
+                default: B(new Vector3(0, -.03f, -.015f), new Vector3(.03f, .11f, .045f), wood).localRotation = Quaternion.Euler(16, 0, 0); B(new Vector3(0, .055f, .10f), new Vector3(.04f, .065f, .30f), steel); B(new Vector3(0, .055f, .42f), new Vector3(.022f, .022f, .36f), steel); B(new Vector3(0, .045f, .33f), new Vector3(.045f, .05f, .22f), wood); B(new Vector3(0, .03f, -.19f), new Vector3(.034f, .09f, .22f), wood);
+                    if (id != "shotgun") w.magazine = B(new Vector3(0, -.055f, .13f), new Vector3(.026f, .17f, .055f), steel); w.gripL = Mark("gripL", new Vector3(0, .018f, .34f)); w.muzzle = Mark("muzzle", new Vector3(0, .055f, .6f)); break;
+            }
+            return w;
+        }
+        // Holds day shoulder "carbine shotgun revolver" 1    the same person with each weapon, at the ready (0) or on target (1)
+        public static IEnumerator Holds(string light, string view, string who, float aim, string weapons)
+        {
+            Studio(light); Clear(); var l = weapons.Split(' '); for (int i = 0; i < l.Length; i++) Bring("hero:" + who + "+" + l[i], 1, new Vector3((i - (l.Length - 1) / 2f) * 1.25f, 0, 0), 0);
+            Run(1, _ => { foreach (var b in on) b.Drive(Vector3.zero, Vector3.forward, b.transform.position + Vector3.forward * 9 + Vector3.up * 1.35f, aim); }); yield return null; Look(view, Vector3.zero, 0, view == "top" ? .7f : Mathf.Max(1, l.Length / 2.9f)); yield return Snap("holds_" + view + "_" + aim);
+        }
+        static void Run(float seconds, System.Action<float> each = null) { for (float t = 0; t < seconds; t += 1 / 60f) { each?.Invoke(t); CastSystem.Step(1 / 60f); } }
+
+        // LineUp night front "postman suit:runner rook"
+        public static IEnumerator LineUp(string light, string view, string names)
+        {
+            Studio(light); Clear(); var l = names.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries); float gap = view == "top" ? 1.5f : .95f;
+            for (int i = 0; i < l.Length; i++) { var t = l[i].Split('@'); Bring(t[0], i + 1, new Vector3((i - (l.Length - 1) / 2f) * gap, 0, 0), t.Length > 1 ? float.Parse(t[1]) : 0); }   // name@degrees turns someone round
+            Run(.6f); yield return null; Look(view, Vector3.zero, 0, view == "top" ? 1 : l.Length > 6 ? l.Length / 6.3f : Mathf.Max(1, l.Length / 3.6f)); yield return l.Length > 6 && view != "top" ? Snap("lineup_" + light + "_" + view, 1600, 520) : Snap("lineup_" + light + "_" + view);
+        }
+        // Close day head "postman" 20
+        public static IEnumerator Close(string light, string part, string who, float yaw = 0, float far = 1)
+        {
+            Studio(light); Clear(); var b = Bring(who, 1, Vector3.zero, 0); Run(.5f); yield return null; var t = part == "head" ? b.head.position + Vector3.up * .07f : part == "hand" ? b.handR.position : part == "handL" ? b.handL.position : part == "feet" ? new Vector3(0, .15f, 0) : b.chest.position; Look("portrait", t, yaw, far); yield return Snap("close_" + part + "_" + who.Replace(':', '_'), 1200, 900);
+        }
+
+        // Strip day side walker 3 attack 10
+        public static IEnumerator Strip(string light, string view, string who, int seed, string action, int frames = 10)
+        {
+            Studio(light); Clear(); var b = Bring(who, seed, Vector3.zero, 0); Run(.5f); var hit = new Hit { amount = 40, force = 60, dir = -Vector3.forward, normal = Vector3.forward, limb = Limb.Chest };
+            float len = 1.4f; Vector3 v = Vector3.zero; bool dies = false;
+            if (action.StartsWith("walk") || action.StartsWith("run")) { v = Vector3.forward * (action.StartsWith("walk") ? .8f : 3.6f); Run(.8f, _ => Go(b, v)); }
+            else if (action == "die") { Go(b, v = Vector3.forward * 1.2f); Run(.8f, _ => Go(b, v)); hit.point = b.chest.position; hit.force = 90; b.Die(hit); dies = true; len = 1.8f; }
+            else if (action == "flinch") { hit.point = b.chest.position; hit.limb = Limb.ArmL; b.Flinch(hit); len = 1; }
+            else len = b.Act(action);
+            const int W = 300, H = 400; var all = new Texture2D(W * frames, H, TextureFormat.RGB24, false); float at = 0;
+            for (int i = 0; i < frames; i++)
+            {
+                float until = len * i / (frames - 1); while (at < until) { Go(b, v); if (dies) Simulate(1 / 60f); CastSystem.Step(1 / 60f); at += 1 / 60f; }
+                yield return null; Look(view, dies ? new Vector3(b.chest.position.x, 0, b.chest.position.z) : b.transform.position, 0, .82f); cam.fieldOfView *= 1.1f; var t = Take(W, H, 5); all.SetPixels(i * W, 0, W, H, t.GetPixels()); Object.DestroyImmediate(t);
+            }
+            all.Apply(); yield return Save(all, "strip_" + who.Replace(':', '_') + "_" + action + "_" + view) + "  " + len.ToString("0.00") + " s";
+        }
+        static void Go(Body b, Vector3 v) { b.transform.position += v / 60f; b.Drive(v, v.sqrMagnitude > .01f ? v : b.transform.forward, b.transform.position + b.transform.forward * 8 + Vector3.up * 1.4f, 0); }
+        static void Simulate(float dt) { var was = Physics.simulationMode; Physics.simulationMode = SimulationMode.Script; Physics.SyncTransforms(); Physics.Simulate(dt); Physics.simulationMode = was; }
+
+
+        // Bench 45 25: milliseconds the cast's own code takes per frame with so many alive and dead, and what a spawn costs
+        public static string Bench(int alive = 45, int dead = 25)
+        {
+            Studio("night"); Clear(); var sb = new StringBuilder(); var w = new System.Diagnostics.Stopwatch(); var it = CastPool.Warm(2); while (it.MoveNext()) { } string[] kinds = { "walker", "walker", "walker", "runner", "spitter", "brute", "armored", "volatile" };
+            var hit = new Hit { amount = 40, force = 60, dir = Vector3.back, limb = Limb.Chest }; float worst = 0; for (int i = 0; i < alive + dead; i++) { w.Restart(); var b = CastPool.Foe(kinds[i % kinds.Length], i + 1); worst = Mathf.Max(worst, (float)w.Elapsed.TotalMilliseconds); sb.Append(i == 0 ? "first spawn " + w.Elapsed.TotalMilliseconds.ToString("0.00") + " ms, " : ""); b.transform.position = new Vector3(i % 10 - 4.5f, 0, i / 10 * 1.3f - 4); on.Add(b); }
+            sb.Append("worst spawn " + worst.ToString("0.00") + " ms; "); for (int i = 0; i < 20; i++) CastSystem.Step(1 / 60f); for (int i = 0; i < dead; i++) { hit.point = on[alive + i].chest.position; on[alive + i].Die(hit); } for (int i = 0; i < 90; i++) { Simulate(1 / 60f); CastSystem.Step(1 / 60f); }
+            long mem = System.GC.GetTotalMemory(false); w.Restart(); for (int i = 0; i < 200; i++) { for (int k = 0; k < alive; k++) on[k].Drive(on[k].transform.forward * (k % 3 == 0 ? 3.5f : .7f), on[k].transform.forward, Vector3.up, 0); CastSystem.Step(1 / 60f); } sb.Append("pose " + (w.Elapsed.TotalMilliseconds / 200).ToString("0.000") + " ms a frame, garbage " + (System.GC.GetTotalMemory(false) - mem) / 200 + " bytes a frame"); Look("top", Vector3.zero); Snap("crowd_top"); Look("shoulder", new Vector3(0, 0, -6)); Snap("crowd_shoulder"); return sb.ToString();
+        }
+        // Wounds day quarter postman    shot, slashed, an arm and a head off
+        public static IEnumerator Wounds(string light, string view, string who)
+        {
+            Studio(light); Clear(); var l = new List<Person>(); for (int i = 0; i < 5; i++) l.Add((Person)Bring(who, 3, new Vector3((i - 2) * 1.05f, 0, 0), 0)); Run(.4f); Physics.SyncTransforms();
+            Hit H(Person p, Limb limb, Dmg t, float amount, float force, Vector3 dir) { Vector3 at = p.chest.position; foreach (var kv in Body.Zones) if (kv.Value == limb && kv.Key.transform.IsChildOf(p.transform)) at = kv.Key.bounds.center; return new Hit { limb = limb, type = t, amount = amount, force = force, dir = dir.normalized, point = at + new Vector3(Random.Range(-.05f, .05f), Random.Range(-.08f, .08f), .1f), normal = -dir.normalized }; }
+            for (int k = 0; k < 6; k++) l[0].Flinch(H(l[0], k < 3 ? Limb.Chest : k == 3 ? Limb.ThighL : k == 4 ? Limb.Belly : Limb.ArmR, Dmg.Bullet, 60, 5, Vector3.back)); for (int k = 0; k < 9; k++) l[1].Flinch(H(l[1], k < 5 ? Limb.Chest : Limb.Belly, Dmg.Pellet, 12, 4, Vector3.back)); l[2].Flinch(H(l[2], Limb.Chest, Dmg.Blade, 90, 8, new Vector3(-.8f, -.5f, -.6f))); l[2].Flinch(H(l[2], Limb.ThighR, Dmg.Blade, 60, 8, new Vector3(.8f, -.2f, -.6f)));
+            var a = H(l[3], Limb.ForearmL, Dmg.Bullet, 90, 60, Vector3.back); l[3].Sever(Limb.ForearmL, a); a = H(l[3], Limb.Head, Dmg.Blade, 90, 60, Vector3.left); l[3].Sever(Limb.Head, a); a = H(l[4], Limb.ArmR, Dmg.Blade, 90, 60, new Vector3(-1, -.3f, -.2f)); l[4].Sever(Limb.ArmR, a); a = H(l[4], Limb.ShinL, Dmg.Blast, 90, 60, Vector3.up); l[4].Sever(Limb.ShinL, a);
+            for (int i = 0; i < 22; i++) { Simulate(1 / 60f); CastSystem.Step(1 / 60f); } yield return null; Look(view, Vector3.zero, 0, 1.25f); yield return Snap("wounds_" + who + "_" + view);
+        }
+        // Tints day front postman    charred, frosted, shocked, half gone
+        public static IEnumerator Tints(string light, string view, string who) { Studio(light); Clear(); for (int i = 0; i < 5; i++) { var b = Bring(who, 3, new Vector3((i - 2) * 1.05f, 0, 0), 0); if (i == 0) b.Tint(Dmg.Fire, 1); if (i == 1) b.Tint(Dmg.Fire, .5f); if (i == 2) b.Tint(Dmg.Frost, .9f); if (i == 3) b.Tint(Dmg.Shock, 1); if (i == 4) ((Person)b).Fade(.5f); } Run(.4f); yield return null; Look(view, Vector3.zero, 0, 1.25f); yield return Snap("tints"); }
+
+        public static string Probe(string who, string action)
+        {
+            Studio("day"); Clear(); var b = (Person)Bring(who, 1, Vector3.zero, 0); Run(.5f); var sb = new StringBuilder(); foreach (var g in Object.FindObjectsByType<WeaponModel>(FindObjectsInactive.Include, FindObjectsSortMode.None)) sb.Append(g.name + " under " + (g.transform.parent ? g.transform.parent.name : "nothing") + "; "); float len = b.Act(action);
+            for (int i = 0; i < 6; i++) { Run(len / 6); var w = b.GetComponentInChildren<WeaponModel>(); sb.Append("\n" + b.handR.position.ToString("0.00") + " L" + b.handL.position.ToString("0.00") + " fore" + b.bones[Rig.R + Rig.Fore].position.ToString("0.00") + " gun" + (w ? w.transform.position.ToString("0.00") : "-") + " hips" + b.bones[0].position.ToString("0.00")); } return sb.ToString();
+        }
+        // how far a planted foot slips, for many seeds: centimetres per second of contact
+        public static string Gait(string who, int seeds = 12, float speed = -1)
+        {
+            Studio("day"); var sb = new StringBuilder(who); float sum = 0, worst = 0;
+            for (int s = 1; s <= seeds; s++)
+            {
+                Clear(); var b = (Person)Bring(who, s, Vector3.zero, 0); float sp = speed > 0 ? speed : .5f + .06f * s; var v = Vector3.forward * sp; float slip = 0, time = 0; var was = new Vector3[2]; for (float t = 0; t < 4; t += 1 / 60f)
+                {
+                    Go(b, v); CastSystem.Step(1 / 60f); if (t < 1) { was[0] = b.bones[Rig.FootL].position; was[1] = b.bones[Rig.FootR].position; continue; }
+                    for (int k = 0; k < 2; k++) { var p = b.bones[k == 0 ? Rig.FootL : Rig.FootR].position; if (p.y < b.look.sole * 1.18f && was[k].y < b.look.sole * 1.18f) { slip += new Vector2(p.x - was[k].x, p.z - was[k].z).magnitude; time += 1 / 60f; } was[k] = p; }
+                }
+                float q = time > 0 ? slip / time * 100 : 0; sum += q; worst = Mathf.Max(worst, q); sb.Append(" " + q.ToString("0"));
+            }
+            Clear(); return sb + "  mean " + (sum / seeds).ToString("0.0") + " worst " + worst.ToString("0.0") + " cm/s";
+        }
+    }
+}
+#endif

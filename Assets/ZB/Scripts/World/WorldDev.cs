@@ -1,0 +1,70 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace ZB
+{
+    // For looking round the town quickly, from C# in the editor:
+    //   ZB.WorldDev.Boot()                      builds the town when nothing else has
+    //   ZB.WorldDev.Top("place"), Eye("place")  stands at a named spot, from above or over the shoulder of a stand-in
+    //   ZB.WorldDev.At(x, z, yaw, true)         anywhere; true for the top camera
+    //   ZB.WorldDev.Blast("place"), Fall("x")   breaks things there
+    //   ZB.WorldDev.Spots()                     the names
+    public static class WorldDev
+    {
+        // where the hero would stand, and which way they face (0 north, 90 east)
+        static readonly Dictionary<string, Vector3> spots = new()
+        {
+            ["place"] = new(-8, 0, 20), ["eglise"] = new(3, 24, -8), ["fontaine"] = new(8, 2, -40), ["pharmacie"] = new(-33, -9, -60), ["grande"] = new(-20, -16, 268), ["cafe"] = new(36, 6, 100), ["tabac"] = new(-24, -13, 190), ["barrage"] = new(66, -13, 92), ["station"] = new(66, -68, 130), ["parc"] = new(-66, -70, 210), ["lilas"] = new(10, -95, 262), ["tanneurs"] = new(-62, 42, 265), ["cloitre"] = new(-18, 58, 10), ["chat"] = new(-2, -40, 190), ["mail"] = new(-39, 60, 185), ["nord"] = new(20, 95, 95), ["levant"] = new(95, 20, 190), ["couchant"] = new(-99, 0, 5), ["ruine"] = new(-58, -13, 330), ["cour"] = new(-101, 12, 270), ["gare"] = new(41, -78, 5)
+        };
+        static GameObject stand; public static Vector3 hero; public static float yaw; public static bool above = true, follow = true;
+
+        public static string Spots() => string.Join(" ", spots.Keys);
+        public static string Boot() { if (Town.I) return "already there"; var t = Make.Town(); t.StartCoroutine(t.Build("saint-roch", 1789)); return "building"; }
+        public static string State() => SaintRoch.S && SaintRoch.S.Ready ? "ready " + SaintRoch.S.loadSeconds.ToString("0.0") + "s" + SaintRoch.S.clock : "not yet " + Run.loading;
+        public static string Top(string spot) { var s = spots[spot]; return At(s.x, s.y, s.z, true); }
+        public static string Eye(string spot) { var s = spots[spot]; return At(s.x, s.y, s.z, false); }
+
+        public static string At(float x, float z, float heading, bool top, bool body = true)
+        {
+            var t = Town.I; hero = new Vector3(x, 0, z); hero.y = t.Height(hero); yaw = heading; above = top; if (!stand) { stand = GameObject.CreatePrimitive(PrimitiveType.Capsule); stand.name = "stand-in"; Object.Destroy(stand.GetComponent<Collider>()); stand.transform.localScale = new Vector3(.5f, .9f, .4f); stand.GetComponent<Renderer>().sharedMaterial = Kit.Mat("boiserie1"); }
+            stand.SetActive(body); stand.transform.position = hero + Vector3.up * .9f; var c = Camera.main.transform; var cam = Camera.main;
+            if (top) { cam.fieldOfView = 35; c.rotation = Quaternion.Euler(54, 0, 0); c.position = hero + Vector3.up * 1.1f - c.forward * 15; }
+            else { var q = Quaternion.Euler(4, heading, 0); cam.fieldOfView = 58; c.rotation = q; c.position = hero + Vector3.up * 1.62f + q * new Vector3(.52f, 0, -2.1f); }
+            t.SeeThrough(hero, top ? View.Top : View.Shoulder); return "at " + hero;
+        }
+        // A free camera, nothing cut away.
+        public static string Free(float x, float y, float z, float pitch, float heading, float fov = 60) { Shader.SetGlobalVector("_ZBHero", Vector4.zero); if (stand) stand.SetActive(false); Camera.main.fieldOfView = fov; Camera.main.transform.SetPositionAndRotation(new Vector3(x, y, z), Quaternion.Euler(pitch, heading, 0)); return "ok"; }
+
+        public static string Hour(float h) { Town.I.Hour(h); return "hour " + h; }
+        public static string Weather(string k) { SaintRoch.S.climate.Weather(k, true); return k; }
+        public static string Blast(string spot, float amount = 140, float radius = 4) { var s = spots[spot]; var p = new Vector3(s.x, 0, s.y); p.y = Town.I.Height(p) + 1; return BlastAt(p.x, p.y, p.z, amount, radius); }
+        public static string BlastAt(float x, float y, float z, float amount = 140, float radius = 4) { var p = new Vector3(x, y, z); Ev.Blast(p, radius, Dmg.Blast); Town.I.Damage(p, radius, new Hit { amount = amount, force = 1500, type = Dmg.Blast, point = p, dir = Vector3.up, normal = Vector3.up, weapon = "" }); return "boom"; }
+        public static string Fall(float x, float z) { var h = SaintRoch.S.houses.Where(q => !q.Fallen).OrderBy(q => (new Vector2(q.Centre.x, q.Centre.z) - new Vector2(x, z)).sqrMagnitude).First(); Town.I.StartCoroutine(h.Fall()); return h.name + " " + h.Centre; }
+
+        // Can everyone get everywhere? Gates and caches from the start, for both sizes, and whether anyone could leave the town.
+        public static string Check()
+        {
+            var t = SaintRoch.S; var log = $"start {t.start}, {t.gates.Count} gates, {t.caches.Count} caches"; var path = new UnityEngine.AI.NavMeshPath();
+            bool Go(Vector3 to, bool large) { var f = new UnityEngine.AI.NavMeshQueryFilter { agentTypeID = large ? Ways.Large : Ways.Small, areaMask = -1 }; return Ways.Near(t.start, 4, out var a, large) && Ways.Near(to, 3, out var b, large) && UnityEngine.AI.NavMesh.CalculatePath(a, b, f, path) && path.status == UnityEngine.AI.NavMeshPathStatus.PathComplete; }
+            foreach (var g in t.gates) { bool s = Go(g, false), l = Go(g, true); if (!s || !l) log += $"\n  gate {g:0} small {s} large {l}"; } foreach (var c in t.caches) if (!Go(c, false)) log += $"\n  cache {c:0} cut off";
+            int free = 0, all = 0, outside = 0; for (int x = -132; x <= 132; x += 6) for (int z = -132; z <= 132; z += 6) { var p = new Vector3(x, 0, z); p.y = t.Height(p); if (!Ways.Near(p, 1, out var q)) continue; bool far = Mathf.Abs(x) > 117 || Mathf.Abs(z) > 117; bool ok = Go(q, false); if (ok && far) { outside++; log += $"\n  one can get out to {q:0}"; } if (!far) { all++; if (ok) free++; } } return log + $"\n  {free} of {all} walkable samples inside can be reached, {outside} outside";
+        }
+
+        // Where the frame goes: total milliseconds per frame of the busiest profiler markers.
+        public static string Busy(int frames = 40) { Town.I.StartCoroutine(Listen(frames)); return "listening"; }
+        static IEnumerator Listen(int n)
+        {
+            var all = new List<Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle>(); Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetAvailable(all); var rs = new List<(string, Unity.Profiling.ProfilerRecorder)>();
+            foreach (var h in all) { var d = Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetDescription(h); if (d.UnitType != Unity.Profiling.ProfilerMarkerDataUnit.TimeNanoseconds) continue; rs.Add((d.Name, new Unity.Profiling.ProfilerRecorder(h, n, Unity.Profiling.ProfilerRecorderOptions.StartImmediately | Unity.Profiling.ProfilerRecorderOptions.SumAllSamplesInFrame | Unity.Profiling.ProfilerRecorderOptions.WrapAroundWhenCapacityReached | Unity.Profiling.ProfilerRecorderOptions.CollectOnlyOnCurrentThread))); }
+            for (int i = 0; i < n + 2; i++) yield return null; var list = new List<(double ms, string name)>(); foreach (var (name, r) in rs) { double s = 0; for (int i = 0; i < r.Count; i++) s += r.GetSample(i).Value; if (r.Count > 0) list.Add((s / r.Count / 1e6, name)); r.Dispose(); }
+            Debug.Log("COST busy " + string.Join(", ", list.OrderByDescending(x => x.ms).Take(46).Select(x => $"{x.name} {x.ms:0.0}")));
+        }
+
+        // Average milliseconds over a while, for the budget.
+        public static string cost = ""; static readonly FrameTiming[] ft = new FrameTiming[1]; // draws and triangles come from the profiler
+        public static string Measure(int frames = 90) { Town.I.StartCoroutine(Count(frames)); return "measuring"; }
+        static IEnumerator Count(int n) { var draws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count"); var tris = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Triangles Count"); var rt = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Internal, "Render Thread", 30); double g = 0, c = 0, m = 0; int k = 0; for (int i = 0; i < n; i++) { FrameTimingManager.CaptureFrameTimings(); yield return null; if (FrameTimingManager.GetLatestTimings(1, ft) > 0) { g += ft[0].gpuFrameTime; c += ft[0].cpuFrameTime; m += ft[0].cpuMainThreadFrameTime; k++; } } cost = k == 0 ? "no timings" : $"gpu {g / k:0.0} cpu {c / k:0.0} main {m / k:0.0} ms over {k}, {draws.LastValue} draws, {tris.LastValue / 1e6:0.0} M tris"; draws.Dispose(); tris.Dispose(); rt.Dispose(); Debug.Log("COST " + cost); }
+    }
+}

@@ -1,0 +1,28 @@
+// Writes into the wound field: a coarse 3D picture of the town that every surface reads.
+// r masonry gone, g soot, b spare, a heat that glows and fades
+#pragma kernel Ball
+#pragma kernel Slab
+#pragma kernel Cool
+#pragma kernel Clear
+RWTexture3D<float4> _Field;
+float4 _Size, _Origin;   // texels; world position of the first corner, w metres across. Field axes: x, z, height
+float4 _P, _Add;         // ball: centre and radius, what to add at the middle
+float4 _Tall, _Plane[8]; // height of the field in metres; slab: outline as half planes (x, z, offset)
+int3 _From; int _Planes;
+float3 at(uint3 i) { return float3(_Origin.x + (i.x + .5) / _Size.x * _Origin.w, _Origin.y + (i.z + .5) / _Size.z * _Tall.x, _Origin.z + (i.y + .5) / _Size.y * _Origin.w); }
+float hash(float3 p) { p = frac(p * .1031); p += dot(p, p.zyx + 31.32); return frac((p.x + p.y) * p.z); }
+
+[numthreads(4, 4, 4)] void Ball(uint3 id : SV_DispatchThreadID)
+{
+    int3 i = id + _From; if (any(i < 0) || any(i >= (int3)_Size.xyz)) return; float3 w = at(i); float d = length(w - _P.xyz) / _P.w; d += (hash(floor(w * 1.1)) - .5) * .22;
+    float4 o = _Field[i]; float hole = saturate(1.25 - d * 1.25), black = saturate(1.35 - d * .72); black *= black;
+    o.r = saturate(o.r + hole * _Add.r); o.g = saturate(o.g + black * _Add.g); o.b = saturate(o.b + hole * _Add.b); o.a = saturate(max(o.a, hole * _Add.a)); _Field[i] = o;
+}
+[numthreads(4, 4, 4)] void Slab(uint3 id : SV_DispatchThreadID)
+{
+    int3 i = id + _From; if (any(i < 0) || any(i >= (int3)_Size.xyz)) return; float3 w = at(i); if (w.y < _P.x + (hash(floor(float3(w.x, 0, w.z) * .9)) - .5) * 1.3 || w.y > _P.y) return;
+    for (int k = 0; k < _Planes; k++) if (dot(w.xz, _Plane[k].xy) > _Plane[k].z + (w.y > _P.z || _Plane[k].w < 0 ? _Plane[k].w : .28)) return;
+    float4 o = _Field[i]; o.r = 1; o.g = max(o.g, .12); _Field[i] = o;
+}
+[numthreads(8, 8, 4)] void Cool(uint3 i : SV_DispatchThreadID) { float4 o = _Field[i]; if (o.a > 0) { o.a = max(0, o.a - _Add.a); _Field[i] = o; } }
+[numthreads(8, 8, 4)] void Clear(uint3 i : SV_DispatchThreadID) { _Field[i] = 0; }

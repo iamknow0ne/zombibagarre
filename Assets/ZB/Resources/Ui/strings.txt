@@ -1,0 +1,398 @@
+# key	English	Français        (tab separated; \n is a line break; {0} {1} are numbers put in by the game)
+menu.play	Go out	Sortir
+menu.arsenal	Arsenal	Arsenal
+menu.survivor	Survivor	Survivant
+menu.dossier	Dossier	Dossier
+menu.settings	Settings	Réglages
+menu.quit	Quit	Quitter
+menu.quit.ask	Leave Saint-Roch?	Quitter Saint-Roch ?
+menu.quit.text	Your progress is saved.	Votre progression est enregistrée.
+menu.yes	Leave	Quitter
+menu.no	Stay	Rester
+menu.best	Longest night	Plus longue nuit
+menu.best.wave	Wave {0}	Vague {0}
+menu.best.kills	{0} put down	{0} abattus
+menu.best.none	No one has come back yet.	Personne n’est encore revenu.
+notice.head	NOTICE TO RESIDENTS	AVIS À LA POPULATION
+notice.sub	Municipality of Saint-Roch	Commune de Saint-Roch
+notice.body	Leaving home is forbidden from 9 p.m. to 6 a.m. Keep shutters closed. Do not answer the bells.	Il est interdit de sortir de 21 h à 6 h. Gardez les volets clos. Ne répondez pas aux cloches.
+notice.sign	The prefect	Le préfet
+load.town	Opening the cordon	Ouverture du cordon
+load.tip.1	The infected turn towards noise. A bell, a gunshot, a broken window.	Les infectés se tournent vers le bruit. Une cloche, un coup de feu, une vitre brisée.
+load.tip.2	A dodge taken towards the enemy opens the street behind them.	Une esquive vers l’ennemi ouvre la rue derrière lui.
+load.tip.3	Water carries the current. Mind your own feet.	L’eau conduit le courant. Regardez où vous marchez.
+load.tip.4	Reload during the lull, not during the scream.	Rechargez pendant l’accalmie, pas pendant le cri.
+play.title	Who goes out tonight?	Qui sort ce soir ?
+play.order	MISSION ORDER	ORDRE DE MISSION
+play.weapon	First weapon	Première arme
+play.level	Difficulty	Difficulté
+play.go	Go out	Sortir
+play.sector	Sector	Secteur
+play.locked	Not found yet	Pas encore retrouvé
+diff.story	Curfew	Couvre-feu
+diff.story.t	Fewer infected, slower. Time to look at the town.	Moins d’infectés, plus lents. Le temps de regarder la ville.
+diff.standard	Quarantine	Quarantaine
+diff.standard.t	The intended fight.	Le combat tel qu’il a été pensé.
+diff.hard	State of siege	État de siège
+diff.hard.t	They hit harder and they come from everywhere.	Ils frappent plus fort et viennent de partout.
+diff.nightmare	Last night	Dernière nuit
+diff.nightmare.t	No mercy, no supplies, no second bell.	Ni pitié, ni vivres, ni deuxième cloche.
+hero.rook	Rook	Rook
+hero.rook.full	Lucien Moreau	Lucien Moreau
+hero.rook.role	Courier	Coursier
+hero.rook.perk	Moves faster. Sees supplies from further away.	Se déplace plus vite. Repère les vivres de plus loin.
+hero.rook.lore	Knows which alleys join behind locked gates. Counts exits before enemies. Keeps drawing routes on paper, because paper cannot lose its signal.	Sait quelles ruelles se rejoignent derrière les grilles fermées. Compte les sorties avant les ennemis. Dessine encore ses itinéraires sur papier, parce que le papier ne perd jamais le signal.
+hero.saint	Saint	Saint
+hero.saint.full	Inès Laurent	Inès Laurent
+hero.saint.role	Field medic	Médecin de rue
+hero.saint.perk	Dressings heal more. Recovers a little health when a wave ends.	Les pansements soignent mieux. Récupère un peu de santé à la fin d’une vague.
+hero.saint.lore	Carries a roll of bandages beside a loaded magazine. Has learned that rescue sometimes begins with making enough room to kneel.	Porte un rouleau de bandages à côté d’un chargeur plein. A appris qu’un secours commence parfois par faire assez de place pour s’agenouiller.
+hero.torque	Torque	Torque
+hero.torque.full	Malik Diallo	Malik Diallo
+hero.torque.role	Mechanic	Mécanicien
+hero.torque.perk	Thicker armour. Explosives reach further.	Blindage plus épais. Les explosifs portent plus loin.
+hero.torque.lore	Used to carry parcels across the city. Still recognises every engine by its cough. Never leaves a passenger on the wrong side of a bridge.	Livrait des colis dans toute la ville. Reconnaît encore chaque moteur à sa toux. Ne laisse jamais un passager du mauvais côté d’un pont.
+hero.vesper	Vesper	Vesper
+hero.vesper.full	Aya Kuroda	Aya Kuroda
+hero.vesper.role	Duellist	Duelliste
+hero.vesper.perk	Blades cut deeper. A finished combo gives the dodge back.	Les lames tranchent plus profond. Un enchaînement achevé rend l’esquive.
+hero.vesper.lore	Arrived without a story and stayed when everyone was trying to leave. Repairs a blade by the shelter door. Listens more than they speak.	Arrivée sans histoire, restée quand tout le monde voulait partir. Répare une lame près de la porte de l’abri. Écoute plus qu’elle ne parle.
+gun.carbine	AR-26	AR-26
+gun.carbine.kind	Assault carbine	Carabine d’assaut
+gun.carbine.t	Precise, dependable fire at medium range.	Un tir précis et sûr à moyenne portée.
+gun.shotgun	M12	M12
+gun.shotgun.kind	Breach shotgun	Fusil à pompe
+gun.shotgun.t	Six pellets a shell. Devastating up close.	Six plombs par cartouche. Dévastateur de près.
+gun.smg	VX-9	VX-9
+gun.smg.kind	Submachine gun	Pistolet-mitrailleur
+gun.smg.t	Very fast, a deep magazine, a wide spray.	Cadence folle, gros chargeur, gerbe large.
+gun.revolver	Judgement	Jugement
+gun.revolver.kind	Heavy revolver	Revolver lourd
+gun.revolver.t	Six decisive shots and a fast draw.	Six coups décisifs, dégainés vite.
+gun.marksman	Longshot	Long-Tir
+gun.marksman.kind	Piercing rifle	Fusil de précision
+gun.marksman.t	One round goes through three of them.	Une balle en traverse trois.
+gun.flame	Cinder	Cendre
+gun.flame.kind	Flamethrower	Lance-flammes
+gun.flame.t	A short cone of fire. What it touches keeps burning.	Un court cône de feu. Ce qu’il touche continue de brûler.
+gun.launcher	Thumper	Cogneur
+gun.launcher.kind	Grenade launcher	Lance-grenades
+gun.launcher.t	Breaks up tightly packed crowds.	Disperse les foules serrées.
+gun.arc	Volta	Volta
+gun.arc.kind	Arc projector	Projecteur d’arc
+gun.arc.t	The bolt jumps to three more bodies nearby.	L’éclair saute sur trois autres corps proches.
+gun.katana	Ronin	Rônin
+gun.katana.kind	Katana	Katana
+gun.katana.t	Three cuts, the last one wide. Takes limbs, wood and glass.	Trois coupes, la dernière large. Tranche membres, bois et verre.
+gun.dual	Gemini	Gémeaux
+gun.dual.kind	Twin swords	Épées jumelles
+gun.dual.t	Fast alternating cuts. Finish the combo to dodge again.	Coupes alternées et rapides. Finissez l’enchaînement pour esquiver de nouveau.
+gun.axe	Hatchet	Cognée
+gun.axe.kind	Felling axe	Hache d’abattage
+gun.axe.t	Wide, weighty blows. The third tears through a crowd.	Des coups larges et lourds. Le troisième ouvre la foule.
+gun.spear	Pilgrim	Pèlerin
+gun.spear.kind	War spear	Lance de guerre
+gun.spear.t	Long, precise thrusts through a whole line.	De longs coups d’estoc précis à travers toute une file.
+gun.hammer	Gravemaker	Fossoyeur
+gun.hammer.kind	Demolition hammer	Masse de démolition
+gun.hammer.t	Slow overhead blows that stagger and crush cover.	Des coups lents qui assomment et broient les abris.
+gun.damage	Damage	Dégâts
+gun.rate	Rate of fire	Cadence
+gun.reach	Reach	Portée
+gun.mag	Magazine	Chargeur
+gun.reload	Reload	Rechargement
+gun.speed	Speed	Vitesse
+gun.mastery	Mastery	Maîtrise
+gun.equip	Take along	Emporter
+gun.equipped	In your hands	En main
+gun.locked	Under seal	Sous scellés
+tier.0	Field	Service
+tier.1	Modified	Modifiée
+tier.2	Elite	Élite
+tier.3	Signature	Signature
+surv.level	Level {0}	Niveau {0}
+surv.points	{0} points to spend	{0} points à dépenser
+surv.points.1	1 point to spend	1 point à dépenser
+surv.points.0	No points left	Aucun point disponible
+surv.learn	Learn	Apprendre
+surv.learned	Learned	Acquis
+surv.cost	Cost {0}	Coût {0}
+surv.needs	After {0}	Après {0}
+surv.needlevel	From level {0}	Dès le niveau {0}
+surv.short	{0} points short	Il manque {0} points
+attr.vigor	Vigour	Vigueur
+attr.might	Might	Force
+attr.agility	Agility	Agilité
+attr.focus	Focus	Sang-froid
+attr.fortune	Fortune	Fortune
+branch.survival	Endure	Tenir
+branch.hunter	Hunt	Traquer
+branch.elemental	Tinker	Bricoler
+branch.arsenal	Arm	S’armer
+skill.mender	Second breath	Second souffle
+skill.mender.t	Regenerate 0.6 health per second.	Régénère 0,6 point de santé par seconde.
+skill.vampire	Blood pact	Pacte de sang
+skill.vampire.t	Recover 2 health per kill.	Rend 2 points de santé par ennemi abattu.
+skill.bulwark	Living bastion	Bastion vivant
+skill.bulwark.t	8% damage resistance. Each wave grants 15 armour.	8 % de résistance aux dégâts. Chaque vague donne 15 d’armure.
+skill.lifeline	Last light	Dernière lueur
+skill.lifeline.t	Reloading restores 3 health. Supplies restore 5 more.	Recharger rend 3 de santé. Les vivres en rendent 5 de plus.
+skill.quickstep	Ghost step	Pas de fantôme
+skill.quickstep.t	Each dodge grants 6 armour.	Chaque esquive donne 6 d’armure.
+skill.ambush	Ambush	Embuscade
+skill.ambush.t	20% more weapon damage for 3 seconds after a dodge.	20 % de dégâts en plus pendant 3 secondes après une esquive.
+skill.swordsaint	Sword saint	Maître lame
+skill.swordsaint.t	20% more blade damage. Finishing a combo restores 4 health.	20 % de dégâts en plus à la lame. Finir un enchaînement rend 4 de santé.
+skill.giantkiller	Giant killer	Tueur de géants
+skill.giantkiller.t	25% more damage against wardens and brutes.	25 % de dégâts en plus contre les gardiens et les brutes.
+skill.winter	Winter rounds	Balles d’hiver
+skill.winter.t	Your bullets slow those they do not kill.	Vos balles ralentissent ceux qu’elles ne tuent pas.
+skill.pyre	Ember oath	Serment de braise
+skill.pyre.t	Your bullets ignite dry enemies.	Vos balles enflamment les ennemis secs.
+skill.shatter	Fracture	Fracture
+skill.shatter.t	25% more damage against slowed enemies.	25 % de dégâts en plus contre les ennemis ralentis.
+skill.inferno	Flashpoint	Point d’éclair
+skill.inferno.t	25% more fire damage, 20% more electric damage.	25 % de dégâts de feu en plus, 20 % d’électricité en plus.
+skill.closequarters	Breach training	Corps à corps
+skill.closequarters.t	Unlocks the M12 shotgun and the felling axe.	Débloque le fusil à pompe M12 et la hache d’abattage.
+skill.automatic	Automatic discipline	Tir automatique
+skill.automatic.t	Unlocks the VX-9 submachine gun.	Débloque le pistolet-mitrailleur VX-9.
+skill.precision	Precision training	Tir de précision
+skill.precision.t	Unlocks the heavy revolver and the piercing rifle.	Débloque le revolver lourd et le fusil de précision.
+skill.duelist	Two hands, two guns	Deux mains, deux armes
+skill.duelist.t	Carry two firearms, even a matching pair. Each keeps its own magazine.	Portez deux armes à feu, même identiques. Chacune garde son chargeur.
+skill.polearms	Old world weapons	Armes d’autrefois
+skill.polearms.t	Unlocks the twin swords, the spear and the hammer.	Débloque les épées jumelles, la lance et la masse.
+skill.demolition	Demolition licence	Permis de démolir
+skill.demolition.t	Unlocks the grenade launcher.	Débloque le lance-grenades.
+skill.ignition	Controlled ignition	Allumage contrôlé
+skill.ignition.t	Unlocks the flamethrower and fire bottles.	Débloque le lance-flammes et les cocktails incendiaires.
+skill.conduction	Conductive warfare	Guerre électrique
+skill.conduction.t	Unlocks the arc projector, frost canisters and shock charges.	Débloque le projecteur d’arc, les bombes de givre et les charges électriques.
+dos.town	The town	La ville
+dos.people	Survivors	Survivants
+dos.foes	Infected	Infectés
+dos.wardens	Wardens	Gardiens
+dos.unseen	Not seen yet	Pas encore vu
+lore.town	When the bells stopped	Quand les cloches se sont tues
+lore.town.t	Saint-Roch used to measure its days by the bells. Market at seven. School at eight. The last barge through the canal before dusk. Then the emergency broadcast ordered everyone indoors, and the bell tower rang through the night, long after its keeper had died.\n\nThe quarantine fences still stand. The people who built them are gone. Behind shutters and barricades, a few stubborn survivors keep the town breathing: a workshop, a clinic, a radio that answers only after midnight. You go out for what they need. You come back for the people who need you.	Saint-Roch mesurait ses journées au son des cloches. Le marché à sept heures. L’école à huit. La dernière péniche sur le canal avant la nuit. Puis la radio a ordonné à tous de rester chez soi, et le clocher a sonné toute la nuit, bien après la mort du sonneur.\n\nLes grilles de la quarantaine tiennent encore. Ceux qui les ont posées ont disparu. Derrière les volets et les barricades, quelques têtus font respirer la ville : un atelier, une clinique, une radio qui ne répond qu’après minuit. Vous sortez pour ce qui leur manque. Vous revenez pour ceux qui ont besoin de vous.
+lore.mara	Mara, the workshop	Mara, l’atelier
+lore.mara.t	Mara once repaired canal engines. Now she files firing pins beneath a work lamp, stamping a small notch into every weapon she sends back out. She remembers who carried each one.	Mara réparait les moteurs du canal. Elle lime aujourd’hui des percuteurs sous une lampe d’établi et marque d’une petite encoche chaque arme qui repart. Elle se souvient de tous ceux qui les ont portées.
+lore.lenoir	Dr Lenoir, the clinic	Dr Lenoir, la clinique
+lore.lenoir.t	Lenoir keeps a handwritten register of the patients the emergency system abandoned. The names of the missing are in pencil. There is always one more bed to prepare.	Lenoir tient à la main le registre des patients que les secours ont abandonnés. Les disparus y sont inscrits au crayon. Il reste toujours un lit à préparer.
+lore.nocturne	Nocturne, the exchange	Nocturne, le comptoir
+lore.nocturne.t	Nobody agrees on Nocturne’s real name. Their payment buys a route, a rumour or a sealed envelope. The information is always true. What they leave out is another matter.	Personne ne s’accorde sur le vrai nom de Nocturne. On lui achète un itinéraire, une rumeur ou une enveloppe scellée. L’information est toujours vraie. Ce qui manque est une autre affaire.
+lore.lamps	The Lamplighters	Les Allumeurs
+lore.lamps.t	Neighbours, mechanics and couriers who keep the last shelters supplied. An amber lamp behind a shutter means someone is still waiting inside.	Voisins, mécaniciens et coursiers qui ravitaillent les derniers abris. Une lampe orangée derrière un volet veut dire que quelqu’un attend encore.
+lore.cordon	The Cordon	Le Cordon
+lore.cordon.t	The abandoned machinery of containment: sealed gates, empty checkpoints and orders nobody has rescinded. Someone still broadcasts its old evacuation schedule.	La machine abandonnée du confinement : grilles scellées, postes de contrôle vides, ordres que personne n’a levés. Quelqu’un diffuse encore les anciens horaires d’évacuation.
+foe.walker	Walker	Marcheur
+foe.walker.t	Yesterday’s neighbours. Slow, patient, never alone. One is nothing. Eleven are a wall.	Les voisins d’hier. Lents, patients, jamais seuls. Un seul n’est rien. Onze font un mur.
+foe.runner	Runner	Coureur
+foe.runner.t	Recently turned; the legs still remember. They break from the crowd when you reload.	Tournés depuis peu : les jambes se souviennent. Ils jaillissent de la foule quand vous rechargez.
+foe.brute	Brute	Brute
+foe.brute.t	Takes a whole magazine and keeps walking. Go around, never back.	Encaisse un chargeur entier et continue d’avancer. Contournez, ne reculez pas.
+foe.spitter	Spitter	Cracheur
+foe.spitter.t	Keeps its distance and ruins the ground you stand on. Kill it first.	Garde ses distances et gâche le sol sous vos pieds. À abattre en premier.
+foe.armored	Riot guard	Garde mobile
+foe.armored.t	Died in uniform. The plates still do their work; aim for the head or the knees.	Mort en uniforme. Les plaques font encore leur travail ; visez la tête ou les genoux.
+foe.volatile	Volatile	Instable
+foe.volatile.t	Swollen with gas. Do not be close when it falls. Make sure the others are.	Gonflé de gaz. Ne soyez pas près de lui quand il tombe. Arrangez-vous pour que les autres le soient.
+boss.warden	The Bell Warden	Le Gardien de la cloche
+boss.warden.t	They cast the bell to warn the town of a flood. It now rings inside the thing that walks beneath the tower. Watch the marked ground before the shield lands; the second phase adds a second beat. Keep one dodge for it.	On a fondu la cloche pour annoncer les crues. Elle sonne maintenant dans la chose qui marche sous la tour. Surveillez le sol avant que le bouclier ne retombe ; la deuxième phase ajoute un deuxième temps. Gardez-lui une esquive.
+boss.dredger	The Dredger	La Drague
+boss.dredger.t	A diving cage went down beside the lock. Only its cable returned. The crane now walks on four rusted supports, hauling its own prison across the quay. Break sideways from the harpoon.	Une cage de plongée est descendue près de l’écluse. Seul le câble est remonté. La grue marche à présent sur quatre pieds rouillés et traîne sa propre prison le long du quai. Écartez-vous de l’axe du harpon.
+boss.bloom	The Bloom Mother	La Mère des floraisons
+boss.bloom.t	The municipal garden stayed green through the quarantine. Nobody asked what fed it. A pale heart beats inside a cage of roots. Clear its brood before the garden closes around you.	Le jardin municipal est resté vert pendant toute la quarantaine. Personne n’a demandé ce qui le nourrissait. Un cœur pâle bat dans une cage de racines. Éliminez sa portée avant que le jardin ne se referme.
+boss.cinder	The Cinder King	Le Roi de cendre
+boss.cinder.t	The foundry workers sealed the furnace before they fled. Something inside kept feeding it. Follow the glowing lanes before each stamp and move while it recovers.	Les fondeurs ont scellé le four avant de fuir. Quelque chose, dedans, a continué de le nourrir. Suivez les sillons rougeoyants avant chaque coup et bougez pendant qu’il souffle.
+hud.wave	Wave {0}	Vague {0}
+hud.left	{0} left	{0} restants
+hud.left.1	Last one	Le dernier
+hud.next	Next wave	Prochaine vague
+hud.cleared	Street clear	Rue dégagée
+hud.reload	Reload	Recharger
+hud.empty	Empty	À sec
+hud.lowhealth	Find cover	À couvert
+hud.combo.10	Getting warm	Ça chauffe
+hud.combo.25	Bagarre!	Bagarre !
+hud.combo.50	Carnage	Carnage
+hud.combo.100	Legend of the quarter	Légende du quartier
+hud.phase	Phase {0}	Phase {0}
+pick.health	Field dressing	Pansement
+pick.overdrive	Overdrive	Surrégime
+pick.shield	Riot armour	Gilet pare-balles
+pick.freeze	Cold front	Front froid
+pick.ammo	Ammo cache	Munitions
+pick.grenade	Ordnance	Grenades
+pick.double	Bounty	Prime
+pick.nova	Shockwave	Onde de choc
+throw.frag	Grenade	Grenade
+throw.molotov	Fire bottle	Cocktail
+throw.frost	Frost canister	Bombe de givre
+throw.shock	Shock charge	Charge électrique
+cards.title	Supply drop	Ravitaillement
+cards.sub	Wave {0} is over. One coupon each.	Vague {0} terminée. Un bon par personne.
+cards.take	Take	Prendre
+cards.reroll	Other coupons	D’autres bons
+cards.rerolls	{0} left	{0} restants
+cards.rank	Rank {0} of {1}	Rang {0} sur {1}
+cards.new	New	Nouveau
+cards.coupon	RATION COUPON	BON DE RAVITAILLEMENT
+rar.0	Common	Commun
+rar.1	Rare	Rare
+rar.2	Epic	Épique
+rar.3	Legendary	Légendaire
+card.damage	Hollow points	Pointes creuses
+card.damage.t	+{0}% base weapon damage.	+{0} % de dégâts de base des armes.
+card.speed	Light on your feet	Pied léger
+card.speed.t	Move {0}% faster. Dodge recovers {1}% faster.	Déplacement {0} % plus rapide. L’esquive revient {1} % plus vite.
+card.health	Second skin	Seconde peau
+card.health.t	+{0} maximum health. Fully recover.	+{0} de santé maximale. Guérison complète.
+card.reload	Sleight of hand	Tour de main
+card.reload.t	Reload {0}% faster. Fire {1}% faster.	Rechargement {0} % plus rapide. Cadence {1} % plus rapide.
+card.magnet	Field medic	Infirmier de rue
+card.magnet.t	+{0}m pickup reach. Heal {1} HP per kill.	+{0} m de portée de ramassage. Rend {1} PV par ennemi abattu.
+card.ordnance	More bang	Plus de bruit
+card.ordnance.t	Gain {0} grenades. Grenades deal {1}% more damage.	{0} grenades de plus. Elles font {1} % de dégâts en plus.
+card.workshop	Field armourer	Armurier de campagne
+card.workshop.t	+{0} mastery to each equipped weapon type.	+{0} de maîtrise pour chaque arme portée.
+card.armour	Ballistic weave	Tissage balistique
+card.armour.t	+{0} percentage points of damage resistance, up to {1}%.	+{0} points de résistance aux dégâts, jusqu’à {1} %.
+card.regeneration	Keep breathing	Continuer à respirer
+card.regeneration.t	Recover {0} HP each second.	Rend {0} PV par seconde.
+card.piercing	Through and through	De part en part
+card.piercing.t	Projectiles pierce one more enemy. +{0}% base weapon damage.	Les balles traversent un ennemi de plus. +{0} % de dégâts de base.
+card.critical	Deadeye	Œil de lynx
+card.critical.t	+{0} percentage points of critical chance. Total chance is capped at {1}%.	+{0} points de chance de coup critique, {1} % au plus.
+card.magazine	Extended magazines	Chargeurs longs
+card.magazine.t	+{0}% base magazine capacity for both guns.	+{0} % de capacité de chargeur pour les deux armes.
+card.incendiary	Dragon’s breath	Souffle du dragon
+card.incendiary.t	Shots burn enemies for {0} additional seconds.	Les tirs brûlent les ennemis {0} s de plus.
+card.frost	Cold shoulder	Accueil glacial
+card.frost.t	Shots slow enemies by {0}% for {1} additional seconds.	Les tirs ralentissent de {0} % pendant {1} s de plus.
+card.blast	Wide destruction	Grand nettoyage
+card.blast.t	+{0}% explosion and melee radius.	+{0} % de rayon des explosions et du corps à corps.
+card.aegis	Fresh plates	Plaques neuves
+card.aegis.t	Wave-start shield +{0}. Refills to this allowance at every new wave.	Armure de début de vague +{0}, refaite à chaque vague.
+card.quartermaster	Supply line	Ligne de ravitaillement
+card.quartermaster.t	Gain one extra grenade after each cleared wave.	Une grenade de plus après chaque vague terminée.
+card.executioner	Vital strike	Coup vital
+card.executioner.t	Critical hits gain +{0}× damage (base {1}×).	Les coups critiques gagnent +{0}× de dégâts (base {1}×).
+card.headhunter	Giant killer	Tueur de géants
+card.headhunter.t	Weapon damage against bosses and brutes +{0}%.	+{0} % de dégâts contre les gardiens et les brutes.
+card.brawler	Point blank	À bout portant
+card.brawler.t	Direct weapon hits within {0}m deal +{1}% damage.	À moins de {0} m, les coups directs font +{1} % de dégâts.
+card.longshot	Distant thunder	Tonnerre au loin
+card.longshot.t	Direct weapon hits beyond {0}m deal +{1}% damage.	Au-delà de {0} m, les coups directs font +{1} % de dégâts.
+card.bloodhound	Blood in the water	Odeur du sang
+card.bloodhound.t	Direct weapon hits against enemies below half health deal +{0}% damage.	+{0} % de dégâts contre les ennemis sous la moitié de leur santé.
+card.cuts	Sword saint	Maître lame
+card.cuts.t	Blade damage +{0}%. Three-hit finishers heal {1} HP on contact.	Dégâts des lames +{0} %. Finir un enchaînement rend {1} PV.
+card.pyromaniac	Cinder heart	Cœur de braise
+card.pyromaniac.t	Weapon fire damage and burn ticks +{0}%.	Dégâts de feu et brûlures +{0} %.
+card.conductor	High voltage	Haute tension
+card.conductor.t	Electric weapon damage +{0}%.	Dégâts électriques +{0} %.
+card.shatter	Brittle bones	Os fragiles
+card.shatter.t	Direct weapon hits against slowed enemies deal +{0}% damage.	+{0} % de dégâts contre les ennemis ralentis.
+card.afterimage	Ghost step	Pas de fantôme
+card.afterimage.t	Dodge-shield allowance +{0}. Each dodge refills to this allowance.	Chaque esquive redonne +{0} d’armure.
+card.dashpower	Ambush	Embuscade
+card.dashpower.t	After a dodge, direct weapon damage +{0}% for {1} seconds.	Après une esquive, +{0} % de dégâts pendant {1} secondes.
+card.medicreload	Breathe between shots	Entre deux tirs
+card.medicreload.t	Completing a reload heals {0} HP.	Finir un rechargement rend {0} PV.
+card.scavenger	Waste nothing	Rien ne se perd
+card.scavenger.t	Every collected supply heals {0} extra HP.	Chaque ramassage rend {0} PV de plus.
+card.student	Quick study	Bon élève
+card.student.t	Earn {0}% more mastery from enemy damage.	{0} % de maîtrise en plus par dégâts infligés.
+card.engineer	Roadside repair	Réparation de fortune
+card.engineer.t	At each new wave, repair your occupied vehicle by {0}% of its maximum hull.	À chaque vague, le véhicule occupé regagne {0} % de sa coque.
+pause.title	Radio silence	Silence radio
+pause.resume	Resume	Reprendre
+pause.settings	Settings	Réglages
+pause.restart	Start the night again	Recommencer la nuit
+pause.quit	Back to the shelter	Retour à l’abri
+pause.build	In your pockets	Dans vos poches
+pause.build.none	Nothing yet. Survive a wave.	Rien encore. Survivez à une vague.
+pause.view.top	Seen from above	Vue d’en haut
+pause.view.shoulder	Over the shoulder	Vue à l’épaule
+end.dead	YOU ARE DEAD	VOUS ÊTES MORT
+end.dead.f	YOU ARE DEAD	VOUS ÊTES MORTE
+end.notice	Death notice	Avis de décès
+end.dead.line	fell in the streets of Saint-Roch at wave {0}, at {1} in the morning.	est tombé dans les rues de Saint-Roch à la vague {0}, à {1} du matin.
+end.dead.line.f	fell in the streets of Saint-Roch at wave {0}, at {1} in the morning.	est tombée dans les rues de Saint-Roch à la vague {0}, à {1} du matin.
+end.no	No flowers. No bells.	Ni fleurs, ni cloches.
+end.won	THE QUARANTINE IS LIFTED	LA QUARANTAINE EST LEVÉE
+end.won.head	Notice to residents	Avis à la population
+end.won.line	The bells are silent. Residents may open their shutters.	Les cloches se sont tues. Les habitants peuvent rouvrir leurs volets.
+end.kills	Put down	Abattus
+end.time	Time outside	Temps dehors
+end.score	Score	Score
+end.wave	Wave	Vague
+end.streak	Best streak	Meilleure série
+end.weapon	Weapon in hand	Arme en main
+end.best	New longest night	Nouvelle plus longue nuit
+end.again	Go out again	Ressortir
+end.home	Back to the shelter	Retour à l’abri
+set.title	Settings	Réglages
+set.play	Play	Jeu
+set.view	Picture	Image
+set.sound	Sound	Son
+set.controls	Controls	Commandes
+set.touch	Touch	Tactile
+set.access	Comfort	Confort
+set.on	Yes	Oui
+set.off	No	Non
+set.reset	Defaults	Par défaut
+set.press	Press a key	Appuyez sur une touche
+opt.language	Language	Langue
+opt.view	Camera	Caméra
+opt.view.0	Above	D’en haut
+opt.view.1	Shoulder	Épaule
+opt.aimassist	Aim assist	Aide à la visée
+opt.autoreload	Reload when empty	Recharger à vide
+opt.numbers	Damage numbers	Dégâts affichés
+opt.hitmark	Hit marks	Marques d’impact
+opt.markers	Threats out of view	Menaces hors champ
+opt.gore	Blood	Sang
+opt.gore.0	Little	Peu
+opt.gore.1	Normal	Normal
+opt.gore.2	All of it	Tout
+opt.quality	Quality	Qualité
+opt.quality.0	Light	Légère
+opt.quality.1	Balanced	Équilibrée
+opt.quality.2	Beautiful	Belle
+opt.brightness	Brightness	Luminosité
+opt.fullscreen	Full screen	Plein écran
+opt.shake	Camera shake	Secousses de caméra
+opt.master	Volume	Volume
+opt.music	Music	Musique
+opt.effects	Effects	Effets
+opt.voices	Infected	Infectés
+opt.ambience	Town	Ville
+opt.sensitivity	Aim speed	Vitesse de visée
+opt.inverty	Invert vertical aim	Inverser l’axe vertical
+opt.vibration	Vibration	Vibrations
+opt.sticksize	Stick size	Taille des sticks
+opt.buttonsize	Button size	Taille des boutons
+opt.touchalpha	Button opacity	Opacité des boutons
+opt.uiscale	Interface size	Taille de l’interface
+opt.contrast	Stronger contrast	Contraste renforcé
+opt.motion	Less motion	Moins de mouvement
+opt.tinnitus	Ringing after blasts	Acouphènes après explosion
+act.move	Move	Se déplacer
+act.fire	Attack	Attaquer
+act.aim	Aim	Viser
+act.reload	Reload	Recharger
+act.dodge	Dodge	Esquiver
+act.throw	Throw	Lancer
+act.swap	Change weapon	Changer d’arme
+act.focus	Focus	Sang-froid
+act.view	Camera	Caméra
+act.use	Use	Utiliser
+act.pause	Pause	Pause
+nav.ok	Choose	Choisir
+nav.back	Back	Retour
+nav.reroll	Other coupons	D’autres bons
+nav.change	Change	Modifier
+prompt.crate	Open the crate	Ouvrir la caisse

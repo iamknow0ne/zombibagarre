@@ -1,0 +1,135 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
+
+namespace ZB.Ed
+{
+    // Makes the town's materials and prefabs from the downloaded and drawn textures.
+    //   ZB.Ed.TownArt.All()      everything (a few minutes the first time)
+    //   ZB.Ed.TownArt.Mats()     materials only
+    //   ZB.Ed.TownArt.Props("x") one prop, or all of them with ""
+    // Pictures the town reads as data.
+    class TownImports : AssetPostprocessor
+    {
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.StartsWith("Assets/ZB/Resources/World/")) return; var t = (TextureImporter)assetImporter;
+            if (assetPath.EndsWith("ground_ctl.png")) { t.sRGBTexture = false; t.alphaSource = TextureImporterAlphaSource.FromInput; t.alphaIsTransparency = false; t.wrapMode = TextureWrapMode.Clamp; t.maxTextureSize = 4096; t.anisoLevel = 8; t.textureCompression = TextureImporterCompression.CompressedHQ; }
+            if (assetPath.EndsWith(".hdr")) { t.textureShape = TextureImporterShape.TextureCube; t.maxTextureSize = 1024; t.textureCompression = TextureImporterCompression.CompressedHQ; t.mipmapEnabled = true; }
+        }
+    }
+
+    public static class TownArt
+    {
+        const string Art = "Assets/ZB/Art/", Out = "Assets/ZB/Resources/World/", M = Out + "M/", P = Out + "P/", Sh = "Assets/ZB/Shaders/World/";
+        public static string All() { var a = Mats(); return a + ", " + Props(""); }
+
+        static Texture2D Tex(string p) { foreach (var e in new[] { ".png", ".jpg" }) { var t = AssetDatabase.LoadAssetAtPath<Texture2D>(p + e); if (t) return t; } return null; }
+        static string Find(string id) { foreach (var d in new[] { "World/Surf/", "World/Gen/", "Town/Gen/", "Town/Tex/" }) if (Tex(Art + d + id + "_d")) return Art + d + id; return null; }
+        static Vector4 Hex(string h, float sat = 1) { ColorUtility.TryParseHtmlString("#" + h, out var c); c = c.linear; return new Vector4(c.r, c.g, c.b, sat); }
+
+        static Material Asset(string name, string shader)
+        {
+            Directory.CreateDirectory(M); var s = AssetDatabase.LoadAssetAtPath<Shader>(Sh + shader + ".shadergraph"); var m = AssetDatabase.LoadAssetAtPath<Material>(M + name + ".mat");
+            if (!m) { m = new Material(s); AssetDatabase.CreateAsset(m, M + name + ".mat"); }
+            m.shader = s; m.enableInstancing = true; return m;
+        }
+        static void Maps(Material m, string path)
+        {
+            if (path == null) { m.SetTexture("_Alb", Texture2D.whiteTexture); m.SetTexture("_Nor", null); m.SetTexture("_Msk", Flat()); return; }
+            m.SetTexture("_Alb", Tex(path + "_d")); m.SetTexture("_Nor", Tex(path + "_n")); var k = Tex(path + "_m"); if (!k || path.Contains("Town/Tex")) k = Tex(path + "_k") ?? k; m.SetTexture("_Msk", k ? k : Flat());
+        }
+        // no metal, open, middling height, full smoothness: the material's own range decides
+        static Texture2D flat; static Texture2D Flat()
+        {
+            if (flat) return flat; string p = Art + "World/Gen/flat_m.png"; Directory.CreateDirectory(Path.GetDirectoryName(p));
+            if (!File.Exists(p)) { var t = new Texture2D(4, 4, TextureFormat.RGBA32, false, true); t.SetPixels32(Enumerable.Repeat(new Color32(0, 255, 128, 255), 16).ToArray()); File.WriteAllBytes(p, t.EncodeToPNG()); AssetDatabase.ImportAsset(p); }
+            return flat = AssetDatabase.LoadAssetAtPath<Texture2D>(p);
+        }
+        static void Done(Material m) { HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); }
+
+        // size: metres one tile covers (0: uv as it is). kind and wear as in Town.hlsl
+        static Material Town(string name, string src, float size, string tint, float s0, float s1, float kind = 0, float bump = 1, Vector4? wear = null, float cut = 0, float sat = 1, float metal = -1, float tri = 0)
+        {
+            var m = Asset(name, "ZBTown"); string p = src == "" ? null : Find(src); if (src != "" && p == null) Debug.LogWarning("no texture " + src);
+            Maps(m, p); m.SetVector("_Tint", Hex(tint, sat)); m.SetFloat("_Tile", size > 0 ? 1 / size : 1); m.SetFloat("_Tri", tri); m.SetFloat("_NStr", p == null ? 0 : bump); m.SetFloat("_Kind", kind); m.SetVector("_Glow", Vector4.zero);
+            m.SetVector("_Wear", wear ?? new Vector4(0, .25f, .5f, 0)); m.SetVector("_Smo", new Vector4(s0, s1, 1, cut)); if (metal >= 0 && p == null) m.SetTexture("_Msk", metal > .5f ? Steel() : Flat()); Done(m); return m;
+        }
+        static Texture2D steel; static Texture2D Steel()
+        {
+            if (steel) return steel; string p = Art + "World/Gen/steel_m.png"; if (!File.Exists(p)) { var t = new Texture2D(4, 4, TextureFormat.RGBA32, false, true); t.SetPixels32(Enumerable.Repeat(new Color32(255, 255, 128, 255), 16).ToArray()); File.WriteAllBytes(p, t.EncodeToPNG()); AssetDatabase.ImportAsset(p); }
+            return steel = AssetDatabase.LoadAssetAtPath<Texture2D>(p);
+        }
+        static void Glow(Material m, Color c, float nits, bool byTexture = false) { m.SetVector("_Glow", new Vector4(c.r, c.g, c.b, byTexture ? -nits : nits)); Done(m); }
+        static void Ground(string name, string src, float size, string tint, float kind, float bump, float s0, float s1, float sat = 1, float gain = 1)
+        { var m = Asset(name, "ZBGround"); var p = Find(src); if (p == null) Debug.LogWarning("no texture " + src); Maps(m, p); { var q = Hex(tint, sat) * gain; q.w = sat; m.SetVector("_Tint", q); } m.SetFloat("_Tile", 1 / size); m.SetFloat("_Kind", kind); m.SetFloat("_NStr", bump); m.SetVector("_Smo", new Vector4(s0, s1, 1, 0)); Done(m); }
+        static void Glass(string name, string src, float lit, float deep, bool shop, bool broken)
+        { var m = Asset(name, "ZBGlass"); m.SetTexture("_Alb", Tex(Find(src) + "_d")); m.SetVector("_Tint", Vector4.one); m.SetVector("_Room", new Vector4(lit, deep, shop ? 1 : 0, broken ? 1 : 0)); Done(m); }
+        static Material Leaf(string name, string path, string tint, float sway, float cut = .42f, float sat = 1)
+        { var m = Asset(name, "ZBLeaf"); Maps(m, path); m.SetVector("_Tint", Hex(tint, sat)); m.SetFloat("_Cut", cut); m.SetFloat("_Sway", sway); Done(m); return m; }
+
+        public static string Mats()
+        {
+            var leafy = AssetDatabase.FindAssets("t:DiffusionProfileSettings").Select(AssetDatabase.GUIDToAssetPath).FirstOrDefault(p => p.ToLower().Contains("foliage")); if (leafy != null && !File.Exists(Out + "foliage.asset")) AssetDatabase.CopyAsset(leafy, Out + "foliage.asset");
+            // ground
+            Ground("asphalt", "clean_asphalt", 2.6f, "FFFCF8", 0, 1.25f, 0, .55f, .7f, 1.35f); Ground("trottoir", "trottoir", 2.6f, "BDBBB6", 2, 1, 0, .5f); Ground("granit", "granit", 1.1f, "C8C6C2", 2, .5f, .1f, .62f);
+            Ground("paves", "paves", 1.9f, "D8D4CE", 1, 1.35f, 0, .6f, .8f, 1.2f); Ground("ruelle", "paves", 2.3f, "E0D6C8", 1, 1.5f, 0, .55f, .8f, 1.2f); Ground("place", "patterned_cobblestone", 2.4f, "FFF8EC", 1, 1.3f, 0, .7f, .6f, 2.0f); Ground("dalle", "dalle", 3f, "CFC8BC", 2, 1, .05f, .62f);
+            Ground("herbe", "leafy_grass", 2.6f, "9A9A78", 3, 1.2f, 0, .5f); Ground("terre", "brown_mud_leaves_01", 2.2f, "A89880", 4, 1.2f, 0, .5f); Ground("gravier", "gravel_floor_02", 2.2f, "B8AC98", 4, 1.1f, 0, .45f, .8f); Ground("beton_sol", "gradin", 3.4f, "A8A6A0", 2, .9f, 0, .55f); Ground("peinture", "peinture", 2.2f, "FFFFFF", 5, .6f, 0, .5f);
+            // walls: runs, foot, drink, bare patches
+            Vector4 render = new Vector4(1, 1, 1, 1), stone = new Vector4(1, 1, .9f, 0), sill = new Vector4(.6f, .6f, .9f, 0);
+            Town("enduit_a", "enduit_a", 3.2f, "D8D2C8", 0, .4f, 1, .8f, render); Town("enduit_b", "enduit_b", 3, "D6D0C6", 0, .4f, 1, 1, render); Town("enduit_c", "worn_mossy_plasterwall", 3f, "D0CABC", 0, .5f, 1, 1, render, 0, .55f);
+            Town("pierre_a", "taille_a", 3.4f, "D6CFC0", 0, .42f, 1, .9f, stone); Town("pierre_c", "taille_c", 3.4f, "CFC7B8", 0, .4f, 1, .9f, stone); Town("pierre_b", "gradin", 1.7f, "B8AE9A", 0, .4f, 5, 1f, sill, 0, .5f); Town("pierre", "pierre", 2.6f, "C8C0B0", .1f, .62f, 0, .8f, sill);
+            Town("moellon", "rustic_stone_wall_02", 2.6f, "C4B8A4", 0, .5f, 2, 1.2f, stone); Town("brique", "red_brick_03", 1.9f, "C0A89C", 0, .5f, 2, 1.1f, stone, 0, .85f); Town("coeur", "red_brick_03", 1.9f, "A08C80", 0, .3f, 4, 1.3f, stone, 0, .7f); Town("pignon", "pignon", 4, "BEB6AA", 0, .3f, 1, 1.1f, render);
+            Town("eglise_mur", "taille_c", 4.2f, "B8AE9C", 0, .45f, 2, 1.2f, new Vector4(1.5f, 1, .9f, .3f), 0, .75f); Town("beton", "concrete_wall_008", 3, "B8B8B4", 0, .5f, 2, 1, stone); Town("dedans", "decrepit_wallpaper", 2.6f, "8C8272", 0, .3f, 0, 1, new Vector4(0, 0, .3f, 0)); Town("plancher", "worn_planks", 1.8f, "7A6A58", 0, .4f, 0, 1, new Vector4(0, 0, .5f, 0));
+            // roofs
+            Town("tuile", "clay_roof_tiles_02", 2.0f, "B09080", 0, .5f, 3, 1.4f, new Vector4(0, 0, 1, .7f), 0, .8f); Town("tuile_b", "roof_tiles_14", 2.2f, "A89488", 0, .5f, 3, 1.3f, new Vector4(0, 0, 1, .8f), 0, .75f); Town("ardoise", "roof_slates_03", 2.0f, "989898", .1f, .72f, 3, 1.3f, new Vector4(0, 0, .5f, .55f), 0, .15f); Town("zinc", "zinc", 1.3f, "B4B4B2", 0, .72f, 3, 1, new Vector4(0, .3f, .1f, .25f), 0, .12f); Town("tole", "corrugated_iron_02", 2.2f, "A8A8A6", 0, .7f, 3, 1.2f, new Vector4(0, .2f, .2f, .2f)); Town("bac_acier", "box_profile_metal_sheet", 2.2f, "8890A0", 0, .7f, 2, 1.1f, new Vector4(.7f, .5f, .2f, 0));
+            // joinery and ironwork: small parts, gone when the wall behind them goes
+            Vector4 tin = new Vector4(0, .7f, .05f, .30f), wood = new Vector4(0, .5f, .4f, 0), iron = new Vector4(0, .2f, .1f, .16f);
+            Town("boiserie_blanche", "plastered_wall_04", 1.4f, "D8D4CA", 0, .5f, 5, .5f, wood, 0, .5f); string[] bo = { "4A6E5C", "46567E", "8E3A30", "5A5450" }; for (int i = 0; i < 4; i++) { Town("boiserie" + i, "worn_planks", 1.3f, bo[i], .1f, .7f, 5, .5f, wood, 0, .15f); Town("banne" + i, "banne" + i, 0, "C8C4BE", 0, 1, 5, 1, new Vector4(0, 0, .8f, 0)); }
+            string[] pc = { "A8A69C", "68787A", "8C7A62" }; for (int i = 0; i < 3; i++) { Town("persienne" + i, "persienne" + i, 0, "D0CEC8", 0, 1, 5, 1, wood); Town("persienne" + i + "_c", "worn_planks", 1.2f, pc[i], 0, .5f, 5, .5f, wood, 0, .2f); }
+            Town("ferronnerie", "ferronnerie", 0, "B0B0B0", 0, .8f, 5, 1, iron, .45f); Town("fer", "", 0, "18181A", 0, .55f, 5, 1, iron); Town("alu", "", 0, "8A8C90", 0, .62f, 5, 1, iron, 0, 1, 1); Town("laiton", "", 0, "8C6C34", 0, .55f, 5, 1, new Vector4(0, 0, .1f, .2f), 0, 1, 1); Town("terrecuite", "roof_tiles_14", 1.1f, "B8866C", 0, .35f, 5, .6f, new Vector4(0, 0, .9f, 0), 0, .6f); Town("rideaufer", "rideaufer", 0, "B4B4B2", 0, .8f, 5, 1, iron); Town("enseigne", "enseignes", 0, "FFFFFF", 0, .6f, 5, .5f, new Vector4(0, 0, .2f, 0)); Town("enseigne_lum", "enseignes", 0, "707070", 0, .75f, 5, .5f, new Vector4(0, 0, .1f, 0)); Glow(AssetDatabase.LoadAssetAtPath<Material>(M + "enseigne_lum.mat"), Color.white, 34, true);
+            Town("affiche", "affiches", 0, "D8D4CC", 0, .5f, 0, .5f, new Vector4(0, .3f, .9f, 0), .3f); Town("plaques", "plaques", 0, "E0E0E0", 0, 1, 5, 1, new Vector4(0, 0, .1f, .1f)); Town("journaux", "rideaufer", 0, "A0A09C", 0, .7f, 0, 1, iron);
+            // street things
+            Town("fonte_verte", "green_metal_rust", 2, "5F7A66", .2f, .9f, 0, .6f, iron, 0, 1); Town("fer_vert", "green_metal_rust", 1.6f, "6E8F7C", .2f, .85f, 0, .6f, iron); Town("fonte_brune", "rusty_painted_metal", 1.2f, "6A5A50", .1f, .7f, 0, .8f, iron, 0, .4f); Town("acier", "", 0, "9C9EA2", 0, .7f, 0, 1, new Vector4(0, .2f, .1f, .2f), 0, 1, 1); Town("gris_mat", "green_metal_rust", 1.4f, "8A9094", .1f, .7f, 0, .4f, iron, 0, .1f); Town("noir_mat", "", 0, "161617", 0, .45f); Town("latte", "worn_planks", 1.1f, "7C9480", .1f, .7f, 0, .8f, wood, 0, .5f); Town("bois", "worn_planks", 1.6f, "A89078", 0, .5f, 0, 1.1f, wood, 0, .8f); Town("sac", "", 0, "3E5E48", 0, .6f); Town("bronze", "rusty_painted_metal", 1.6f, "5E7466", .2f, .7f, 0, .7f, iron, 0, .4f); Town("rouille", "rusty_metal_02", 1.5f, "C0B0A8", 0, .6f, 0, 1.1f, new Vector4(0, .3f, .6f, 0)); Town("carrelage", "carrelage", 1.2f, "D0D0CA", 0, 1, 2, 1, new Vector4(.4f, .7f, .2f, 0));
+            Town("jute", "hessian_230", .55f, "B0A080", 0, .3f, 0, 1.4f, new Vector4(0, .8f, 1, 0), 0, .8f); Town("toile_kaki", "hessian_230", .35f, "6A7050", .05f, .4f, 0, .7f, new Vector4(0, .7f, .8f, 0), 0, .5f); Town("toile_blanche", "hessian_230", .3f, "C8C8C2", .1f, .45f, 0, .5f, new Vector4(0, .8f, .7f, 0), 0, .1f); Town("kaki", "green_metal_rust", 1.8f, "7A8060", .1f, .6f, 0, .5f, iron, 0, .25f); Town("orange", "", 0, "C06028", 0, .55f, 0, 1, tin); Town("jaune", "", 0, "C89820", 0, .55f, 0, 1, tin); Town("rouge", "", 0, "981E16", 0, .62f, 0, 1, tin); Town("blanc", "", 0, "B8B6AE", 0, .58f, 0, 1, tin); Town("bleu", "blue_metal_plate", 2.4f, "8098C0", .1f, .8f, 0, .6f, iron, 0, .8f); Town("ruban", "rubans", 0, "E0E0E0", 0, .7f, 0, 0, new Vector4(0, 0, .1f, 0)); Town("panneaux", "panneaux", 0, "E0E0E0", 0, .7f, 0, 0, new Vector4(0, .1f, .2f, .1f), .3f); Town("marbre", "marble_01", 2, "C8C6C0", .1f, .7f, 0, .4f, sill); Town("gravats", "concrete_debris", 1.8f, "B0A598", 0, .3f, 0, 1.4f, new Vector4(0, 0, 1, 0), 0, .7f, -1, 1);
+            { var w = Town("eau", "", 0, "141A16", 0, .98f, 0, 0, new Vector4(0, 0, 0, 0)); w.SetTexture("_Msk", Flat()); w.SetVector("_Smo", new Vector4(.97f, .97f, 0, 0)); Done(w); }
+            // lights that are seen
+            Color sodium = new Color(1, .55f, .2f); Glow(Town("lampe", "", 0, "F0F0EA", 0, .6f), sodium, 1900); Glow(Town("globe", "", 0, "F2EFE4", 0, .7f), new Color(1, .62f, .3f), 420); Glow(Town("neon_vert", "", 0, "103020", 0, .8f), new Color(.08f, 1, .32f), 260); Glow(Town("neon_rouge", "", 0, "301010", 0, .8f), new Color(1, .10f, .06f), 220); Glow(Town("neon_blanc", "", 0, "E0E0E0", 0, .8f), new Color(.80f, .92f, 1), 520); Glow(Town("projecteur", "", 0, "F0F0F0", 0, .8f), new Color(.86f, .94f, 1), 3600); Glow(Town("gyro", "", 0, "301808", 0, .8f), new Color(1, .42f, .05f), 1600); Glow(Town("feu_vert", "", 0, "0A5A32", 0, .7f), new Color(.1f, 1, .45f), 0); Glow(Town("feu_orange", "", 0, "5A3008", 0, .7f), new Color(1, .45f, .05f), 1300); Town("feu_eteint", "", 0, "1A1010", 0, .7f);
+            Glow(Town("neon_clock", "", 0, "D8D4C4", 0, .6f), new Color(1, .86f, .62f), 26); Glow(Town("vitrail", "vitrail", 0, "FFFFFF", 0, .9f, 0, 0, new Vector4(0, 0, 0, 0)), new Color(1, .8f, .5f), 9, true); Town("feuilles_mortes", "feuilles_mortes", 1, "FFFFFF", 0, .4f);
+            // cars
+            Vector4 paint = new Vector4(0, .45f, .03f, 0); string[] pa = { "202224", "C8C8C2", "5E6266", "2C4470", "7A1C1A", "8E9296", "33463A" }; for (int i = 0; i < 7; i++) Town("peinture_auto" + i, "", 0, pa[i], 0, .84f, 6, 1, paint);
+            Town("peinture_auto", "", 0, "2A2C2E", 0, .84f, 6, 1, paint); Town("carcasse", "rusty_metal_02", 1.1f, "6A5A50", 0, .35f, 0, 1.2f, new Vector4(0, .5f, .6f, .7f), 0, .6f); Town("vitre_auto", "", 0, "0A0C0E", 0, .94f, 0, 1, new Vector4(0, .3f, 0, 0)); Town("vitre_auto_brisee", "vitre_brisee", 0, "30363A", 0, .8f, 0, 1, new Vector4(0, .3f, 0, 0), .4f); Town("plastique", "", 0, "1C1C1E", 0, .4f); Town("pneu", "", 0, "141415", 0, .3f, 0, 1, new Vector4(0, .8f, .3f, 0)); Town("jante", "", 0, "9A9CA0", 0, .6f, 0, 1, new Vector4(0, .6f, .1f, .3f), 0, 1, 1); Town("phare", "", 0, "C0C6CC", 0, .92f, 0, 1, new Vector4(0, 0, 0, 0)); Glow(Town("phare_on", "", 0, "F0F0E8", 0, .9f), new Color(1, .84f, .6f), 1500); Town("feu_arriere", "", 0, "6A0C0C", 0, .9f, 0, 1, new Vector4(0, 0, 0, 0)); Town("immat", "", 0, "D8D8D2", 0, .5f); Town("miroir", "", 0, "D0D0D0", 0, .95f, 0, 1, new Vector4(0, 0, 0, 0), 0, 1, 1); Town("verre_clair", "vitre_brisee", 0, "8090A0", 0, .95f, 0, 1, new Vector4(0, 0, 0, 0), .5f);
+            Glass("vitre", "vitre", .17f, 3.6f, false, false); Glass("vitre_brisee_f", "vitre", .10f, 3.6f, false, true); Glass("boutique", "boutique", .50f, 5.5f, true, false); Glass("boutique_brisee", "boutique", .22f, 5.5f, true, true);
+            Town("ecorce_platane", "bark_platanus", 0, "9C9284", 0, .45f, 0, 1.2f, new Vector4(0, .4f, .9f, 0)); Town("ecorce_tilleul", "bark_platanus", 0, "6E645A", 0, .4f, 0, 1.4f, new Vector4(0, .4f, .9f, 0));
+            Leaf("feuilles_platane", Art + "Town/Gen/feuilles_platane", "B0A070", 1); Leaf("feuilles_tilleul", Art + "Town/Gen/feuilles_tilleul", "A09460", 1);
+            AssetDatabase.SaveAssets(); return "materials " + Directory.GetFiles(M, "*.mat").Length;
+        }
+
+        // Scanned things from Poly Haven become prefabs with the town's own surface.
+        public static string Props(string only)
+        {
+            int n = 0; Directory.CreateDirectory(P); Directory.CreateDirectory(M + "P");
+            foreach (var dir in Directory.GetDirectories(Art + "World/Props"))
+            {
+                string id = Path.GetFileName(dir); if (only != "" && !id.Contains(only)) continue; var g = AssetDatabase.LoadAssetAtPath<GameObject>(dir + "/" + id + ".fbx"); if (!g) continue;
+                var names = Directory.GetFiles(dir, "*_d.png").Select(p => Path.GetFileName(p).Replace("_d.png", "")).OrderByDescending(s => s.Length).ToArray(); if (names.Length == 0) continue;
+                var o = (GameObject)PrefabUtility.InstantiatePrefab(g); PrefabUtility.UnpackPrefabInstance(o, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                foreach (var r in o.GetComponentsInChildren<Renderer>()) { r.sharedMaterials = r.sharedMaterials.Select(s => PropMat(dir, names, s ? s.name : "")).ToArray(); r.staticShadowCaster = true; r.motionVectorGenerationMode = MotionVectorGenerationMode.Camera; }
+                PrefabUtility.SaveAsPrefabAsset(o, P + id + ".prefab"); Object.DestroyImmediate(o); n++;
+            }
+            AssetDatabase.SaveAssets(); return "props " + n;
+        }
+        static Material PropMat(string dir, string[] names, string wanted)
+        {
+            string b = names.FirstOrDefault(x => wanted.StartsWith(x)) ?? names.FirstOrDefault(x => x.StartsWith(wanted) && wanted != "") ?? names.OrderByDescending(x => x.Zip(wanted, (p, q) => p == q).TakeWhile(e => e).Count()).First(), path = dir + "/" + b;
+            var im = (TextureImporter)AssetImporter.GetAtPath(path + "_d.png"); bool cut = im && im.DoesSourceTextureHaveAlpha(), leaf = cut && System.Text.RegularExpressions.Regex.IsMatch(b, "shrub|leav|leaf|grass|nettle|weed|plant|tree|branch|twig") && !b.Contains("planter") && !b.Contains("trunk") && !b.Contains("bark") && !b.Contains("pot_");
+            if (cut && (!im.mipMapsPreserveCoverage || !im.alphaIsTransparency)) { im.mipMapsPreserveCoverage = true; im.alphaTestReferenceValue = .42f; im.alphaIsTransparency = true; im.SaveAndReimport(); }
+            if (leaf) { var l = Asset("P/" + b, "ZBLeaf"); Maps(l, path); l.SetVector("_Tint", new Vector4(.62f, .62f, .5f, .9f)); l.SetFloat("_Cut", .4f); l.SetFloat("_Sway", .7f); Done(l); return l; }
+            var m = Asset("P/" + b, "ZBTown"); Maps(m, path); m.SetVector("_Tint", new Vector4(.82f, .82f, .82f, 1));  m.SetFloat("_Tile", 1); m.SetFloat("_NStr", 1.1f); m.SetFloat("_Kind", 0); m.SetVector("_Wear", new Vector4(0, .5f, .6f, 0)); m.SetVector("_Smo", new Vector4(0, 1, 1, cut ? .4f : 0)); Done(m); return m;
+        }
+    }
+}

@@ -1,0 +1,105 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using Unity.Collections;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace ZB
+{
+    // What Tools/world/plan.py decided: streets, houses, and where things stand.
+    [Serializable] public class PlanHouse { public float[][] p; public int[] street; public int floors, tone, seed, area; public float gf, fh, pitch; public string style, roof; public Dictionary<string, string> shops; public bool ruin, weak; }
+    [Serializable] public class PlanStreet { public float[][] p; public float w; }
+    [Serializable] public class PlanWall { public float[][] p; public float h; }
+    [Serializable] public class Plan
+    {
+        public float size; public PlanHouse[] buildings; public object[][] props, lamps, cars; public Dictionary<string, PlanStreet> streets; public PlanWall[] walls; public float[][] ends, gates, caches, start, probes, papers, blood;
+    }
+
+    // Loads the parts the town is made of: the facade kit, cars, street things and scanned props.
+    public static class Kit
+    {
+        public class Part { public string name; public Mesh mesh; public Material[] mats; }
+        public static readonly Dictionary<string, Part> Parts = new();
+        static readonly Dictionary<string, Material> mats = new();
+
+        public static string Folder => Path.Combine(Application.streamingAssetsPath, "Town/");
+        public static byte[] Bytes(string file) => File.ReadAllBytes(Folder + file);
+
+        public static Material Mat(string n)
+        {
+            if (mats.TryGetValue(n, out var m) && m) return m;
+            m = Resources.Load<Material>("World/M/" + n); if (!m) m = Resources.Load<Material>("World/M/P/" + n);
+            if (!m) { Debug.LogWarning("town: no material " + n); m = Resources.Load<Material>("World/M/gris_mat"); }
+            return mats[n] = m;
+        }
+
+        public static void Load() { Parts.Clear(); mats.Clear(); foreach (var f in new[] { "kit.bin", "cars.bin", "kit_zb.bin" }) if (File.Exists(Folder + f)) Read(Bytes(f)); }
+
+        // A scanned prop as one part, so that it can be placed, broken and batched like the rest.
+        public static Part Get(string n)
+        {
+            if (Parts.TryGetValue(n, out var p)) return p;
+            var pf = Resources.Load<GameObject>("World/P/" + n); if (!pf) { Debug.LogWarning("town: no part " + n); return Parts[n] = null; }
+            return Parts[n] = Join(n, pf, null);
+        }
+        // Only the children whose name contains `only`: many scans hold several objects side by side.
+        public static Part Pick(string n, string only)
+        {
+            string key = n + "/" + only; if (Parts.TryGetValue(key, out var p)) return p;
+            var pf = Resources.Load<GameObject>("World/P/" + n); return Parts[key] = pf ? Join(key, pf, only) : null;
+        }
+        static Part Join(string name, GameObject pf, string only)
+        {
+            var by = new Dictionary<Material, List<CombineInstance>>(); var inv = pf.transform.worldToLocalMatrix;
+            foreach (var f in pf.GetComponentsInChildren<MeshFilter>())
+            {
+                if (!f.sharedMesh || only != null && !f.name.Contains(only)) continue; var r = f.GetComponent<MeshRenderer>(); if (!r) continue;
+                for (int s = 0; s < f.sharedMesh.subMeshCount; s++) { var m = r.sharedMaterials[Mathf.Min(s, r.sharedMaterials.Length - 1)]; if (!m) continue; if (!by.TryGetValue(m, out var l)) by[m] = l = new(); l.Add(new CombineInstance { mesh = f.sharedMesh, subMeshIndex = s, transform = inv * f.transform.localToWorldMatrix }); }
+            }
+            if (by.Count == 0) return null;
+            var outer = new List<CombineInstance>(); var list = new List<Material>();
+            foreach (var kv in by) { var m = new Mesh { indexFormat = IndexFormat.UInt32 }; m.CombineMeshes(kv.Value.ToArray(), true, true); outer.Add(new CombineInstance { mesh = m, transform = Matrix4x4.identity }); list.Add(kv.Key); }
+            var o = new Mesh { name = name, indexFormat = IndexFormat.UInt32 }; o.CombineMeshes(outer.ToArray(), false, false); foreach (var c in outer) UnityEngine.Object.Destroy(c.mesh);
+            // foot in the middle, on the ground
+            var b = o.bounds; { var v = o.vertices; var off = new Vector3(b.center.x, b.min.y, b.center.z); for (int i = 0; i < v.Length; i++) v[i] -= off; o.vertices = v; }
+            o.RecalculateBounds(); return new Part { name = name, mesh = o, mats = list.ToArray() };
+        }
+
+        public static GameObject Put(Part p, Transform parent, Vector3 at, Quaternion q, Vector3 scale, bool shadow = true)
+        {
+            var g = new GameObject(p.name); var t = g.transform; t.SetParent(parent, false); t.SetPositionAndRotation(at, q); t.localScale = scale;
+            g.AddComponent<MeshFilter>().sharedMesh = p.mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterials = p.mats; r.motionVectorGenerationMode = MotionVectorGenerationMode.Camera; r.staticShadowCaster = true; if (!shadow) r.shadowCastingMode = ShadowCastingMode.Off; return g;
+        }
+
+        // ---------------------------------------------------------------- the binary files
+        public class Reader
+        {
+            readonly byte[] b; int o; public Reader(byte[] bytes) { b = bytes; }
+            public int Int() { int v = BitConverter.ToInt32(b, o); o += 4; return v; }
+            public string Text() { int n = Int(); var s = Encoding.UTF8.GetString(b, o, n); o += n; return s; }
+            public NativeArray<T> Array<T>(int n) where T : struct
+            {
+                int one = Marshal.SizeOf<T>(), z = one * n; var a = new NativeArray<T>(n, Allocator.Temp, NativeArrayOptions.UninitializedMemory);
+                NativeArray<byte>.Copy(b, o, a.Reinterpret<byte>(one), 0, z); o += z; return a;
+            }
+            public Mesh Mesh(string name)
+            {
+                int nv = Int(), ni = Int(); var m = new Mesh { name = name, indexFormat = nv > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+                m.SetVertices(Array<Vector3>(nv)); m.SetNormals(Array<Vector3>(nv)); m.SetUVs(0, Array<Vector2>(nv)); m.SetIndices(Array<int>(ni), MeshTopology.Triangles, 0); return m;
+            }
+        }
+        static void Read(byte[] bytes)
+        {
+            var r = new Reader(bytes); int n = r.Int();
+            for (int i = 0; i < n; i++)
+            {
+                string name = r.Text(); int k = r.Int(); var ms = new CombineInstance[k]; var mm = new Material[k];
+                for (int j = 0; j < k; j++) { mm[j] = Mat(r.Text()); ms[j] = new CombineInstance { mesh = r.Mesh(name), transform = Matrix4x4.identity }; }
+                var o = new Mesh { name = name }; o.CombineMeshes(ms, false, false); foreach (var c in ms) UnityEngine.Object.Destroy(c.mesh); o.RecalculateTangents(); o.RecalculateBounds(); Parts[name] = new Part { name = name, mesh = o, mats = mm };
+            }
+        }
+    }
+}

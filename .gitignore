@@ -22,3 +22,13 @@ Assets/ThirdParty.meta
 Assets/ZB/Art/
 Assets/ZB/Art.meta
 Assets/StreamingAssets/
+# bodies and motions built partly from store content, and big built files
+Assets/ZB/Resources/Cast/
+Assets/ZB/Resources/Ui/Art/
+Assets/ZB/Resources/Ui/Photos/
+Assets/ZB/Resources/Ui/Fonts/*.asset*
+Assets/ZB/Resources/Audio/Fx/
+Assets/ZB/Resources/Audio/Bed/
+Assets/ZB/Resources/Audio/Music/
+Tools/out/
+Tools/world/dl/

@@ -1,0 +1,4 @@
+#!/bin/zsh
+# everything from bodies to painted sheets; the editor then runs CastImport.Looks and CastImport.Sheets <set>
+cd "$(dirname $0)/../.."; P=Tools/.venv/bin/python
+for h in ${=HEROES:-torque warden rook saint vesper}; do $P -u Tools/Cast/build.py $h; $P -u Tools/Cast/tex.py $h; done

@@ -1,0 +1,86 @@
+"""Bigger pieces of clothing and kit put together from kit.py: pockets, collars, scarves, packs, caps, holsters, gloves."""
+import numpy as np, mh, own, sew
+from mh import IDX, NAMES
+from kit import *
+from scipy.spatial import cKDTree
+
+J = lambda c, n: c.P[IDX[n]].copy()
+def worn(V, F, base, amount=.35):
+    """Colour per vertex: cloth fades where folds stick out and stays dark in the hollows."""
+    N = mh.normals(V, F); nb = [set() for _ in V]
+    for f in F:
+        for i in f: nb[i].update(f)
+    nb = [np.array(sorted(x)) if x else np.array([0]) for x in nb]; X = V.copy()
+    for _ in range(3): X = np.array([X[j].mean(0) for j in nb])
+    h = ((V - X) * N).sum(1); h = h / max(np.percentile(np.abs(h), 92), 1e-6); return np.array(base) * (1 + amount * np.clip(h, -1, 1.2))[:, None]
+
+def sewn(c, name, spec, col, tex, detail, dscale=5., kind=CLOTH, thick=.004, wear=.35, tails=None, **k):
+    V, F, T, FT = sew.garment(c, name, spec); W = sew.skin(c, V)
+    if tails: W = tails(V, W)
+    # give the cloth a turned edge and an inside
+    N = mh.normals(V, F); n = len(V); rim = [e for e, m in edges(F).items() if m == 1]; r = rims(F); inner = V - N * thick; m = {v: n + i for i, v in enumerate(r)}; ring2 = V[r] - N[r] * thick - (V[r] - V[r]).copy(); V2 = np.vstack([V, ring2]); F2 = [list(f) for f in F]; FT2 = [list(f) for f in FT]; T2 = np.vstack([T, np.zeros((len(r), 2))]); own_ = {frozenset((a, b)): (a, b) for f in F for a, b in zip(f, f[1:] + f[:1])}
+    vt = {}; [vt.setdefault(v, t) for f, g in zip(F, FT) for v, t in zip(f, g)]
+    for i, v in enumerate(r): T2[len(T) + i] = T[vt[v]] + .01
+    for e in rim: a, b = own_[frozenset(e)]; F2.append([b, a, m[a], m[b]]); FT2.append([vt[b], vt[a], len(T) + m[a] - n, len(T) + m[b] - n])
+    p = Part(name, V2, F2, T2, FT2, np.vstack([W, W[r]]), kind=kind, tex=tex, detail=detail, dscale=dscale, col=worn(V2, F2, col, wear), frays=False, **k); c.parts.append(p); return p
+
+def patch(sk, at, out, w, h, t=.012, up=(0, 1, 0), nx=9, ny=9, flap=0, sag=0., name='pocket', **k):
+    """A flat piece laid on the clothes: pocket, badge, flap."""
+    R = frame(out, up); V, T, F = [], [], []; at = np.array(at, float)
+    for j in range(ny + 1):
+        for i in range(nx + 1):
+            u, v = i / nx * 2 - 1, j / ny * 2 - 1; q = at + R[:, 0] * u * w / 2 + R[:, 1] * v * h / 2; s, d = sk.out(q, q - R[:, 2] * .16, .02); e = min(1, (1 - max(abs(u), abs(v))) * 3.2 + .0); V.append(s + R[:, 2] * (t * np.sqrt(max(0, e * (2 - e))) + .0015 + sag * (1 - v) * .5 * (1 - u * u))); T.append((u * w / 2, v * h / 2))
+    for j in range(ny):
+        for i in range(nx): a = j * (nx + 1) + i; F.append([a, a + 1, a + nx + 2, a + nx + 1])
+    V = np.array(V); lo = V.copy(); V[:, :] = V; k.setdefault('dscale', 5.); p = Part(name, V, F, np.array(T), None, None, frays=False, **k); n = mh.normals(p.V, p.F)
+    if (n @ R[:, 2]).mean() < 0: p.F = [f[::-1] for f in p.F]; p.FT = [f[::-1] for f in p.FT]
+    p.W = sk.w(p.V); return p
+
+def pocket(c, sk, at, out, w, h, col, tex, detail, flap=.42, t=.013, **k):
+    c.parts.append(patch(sk, at, out, w, h, t, name='pocket', col=col, tex=tex, detail=detail, **k)); s2 = Skin(c, [c.parts[-1]]); up = np.array([0, 1, 0.]); q = np.array(at) + up * (h / 2 - h * flap / 2 + .006); f = patch(sk, q, out, w * 1.06, h * flap, t + .006, name='flap', col=np.array(col) * .93, tex=tex, detail=detail, **k); c.parts.append(f)
+    R = frame(out); b = np.array(at) + up * (h / 2 - h * flap + .016); s, d = sk.out(b, b - R[:, 2] * .16, .02); c.parts.append(dome(s + R[:, 2] * (t + .008), R, .008, .004, 10, 3, name='button', kind=METAL, detail=D_LEATHER, col=(.25, .22, .16))); c.parts[-1].W = sk.w(c.parts[-1].V)
+
+def collar(c, sk, h, col, tex, detail, open_=.5, flare=.35, stand=.0, back=0., n=54, **k):
+    """A turned-down collar: up from the neckline, over, and out onto the shoulders."""
+    neck = (J(c, 'neck') * .6 + J(c, 'upper') * .4); neck[1] = J(c, 'neck')[1] - .012 + stand; body = sk.c.B; q = body[(np.abs(body[:, 1] - neck[1] - .01) < .015) & (np.abs(body[:, 0]) < .12)] - neck; an = np.arctan2(q[:, 0], q[:, 2]); r = np.hypot(q[:, 0], q[:, 2]); prof = [(0, 0, 0), (.004, .018, 0), (.006, .036, 0), (.013, .042, 0), (.024, .036, .1), (.040, .016, .45), (.052, -.008, .8), (.060, -.028, 1)]; V, T, F = [], [], []; m = len(prof); A = np.linspace(open_ * .55, 2 * np.pi - open_ * .55, n)
+    for i, a in enumerate(A):
+        k0 = np.cos(an - a) > .8; R0 = (r[k0] * np.cos(an[k0] - a)).max() + .013 if k0.any() else .07; d = np.array([np.sin(a), 0, np.cos(a)]); fr = np.clip((np.cos(a) + .2) / 1.2, 0, 1); lift = -.020 * fr
+        for j, (o_, y, f) in enumerate(prof): s = h / .07; e = 1 + flare * fr * f; p = neck + d * (R0 + o_ * s * e) + [0, y * s + lift - f * .012 * fr, 0]; V.append(p); T.append((a * .10, (o_ + abs(y))))
+    V = np.array(V); body = cKDTree(sk.V)
+    for i in range(n):  # the fall rests on the shoulders
+        for j in (5, 6, 7):
+            g = i * m + j; d, w = sk.t.query(V[g], k=3); q = sk.V[w[0]]; nn = sk.N[w].mean(0); dep = (V[g] - q) @ nn; 
+            if dep < .007: V[g] += nn * (.007 - dep)
+    for i in range(n - 1):
+        for j in range(m - 1): a = i * m + j; F.append([a, a + 1, a + m + 1, a + m])
+    p = Part('collar', V, F, np.array(T), None, None, frays=False, tex=tex, detail=detail, dscale=5., **k); p = outward(p, np.repeat(neck[None], 2, 0)); W = np.zeros((len(V), len(NAMES))); W[:, IDX['upper']] = .62; W[:, IDX['neck']] = .38; p.W = W; p.col = worn(p.V, p.F, col, .2); c.parts.append(p); return p
+
+def scarf(c, col, tex, detail, turns=2, thick=.030, drop=.0, seed=3, ends=True, y=0., **k):
+    """Loops of bunched cloth round the neck, with two ends hanging in front."""
+    neck = J(c, 'neck'); r = np.random.RandomState(seed); body = c.B; n = 72; V, T, F = [], [], []; m = 18
+    for t in range(turns):
+        yy = neck[1] - .012 + t * .026 + y; q = body[(np.abs(body[:, 1] - yy) < .015) & (np.abs(body[:, 0]) < .12)] - [0, 0, neck[2]]; an = np.arctan2(q[:, 0], q[:, 2]); rr = np.hypot(q[:, 0], q[:, 2]); ph = r.rand(5) * 6.28; b = len(V)
+        for i in range(n):
+            a = i / n * 2 * np.pi; k0 = np.cos(an - a) > .7; R0 = (rr[k0] * np.cos(an[k0] - a)).max() if k0.any() else .06; front = max(0, np.cos(a)); th = thick * (1 + .18 * np.sin(3 * a + ph[0]) + .12 * np.sin(7 * a + ph[1])) * (1 - .10 * t); cen = np.array([np.sin(a), 0, np.cos(a)]) * (R0 + th * (.75 - .18 * t)) + [0, yy - front * (.030 - .012 * t) + .008 * np.sin(2 * a + ph[2]), neck[2]]; d = np.array([np.sin(a), 0, np.cos(a)])
+            for j in range(m): s = j / m * 2 * np.pi; f = 1 + .16 * np.sin(5 * s + a * 2.0 + ph[3]) + .11 * np.sin(8 * s - a * 3 + ph[4]) + .05 * np.sin(13 * s + a * 5); V.append(cen + d * np.cos(s) * th * .86 * f + np.array([0, 1, 0]) * np.sin(s) * th * .95 * f); T.append((a * .12, s * thick))
+        for i in range(n):
+            for j in range(m): A = lambda i, j: b + (i % n) * m + j % m; F.append([A(i, j), A(i, j + 1), A(i + 1, j + 1), A(i + 1, j)])
+    V = np.array(V); p = Part('scarf', V, F, np.array(T), None, None, frays=False, tex=tex, detail=detail, dscale=6., **k); p = outward(p, np.concatenate([V[i * m:(i + 1) * m].mean(0)[None] for i in range(len(V) // m)])); W = np.zeros((len(V), len(NAMES))); W[:, IDX['neck']] = .45; W[:, IDX['upper']] = .55; p.W = W; p.col = worn(p.V, p.F, col, .30); c.parts.append(p)
+    if ends:
+        sk = Skin(c)
+        for i, (x, L) in enumerate(((.030, .24), (-.035, .17))):
+            y0 = neck[1] - .045; q, U, S = strap(sk, [(x * .4, y0, .3), (x, y0 - L * .5, .3), (x * 1.5, y0 - L, .3)], lambda p: p * [1, 1, 0], w=.085, t=.010, n=16, lift=.004, name='scarfend', kind=CLOTH, tex=tex, detail=detail, dscale=6., col=np.array(col) * .95); c.parts.append(q)
+
+def soles(c): return min(p.V[:, 1].min() for p in c.parts)
+
+def gloves(c, name='toigo_gloves_short', col=(.08, .055, .035), cut=False, **k):
+    """Leather gloves; cut = fingertips bare."""
+    def only(p, t):
+        if not cut: return True
+        s = 'L' if p[0] > 0 else 'R'; return min(np.linalg.norm(p - c.P[IDX[f'{f}3{s}']]) for f in ('index', 'mid', 'ring', 'pinky')) > .016
+    g = c.wear(name, grow=.0012, tex=None, only=only if cut else None, kind=LEATHER, detail=D_LEATHER, dscale=5., col=col, frays=False, **k); return g
+
+def belt(c, sk, y, w=.045, col=(.10, .055, .03), buckle_=True, **k):
+    m = J(c, 'hips') * [0, 1, 1]; m[1] = y; a = np.arange(14) * 2 * np.pi / 14; pts = [(np.sin(x) * .32, y + .006 * np.cos(x), m[2] + np.cos(x) * .32) for x in a]; p, Q, U = strap(sk, pts, lambda q: m * [0, 0, 1] + [0, q[1], 0], w=w, t=.006, n=70, closed=True, name='belt', col=col, tex='own_leather', **k); c.parts.append(p)
+    if buckle_: i = Q[:, 2].argmax(); c.parts.append(buckle(sk, Q[i], U[i], np.array([1., 0, 0]), w * 1.25))
+    return Q, U
