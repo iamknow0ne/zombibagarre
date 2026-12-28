@@ -29,7 +29,7 @@ namespace ZB
         static bool dirty; static float saveAt;
 
         // The editor keeps its saves inside the project, so copies of the project never share one.
-        static string Folder => Application.isEditor ? Path.GetFullPath(Application.dataPath + "/../UserSettings/Saves") : Application.persistentDataPath;
+        static string Folder => Application.isEditor ? Path.GetFullPath(Application.dataPath + "/../UserSettings/Saves") : Application.persistentDataPath + (Bot.Asked ? "/bot" : "");     // a test run never touches the player's own save
         public static string FilePath => Folder + "/zombie-bagarre.json";
         static string Backup => Folder + "/zombie-bagarre.backup.json";
 
