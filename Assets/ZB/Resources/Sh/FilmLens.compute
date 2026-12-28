@@ -1,0 +1,35 @@
+// local exposure: the picture is split into a broad base and fine detail in log light, and only the base is pulled toward middle grey
+// (bilateral grid blended with a wide blur, the split Sucker Punch and Unreal describe). One group of threads fills one column of the grid
+#pragma only_renderers d3d11 vulkan metal
+#pragma kernel Fill
+#pragma kernel BlurX
+#pragma kernel BlurY
+#pragma kernel BlurZ
+#pragma kernel Wide
+#pragma kernel Glow
+#pragma kernel GlowBlur
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+#include "Packages/com.unity.render-pipelines.high-definition/Runtime/ShaderLibrary/ShaderVariables.hlsl"
+#define GX 64
+#define GY 36
+#define GZ 32
+#define LMIN -9.0
+#define LRANGE 16.0
+TEXTURE2D_X(_Src); float4 _SrcS; // size of the picture inside its texture
+RWTexture3D<float2> _GridO; Texture3D<float2> _GridI; RWTexture2D<float2> _WideO; RWTexture2D<float4> _GlowO; Texture2D<float4> _GlowI; float4 _GlowS,_GlowP;
+groupshared uint gL[GZ]; groupshared uint gW[GZ];
+float LogL(float3 c){ return clamp(log2(max(dot(c,float3(.2126,.7152,.0722)),1e-5)),LMIN,LMIN+LRANGE); }
+[numthreads(16,16,1)] void Fill(uint3 g:SV_GroupID,uint3 t:SV_GroupThreadID,uint i:SV_GroupIndex){
+ if(i<GZ){ gL[i]=0; gW[i]=0; } GroupMemoryBarrierWithGroupSync();
+ float2 uv=(float2(g.xy)+(float2(t.xy)+.5)/16)/float2(GX,GY); uint2 px=min(uint2(uv*_SrcS.xy),uint2(_SrcS.xy)-1); float l=LogL(LOAD_TEXTURE2D_X(_Src,px).rgb); float z=(l-LMIN)/LRANGE*(GZ-1); uint k=(uint)z; float f=z-k;
+ uint a=(uint)((1-f)*256),b=(uint)(f*256); uint q=(uint)((l-LMIN)/LRANGE*1024); InterlockedAdd(gW[k],a); InterlockedAdd(gL[k],a*q); { uint k1=min(k+1,GZ-1); InterlockedAdd(gW[k1],b); InterlockedAdd(gL[k1],b*q); }
+ GroupMemoryBarrierWithGroupSync(); if(i<GZ) _GridO[uint3(g.xy,i)]=float2(gL[i]/1024.0/65536.0,gW[i]/65536.0); }
+static const float K5[5]={.0625,.25,.375,.25,.0625};
+float2 B5(int3 p,int3 d){ float2 s=0; for(int i=-2;i<=2;i++) s+=_GridI[clamp(p+d*i,0,int3(GX,GY,GZ)-1)]*K5[i+2]; return s; }
+[numthreads(4,4,4)] void BlurX(int3 p:SV_DispatchThreadID){ _GridO[p]=B5(p,int3(1,0,0)); }
+[numthreads(4,4,4)] void BlurY(int3 p:SV_DispatchThreadID){ _GridO[p]=B5(p,int3(0,1,0)); }
+[numthreads(4,4,4)] void BlurZ(int3 p:SV_DispatchThreadID){ _GridO[p]=B5(p,int3(0,0,1)); }
+[numthreads(8,4,1)] void Wide(int2 p:SV_DispatchThreadID){ float2 s=0; for(int y=-8;y<=8;y+=1) for(int x=-8;x<=8;x+=1){ int2 q=clamp(p+int2(x,y),0,int2(GX,GY)-1); float w=exp(-(x*x+y*y)/30.0); float2 c=0; for(int z=0;z<GZ;z+=1) c+=_GridI[int3(q,z)]; s+=c*w; } _WideO[p]=float2(s.x/max(s.y,1e-6),1); }
+// halation: strong light goes through the film, bounces off its back and comes out again red
+[numthreads(8,8,1)] void Glow(uint2 p:SV_DispatchThreadID){ float3 s=0; float2 u=(p+.5)*_GlowS.zw*_SrcS.xy; for(int y=0;y<4;y++) for(int x=0;x<4;x++){ int2 q=clamp(int2(u+(float2(x,y)-1.5)*_SrcS.x*_GlowS.z*.25),0,int2(_SrcS.xy)-1); float3 c=min(LOAD_TEXTURE2D_X(_Src,q).rgb,40); float l=dot(c,float3(.3,.6,.1)); s+=c*saturate((l-_GlowP.x)/max(_GlowP.x,.01)); } _GlowO[p]=float4(s/16,1); }
+[numthreads(8,8,1)] void GlowBlur(int2 p:SV_DispatchThreadID){ float3 s=0; float w=0; int2 d=int2(_GlowP.zw); for(int i=-6;i<=6;i++){ float g=exp(-i*i/14.0); s+=_GlowI[clamp(p+d*i,0,int2(_GlowS.xy)-1)].rgb*g; w+=g; } _GlowO[p]=float4(s/w,1); }

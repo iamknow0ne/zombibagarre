@@ -1,0 +1,24 @@
+Library/
+Temp/
+Logs/
+UserSettings/
+Builds/
+Captures/
+Ref/
+obj/
+*.csproj
+*.sln
+*.slnx
+.DS_Store
+__pycache__/
+Tools/.venv/
+Tools/dl/
+mono_crash*
+# store content: may ship inside the game, not as files
+Assets/ThirdParty/
+Assets/ThirdParty.meta
+
+# rebuilt by Tools, several GB; kept on the Mac
+Assets/ZB/Art/
+Assets/ZB/Art.meta
+Assets/StreamingAssets/
