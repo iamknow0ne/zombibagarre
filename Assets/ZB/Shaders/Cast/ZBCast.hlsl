@@ -11,6 +11,7 @@
 #define K_EYE 5
 #define K_RUBBER 6
 #define K_FLESH 7
+#define ZB_RIM (float3(.55, .78, 1.0) * .035 * GetInverseCurrentExposureMultiplier())
 
 #ifndef SHADERGRAPH_PREVIEW
 TEXTURE2D(_ZBBodies);
@@ -54,7 +55,7 @@ void CastSurf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV0, 
     oAlb = .5; oN = NRM; Metal = 0; Smooth = .4; AO = 1; Emis = 0; Alp = 1; Cut = .5; Sss = 0;
 #ifndef SHADERGRAPH_PREVIEW
     float3 rest = UV1.xyz; int kind = (int)(UV2.w + .5); float slice = floor(UV0.z + .5), edge = UV2.y, vao = UV2.z;
-    float4 r0 = zbRow(Row, 0), r2 = zbRow(Row, 2), r8 = zbRow(Row, 8);     // sick, blood, dirt, seed | tatter, wet, fade, - | cuts, wounds, mouth height
+    float4 r0 = zbRow(Row, 0), r2 = zbRow(Row, 2), r8 = zbRow(Row, 8);     // sick, blood, dirt, seed | tatter, wet, fade, infected | cuts, wounds, mouth height
     int cuts = (int)(r8.x + .5), wounds = (int)(r8.y + .5);
     float3 seed = float3(r0.w, r0.w * 1.7, r0.w * 2.3) * 7.13;
     float4 n2 = zbNoise(rest * 3.7 + seed.zxy), n3 = zbNoise(rest * 13 + seed);
@@ -101,6 +102,7 @@ void CastSurf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV0, 
         float vein = smoothstep(.80, .97, n2.g) * smoothstep(.35, .6, n1.g); alb = lerp(alb, alb * float3(.42, .40, .55), vein * .75 * sick);
         float sore = smoothstep(.74, .80, n2.a * .6 + n1.b * .5) * sick; alb = lerp(alb, float3(.20, .035, .022), sore * .8); sm += sore * .25; bump += (n3.rgb - .5) * sore * .8;
         sm += .06 * sick * n2.r;
+        alb = lerp(alb, dot(alb, float3(.3, .59, .11)) * float3(1.12, 1.28, 1.36) + float3(.018, .024, .028), .34 * r2.w);   // pale and cold, so they read on dark cobbles
     }
     if (kind == K_CLOTH && r2.x > .01)   // rips show what is under the cloth
     {
@@ -187,6 +189,12 @@ void CastSurf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV0, 
     // ---- hand over ----
     nx = clamp(nx, -1.4, 1.4); float3 T = normalize(TAN), B = normalize(BIT);
     oN = normalize(N + (T * nx.x + B * nx.y) * (kind == K_HAIR ? .8 : 1) + bump * .55);
+    // a breath of cold light along the outline of the infected, from the sky side; ZB_RIM is how much
+    if (r2.w > .01 && kind != K_EYE)
+    {
+        float3 Vw = normalize(GetWorldSpaceNormalizeViewDir(GetCameraRelativePositionWS(POS))); float e = 1 - saturate(dot(normalize(lerp(N, oN, .5)), Vw));
+        Emis += ZB_RIM * r2.w * e * e * e * saturate(.55 + .6 * N.y) * ao;
+    }
     oAlb = saturate(alb); Metal = saturate(met); Smooth = clamp(sm, .04, .96); AO = saturate(ao); Sss = saturate(sss);
 #endif
 #endif

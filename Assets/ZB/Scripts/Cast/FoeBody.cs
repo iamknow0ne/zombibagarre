@@ -39,7 +39,7 @@ namespace ZB.Cast
         void Colours(Kind d, System.Random r)
         {
             float R(float a, float b) { return a + (b - a) * (float)r.NextDouble(); }
-            Rows.Set(row, 0, new Vector4(R(.65f, 1) * d.sick, R(.25f, 1) * d.blood, R(.35f, .95f), R(0, 1))); Rows.Set(row, 1, new Vector4(0, 0, 0, d.glow)); Rows.Set(row, 2, new Vector4(d.tatter * R(.4f, 1.1f), 1, 0, 0)); Rows.Set(row, 51, d.glowColour);
+            Rows.Set(row, 0, new Vector4(R(.65f, 1) * d.sick, R(.25f, 1) * d.blood, R(.35f, .95f), R(0, 1))); Rows.Set(row, 1, new Vector4(0, 0, 0, d.glow)); Rows.Set(row, 2, new Vector4(d.tatter * R(.4f, 1.1f), 1, 0, kind == "warden" ? .4f : 1)); Rows.Set(row, 51, d.glowColour);
             // clothes: colours a small French town would wear, already faded
             for (int i = 0; i < 3; i++) { var c = Palette.Cloth[r.Next(Palette.Cloth.Length)] * R(.75f, 1.15f); Rows.Set(row, 3 + i, new Vector4(c.r, c.g, c.b, d.uniform ? 0 : 1)); }
             var h = Palette.Hair[r.Next(Palette.Hair.Length)]; Rows.Set(row, 6, new Vector4(h.r, h.g, h.b, 1));

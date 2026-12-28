@@ -109,9 +109,10 @@ def warden_look():
     for x in (-.17, 0, .17): c.parts.append(ring(at + R @ np.array([x, .630, 0]), np.stack([R[:, 1], R[:, 2], R[:, 0]], 1), .068, .010, 18, name='strapiron', kind=METAL, tex='own_iron', detail=D_LEATHER, col=(.25, .21, .18), bone='upper'))
     # chains: twice round the trunk, over the shoulder, down the right arm to the clapper
     sk = Skin(c, [p for p in c.parts if p.name in ('body', 'bell')], True)
-    def wrap(pts, axis, n=120): C = catmull(pts, n); return np.array([(lambda s: s[0] + s[1] * .016)(sk.out(p, axis(p), .05)) for p in C])
+    def wrap(pts, axis, n=120, sk=sk): C = catmull(pts, n); return np.array([(lambda s: s[0] + s[1] * .016)(sk.out(p, axis(p), .05)) for p in C])
+    arm = Skin(c, [p for p in c.parts if p.name == 'body'], False, ('foreR', 'foreTR'))
     t = np.linspace(0, 1, 26); P1 = [(np.sin(x * 4 * np.pi) * .5, u[1] + .02 - x * .34 + .05 * np.sin(x * 4 * np.pi + 1), u[2] + np.cos(x * 4 * np.pi) * .5) for x in t]; ax = lambda p: np.array([0, p[1], u[2] - .02]); q = chain(c, wrap(P1, ax, 260), .034, .0072); q.W = sk.w(q.V, 6); c.parts.append(q)
-    A, E, H_ = c.P[IDX['armR']], c.P[IDX['foreR']], c.P[IDX['handR']]; ax2 = H_ - E; o1 = np.cross(ax2, [0, 0, 1.]); o1 /= np.linalg.norm(o1); o2 = np.cross(ax2 / np.linalg.norm(ax2), o1); P2 = [E + ax2 * (.15 + .75 * x) + (o1 * np.cos(x * 28) + o2 * np.sin(x * 28)) * .25 for x in np.linspace(0, 1, 40)]; q = chain(c, wrap(P2, lambda p: E + ax2 * np.clip((p - E) @ ax2 / (ax2 @ ax2), 0, 1), 220), .028, .0060); q.W = sk.w(q.V, 6); c.parts.append(q)
+    A, E, H_ = c.P[IDX['armR']], c.P[IDX['foreR']], c.P[IDX['handR']]; ax2 = H_ - E; o1 = np.cross(ax2, [0, 0, 1.]); o1 /= np.linalg.norm(o1); o2 = np.cross(ax2 / np.linalg.norm(ax2), o1); P2 = [E + ax2 * (.20 + .62 * x) + (o1 * np.cos(x * 19) + o2 * np.sin(x * 19)) * .25 for x in np.linspace(0, 1, 40)]; q = chain(c, wrap(P2, lambda p: E + ax2 * np.clip((p - E) @ ax2 / (ax2 @ ax2), 0, 1), 220, arm), .028, .0060); q.W = arm.w(q.V, 6); c.parts.append(q)
     # the clapper hangs from that fist on a length of chain: a wrecking ball
     hand = c.P[IDX['mid1R']]; L = .30; b0 = len(c.extra); 
     for s in range(3): c.extra.append((f'chain{s}', 'handR' if s == 0 else f'chain{s - 1}', hand + [0, -.03 - s * .10, 0]))

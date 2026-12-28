@@ -46,7 +46,7 @@ namespace ZB.Cast
             {
                 var t = bones[bone]; t.gameObject.layer = Layer.Limb; var c = t.gameObject.AddComponent<CapsuleCollider>(); var d = b - a; c.center = (a + b) / 2; c.radius = r; c.height = d.magnitude + 2 * r;
                 c.direction = Mathf.Abs(d.x) > Mathf.Abs(d.y) && Mathf.Abs(d.x) > Mathf.Abs(d.z) ? 0 : Mathf.Abs(d.y) > Mathf.Abs(d.z) ? 1 : 2;
-                var rb = t.gameObject.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.mass = mass; rb.interpolation = RigidbodyInterpolation.None; rb.angularDamping = .6f; rb.linearDamping = .05f; rb.maxAngularVelocity = 14; rb.solverIterations = 10; rb.maxDepenetrationVelocity = 2.5f;
+                var rb = t.gameObject.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.mass = mass; rb.interpolation = RigidbodyInterpolation.None; rb.angularDamping = 1.2f; rb.linearDamping = .35f; rb.maxAngularVelocity = 11; rb.excludeLayers = NotCorpses; rb.solverIterations = 10; rb.maxDepenetrationVelocity = 2.5f;
                 var z = new Zone { limb = limb, bone = bone, t = t, c = c, rb = rb }; zones.Add(z); Body.Zones[c] = limb; return z;
             }
             float w = Mathf.Abs(o[Rig.L + Rig.Arm].x + o[Rig.L + Rig.Clav].x);
@@ -145,18 +145,20 @@ namespace ZB.Cast
         public override void Hold(WeaponModel right, WeaponModel left) { }
 
         // ---- the fall ----
-        float fallen, still, muscle; Vector3 restingAt; public bool Settled { get; private set; }
+        // Nobody is thrown faster than this. A corpse meets the world and other corpses, never the living, or it would ride on their shoulders.
+        const float Launch = 5, BlastLaunch = 9, Drop = 11; const int NotCorpses = 1 << Layer.Actor | 1 << Layer.Limb;
+        float fallen, still, muscle, cap, sinking, floor; public bool Settled { get; private set; }
         public override void Die(in Hit h)
         {
-            if (dead) return; dead = true; posing = false; fallen = still = 0; Settled = false; muscle = h.limb == Limb.Head ? .35f : 1; Mark(h);
+            if (dead) return; dead = true; posing = false; fallen = still = sinking = 0; Settled = false; cap = h.type == Dmg.Blast ? BlastLaunch : Launch; floor = transform.position.y; muscle = h.limb == Limb.Head ? .35f : 1; Mark(h);
             var push = h.dir.normalized * Mathf.Clamp(h.force, 0, 160); int hit = ZoneOf(h.limb, h.point);
             for (int i = 0; i < zones.Count; i++)
             {
                 var z = zones[i]; Body.Zones.Remove(z.c); z.t.gameObject.layer = Layer.Debris; if (!z.c.enabled) { continue; }
-                z.rb.isKinematic = false; z.rb.maxLinearVelocity = 6; z.rb.maxAngularVelocity = 14; z.rb.linearVelocity = Vector3.ClampMagnitude(z.wasV, 4.5f); z.rb.angularVelocity = Vector3.zero;
+                z.rb.isKinematic = false; z.rb.excludeLayers = NotCorpses; z.rb.maxLinearVelocity = cap; z.rb.linearVelocity = Vector3.ClampMagnitude(z.wasV, cap); z.rb.angularVelocity = Vector3.zero;
                 if (z.joint) { z.joint.slerpDrive = Drive(muscle); z.joint.targetRotation = Hold(z); }
             }
-            if (hit >= 0 && zones[hit].c.enabled) zones[hit].rb.AddForceAtPosition(push * .55f, h.point, ForceMode.Impulse);
+            if (hit >= 0 && zones[hit].c.enabled) zones[hit].rb.AddForceAtPosition(Vector3.ClampMagnitude(push * .55f, zones[hit].rb.mass * cap * 1.6f), h.point, ForceMode.Impulse);
             foreach (var z in zones) if (z.c.enabled && (z.limb == Limb.Chest || z.limb == Limb.Belly)) z.rb.AddForce(push * .32f + Vector3.up * push.magnitude * .05f, ForceMode.Impulse);
             CastPool.Fell(this); Fell();
         }
@@ -172,14 +174,34 @@ namespace ZB.Cast
         {
             if (Settled) return; fallen += dt;
             if (fallen < .8f) { float m = muscle * Mathf.Pow(1 - fallen / .8f, 2); foreach (var z in zones) if (z.joint && z.c.enabled) z.joint.slerpDrive = Drive(m); }
-            if (fallen < 1.5f) foreach (var z in zones) if (z.c.enabled && z.rb.linearVelocity.y > 2.2f) { var u = z.rb.linearVelocity; u.y = 2.2f; z.rb.linearVelocity = u; }     // heavy: thrown aside, not into the sky
-            float v = 0; foreach (var z in zones) if (z.c.enabled) v = Mathf.Max(v, z.rb.linearVelocity.sqrMagnitude); still = v < .012f ? still + dt : 0;
-            // Never frozen in the air: whoever has not come to rest keeps falling until there is ground under the chest.
-            if ((fallen > 1 && still > .35f) || fallen > 7 && (fallen > 20 || Physics.Raycast(chest.position, Vector3.down, .7f, Layer.Solid))) Settle();
+            if (sinking > 0) { Sink(dt); return; }
+            // after the launch it may fall as fast as things fall, but not fly any faster sideways or up
+            float v = 0; foreach (var z in zones) if (z.c.enabled)
+            {
+                var w = z.rb.linearVelocity; v = Mathf.Max(v, w.sqrMagnitude); if (fallen < .3f) continue; z.rb.maxLinearVelocity = Drop;
+                var f = new Vector3(w.x, Mathf.Max(0, w.y), w.z); if (f.sqrMagnitude > cap * cap) { f *= cap / f.magnitude; z.rb.linearVelocity = new Vector3(f.x, w.y > 0 ? f.y : w.y, f.z); }
+            }
+            still = v < .012f ? still + dt : 0; if (fallen < 1 || still < .35f && fallen < 5) return;
+            float g = Gap(); if (g > -.4f && g < .30f * transform.localScale.x) { if (still >= .35f || fallen > 7) Settle(); return; }
+            // caught on something: first let go of the other corpses, then bring it down whatever it hangs on
+            if (fallen < 6.5f) { foreach (var z in zones) { z.rb.excludeLayers = NotCorpses | 1 << Layer.Debris; if (z.c.enabled) z.rb.WakeUp(); } }
+            else { foreach (var z in zones) if (!z.rb.isKinematic) z.rb.isKinematic = true; sinking = .5f; }
+        }
+
+        // how far the hips are above whatever is solid below them
+        internal float Gap()
+        {
+            var z = zones[0]; var p = z.t.TransformPoint(z.c.center); float r = z.c.radius * transform.localScale.x;
+            if (Physics.Raycast(p + Vector3.up * .25f, Vector3.down, out var h, 60, Layer.Solid, QueryTriggerInteraction.Ignore)) return h.distance - .25f - r;
+            return p.y - r - floor;   // nothing there: the street it stood on
+        }
+        void Sink(float dt)
+        {
+            sinking += 9.8f * dt; float g = Gap(); if (Mathf.Abs(g) < .03f) { Settle(); return; } bones[Rig.Hips].position += Vector3.down * (g > 0 ? Mathf.Min(g, sinking * dt) : g);
         }
         void Settle() { Settled = true; foreach (var z in zones) if (!z.rb.isKinematic) z.rb.isKinematic = true; }
         // a blast can throw a body that already lies there
-        public void Disturb(Vector3 impulse) { if (!dead) return; Settled = false; fallen = 1; still = 0; foreach (var z in zones) if (z.c.enabled) { z.rb.isKinematic = false; z.rb.AddForce(impulse * z.rb.mass / 60, ForceMode.Impulse); } }
+        public void Disturb(Vector3 impulse) { if (!dead) return; Settled = false; fallen = still = sinking = 0; muscle = 0; cap = BlastLaunch; floor = Mathf.Min(floor, transform.position.y); var v = Vector3.ClampMagnitude(impulse / 60, cap); v.y = Mathf.Min(v.y, 4); foreach (var z in zones) if (z.c.enabled) { z.rb.isKinematic = false; z.rb.maxLinearVelocity = cap; z.rb.AddForce(v * z.rb.mass, ForceMode.Impulse); } }
 
         // ---- looks that come from what happened ----
         public override void Tint(Dmg type, float amount)

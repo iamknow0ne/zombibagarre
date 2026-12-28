@@ -23,6 +23,9 @@ Nothing from `Assets/ThirdParty` is needed at run time. `Tools/out` and `Tools/d
 - Swap: `Act("swap")`, then `Hold(newRight, newLeft)` in the same frame: the change happens out of sight, half way.
 - Weapons: pivot at the right grip, +Z barrel or blade, +Y up; a blade's edge faces -Y. `gripL` is where the left palm goes. `magazine` is carried by the left hand during a reload. The hold is chosen from `melee`, `oneHand`, `id` in `Holds.cs`.
 - Corpses move to `Layer.Debris` and leave `Body.Zones`. `CastPool.corpseBudget` is 25.
+- Launch speed of the dead is capped at 5 m/s (9 for `Dmg.Blast` and `Person.Disturb`), whatever `Hit.force` says, and corpses, severed parts and lumps never touch `Layer.Actor` or `Layer.Limb`. Nobody comes to rest without something solid (`Layer.Solid`) within 0.3 m under the hips; whoever still hangs after 5 to 6.5 s is lowered to the ground. So streets, roofs and furniture need colliders on Default, Ground or Prop. `CastDev.Falls` tests it.
+- The infected have paler, colder skin and a faint cold rim that follows the exposure: `ZB_RIM` in `ZBCast.hlsl` sets how strong, `Rows` 2.w how much per body (warden 0.4, heroes 0).
+- `Resources/Cast/Looks` and `sheets_*.asset` changed on 28 December (Rook's small pack, Saint without epaulettes, Warden's arm chain): copy them again together with their .meta files.
 - Zones ignore each other and `Layer.Actor`; this is set in code (`CastSystem.Ready`).
 
 ## Look at it

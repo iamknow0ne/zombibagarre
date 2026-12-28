@@ -11,7 +11,7 @@ namespace ZB.Cast
     [DefaultExecutionOrder(5000)]
     public class CastSystem : MonoBehaviour
     {
-        public const int Max = 100;
+        public const int Max = 160;
         static CastSystem me;
         static readonly Person[] who = new Person[Max]; static int top;           // slots in use are below top
         static NativeArray<Pose> poses; static NativeArray<Lay> lays; static NativeArray<quaternion> local; static NativeArray<float3> hips, offsets; static NativeArray<Foot> feet;
@@ -62,7 +62,7 @@ namespace ZB.Cast
             if (!ready || p.slot < 0 || who[p.slot] != p) return; int s = p.slot; who[s] = null; poses[s] = default; for (int i = 0; i < Rig.Count; i++) bones[s * Rig.Count + i] = null;
             while (top > 0 && !who[top - 1]) top--; p.slot = -1;
         }
-        public static void ForgetFeet(int s) { feet[s * 2] = feet[s * 2 + 1] = default; }
+        public static void ForgetFeet(int s) { if (s < 0) return; feet[s * 2] = feet[s * 2 + 1] = default; }
 
         void LateUpdate() { if (me == this && Time.deltaTime > 0) Step(Time.deltaTime); }
 

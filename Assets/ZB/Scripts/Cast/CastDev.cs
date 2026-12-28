@@ -133,6 +133,27 @@ namespace ZB.Cast
             }
             all.Apply(); yield return Save(all, "strip_" + who.Replace(':', '_') + "_" + action + "_" + view) + "  " + len.ToString("0.00") + " s";
         }
+        // Falls: hits people far too hard next to walls, ledges and poles. How fast do they fly, how high, and does everyone end up lying on something?
+        public static string Falls()
+        {
+            Studio("day"); Clear(); var made = new List<GameObject>(); void Block(Vector3 at, Vector3 size) { var g = GameObject.CreatePrimitive(PrimitiveType.Cube); g.layer = Layer.Prop; g.transform.position = at; g.transform.localScale = size; made.Add(g); }
+            string[] kinds = { "walker", "runner", "brute", "spitter", "armored", "volatile" }; var all = new List<Person>(); var from = new List<Vector3>(); const int N = 24;
+            for (int i = 0; i < N; i++)
+            {
+                var at = new Vector3((i % 6) * 5 - 12, 0, (i / 6) * 9 - 13); all.Add((Person)Bring(kinds[i % 6], i + 1, at, i * 40)); from.Add(at); int k = i / 6;
+                if (k == 1) Block(at + new Vector3(0, .5f, -1.4f), new Vector3(1.6f, 1, .5f)); if (k == 2) Block(at + new Vector3(0, 1.5f, -1.6f), new Vector3(3, .12f, .12f)); if (k == 3) Block(at + new Vector3(.1f, 1.5f, -1), new Vector3(.12f, 3, .12f));
+            }
+            Run(.4f); foreach (var p in all) { bool blast = p.slot % 2 == 0; var limb = p.slot % 3 == 0 ? Limb.ForearmL : p.slot % 3 == 1 ? Limb.Chest : Limb.Head; p.Die(new Hit { amount = 200, force = 400, type = blast ? Dmg.Blast : Dmg.Blunt, dir = new Vector3(0, .3f, -1), normal = Vector3.forward, limb = limb, point = limb == Limb.Head ? p.head.position : p.chest.position }); }
+            float fast = 0, high = 0, far = 0; int again = 0; float late = 0;
+            for (int f = 0; f < 60 * 11; f++)
+            {
+                if (f == 100) foreach (var p in all) if (again++ % 3 == 0) p.Disturb(new Vector3(0, 500, -900));
+                Simulate(1 / 60f); CastSystem.Step(1 / 60f); foreach (var p in all) foreach (var z in p.zones) if (z.c.enabled) { fast = Mathf.Max(fast, z.rb.linearVelocity.magnitude); high = Mathf.Max(high, z.t.position.y); if (!p.Settled) late = f / 60f; }
+            }
+            int bad = 0, open = 0; float worst = 0; for (int i = 0; i < N; i++) { var p = all[i]; float g = p.Gap(); worst = Mathf.Max(worst, Mathf.Abs(g)); if (Mathf.Abs(g) > .32f * p.transform.localScale.x) bad++; if (!p.Settled) open++; var d = p.bones[0].position - from[i]; d.y = 0; far = Mathf.Max(far, d.magnitude); }
+            Look("shoulder", new Vector3(0, 0, -6), 0, 5); Snap("falls"); foreach (var g in made) Object.DestroyImmediate(g);
+            return $"{N} thrown: fastest limb {fast:0.0} m/s, highest joint {high:0.0} m, farthest {far:0.0} m, last came to rest {late:0.0} s, not resting {open}, in the air {bad}, worst gap {worst:0.00} m";
+        }
         static void Go(Body b, Vector3 v) { b.transform.position += v / 60f; b.Drive(v, v.sqrMagnitude > .01f ? v : b.transform.forward, b.transform.position + b.transform.forward * 8 + Vector3.up * 1.4f, 0); }
         static void Simulate(float dt) { var was = Physics.simulationMode; Physics.simulationMode = SimulationMode.Script; Physics.SyncTransforms(); Physics.Simulate(dt); Physics.simulationMode = was; }
 
@@ -164,7 +185,7 @@ namespace ZB.Cast
         }
         // In play mode, through the same doors the game uses: warm up, a wave of every kind, wounds, limbs, deaths, pool, and a survivor's every action.
         public static string smoke = "not run";
-        public static string Smoke(string hero = "rook") { if (!Application.isPlaying) return "enter play mode first"; smoke = "running"; CastSystem.Ready(); Object.FindAnyObjectByType<CastSystem>().StartCoroutine(Smoking(hero)); return "started"; }
+        public static string Smoke(string hero = "rook") { if (!Application.isPlaying) return "enter play mode first"; smoke = "running"; Clear(); CastSystem.Ready(); Object.FindAnyObjectByType<CastSystem>().StartCoroutine(Smoking(hero)); return "started"; }
         public static string SmokeResult() { return smoke; }
         static IEnumerator Smoking(string heroId)
         {

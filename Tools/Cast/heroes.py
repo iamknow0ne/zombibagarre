@@ -70,25 +70,31 @@ def scalp(c, front=.045):
 
 def pack(c, sk, col, leather, roll):
     """Canvas and leather rucksack, bedroll on top, straps over the shoulders."""
-    u = J(c, 'upper'); R = frame((0, .06, -1)); s, d = sk.out(np.array([0, u[1] - .02, -.5]), np.array([0, u[1] - .02, u[2]]), .06); at = np.array([0, u[1] - .085, s[2] - .078]); K = dict(sk=sk, tex='own_canvas', detail=D_CANVAS)
+    u = J(c, 'upper'); R = frame((0, .06, -1)); s, d = sk.out(np.array([0, u[1] - .02, -.5]), np.array([0, u[1] - .02, u[2]]), .06); at = np.array([0, u[1] - .045, s[2] - .050]); K = dict(sk=sk, tex='own_canvas', detail=D_CANVAS)
     add = lambda p: (c.parts.append(p), p)[1]
-    add(box(at, R, (.31, .40, .155), 'pack', .34, 15, .012, .006, 1, col=col, **K)); add(box(at + [0, .165, -.012], R, (.325, .115, .185), 'packlid', .45, 11, .010, .004, 2, col=np.array(col) * .86, **K)); add(box(at + [0, -.075, -.090], R, (.215, .175, .055), 'packpocket', .45, 11, .008, .004, 3, col=np.array(col) * .95, **K))
-    for x in (-.172, .172): add(box(at + [x, -.06, .0], R, (.055, .20, .11), 'packside', .5, 9, .006, .004, 4, col=np.array(col) * .9, **K))
-    a = np.linspace(-.24, .24, 26); C = np.stack([a, np.full(26, 0.), np.zeros(26)], 1) + at + [0, .255, .005]; m = 22; q = np.arange(m) * 2 * np.pi / m; rr = .066 * (1 + .06 * np.sin(5 * q) + .03 * np.sin(11 * q)); p = add(sweep(C, np.repeat([[0, 1., 0]], 26, 0), np.stack([np.cos(q) * rr, np.sin(q) * rr], 1), taper=1 - .10 * np.exp(-((np.abs(a) - .14) / .018) ** 2), name='roll', kind=CLOTH, tex='own_wool', detail=D_WOOL, col=roll)); p.W = np.repeat(sk.w(at[None], 24), len(p.V), 0); p.col = worn(p.V, p.F, roll, .3)
-    for x in (-.14, .14): add(ring(at + [x, .255, .005], np.stack([[0, 0, 1.], [0, 1., 0], [1., 0, 0]], 1), .068, .0045, 22, name='rollstrap', kind=LEATHER, tex='own_leather', detail=D_LEATHER, col=leather)).W = np.repeat(sk.w(at[None], 24), 22 * 8, 0)
-    for x in (-.075, .075):
-        cc = np.array([at + [x, .225, -.10], at + [x, .12, -.112], at + [x, .02, -.092], at + [x, -.05, -.126]]); p = add(sweep(catmull(cc, 14), np.repeat([[0, 0, -1.]], 14, 0), flat(.022, .004), name='packstrap', kind=LEATHER, tex='own_leather', detail=D_LEATHER, col=leather)); p.W = np.repeat(sk.w(at[None], 24), len(p.V), 0); b = buckle(sk, at + [x, .045, -.105], np.array([0, 0, -1.]), np.array([0, 1., 0]), .028); add(b).W = np.repeat(sk.w(at[None], 24), len(b.V), 0)
+    add(box(at, R, (.225, .285, .098), 'pack', .34, 15, .009, .005, 1, col=col, **K)); add(box(at + [0, .116, -.008], R, (.236, .082, .118), 'packlid', .45, 11, .010, .004, 2, col=np.array(col) * .86, **K)); add(box(at + [0, -.052, -.057], R, (.150, .122, .034), 'packpocket', .45, 11, .008, .004, 3, col=np.array(col) * .95, **K))
+    for x in (-.123, .123): add(box(at + [x, -.042, .0], R, (.036, .140, .072), 'packside', .5, 9, .006, .004, 4, col=np.array(col) * .9, **K))
+    a = np.linspace(-.165, .165, 26); C = np.stack([a, np.full(26, 0.), np.zeros(26)], 1) + at + [0, .183, .004]; m = 22; q = np.arange(m) * 2 * np.pi / m; rr = .044 * (1 + .06 * np.sin(5 * q) + .03 * np.sin(11 * q)); p = add(sweep(C, np.repeat([[0, 1., 0]], 26, 0), np.stack([np.cos(q) * rr, np.sin(q) * rr], 1), taper=1 - .10 * np.exp(-((np.abs(a) - .10) / .014) ** 2), name='roll', kind=CLOTH, tex='own_wool', detail=D_WOOL, col=roll)); p.W = np.repeat(sk.w(at[None], 24), len(p.V), 0); p.col = worn(p.V, p.F, roll, .3)
+    for x in (-.10, .10): add(ring(at + [x, .183, .004], np.stack([[0, 0, 1.], [0, 1., 0], [1., 0, 0]], 1), .0455, .0040, 22, name='rollstrap', kind=LEATHER, tex='own_leather', detail=D_LEATHER, col=leather)).W = np.repeat(sk.w(at[None], 24), 22 * 8, 0)
+    for x in (-.054, .054):
+        cc = np.array([at + [x, .158, -.062], at + [x, .085, -.071], at + [x, .014, -.057], at + [x, -.035, -.079]]); p = add(sweep(catmull(cc, 14), np.repeat([[0, 0, -1.]], 14, 0), flat(.017, .0035), name='packstrap', kind=LEATHER, tex='own_leather', detail=D_LEATHER, col=leather)); p.W = np.repeat(sk.w(at[None], 24), len(p.V), 0); b = buckle(sk, at + [x, .032, -.066], np.array([0, 0, -1.]), np.array([0, 1., 0]), .021); add(b).W = np.repeat(sk.w(at[None], 24), len(b.V), 0)
     y = u[1]
     for g in (-1, 1):  # shoulder straps
         pts = [(.10 * g, y + .06, -.25), (.105 * g, y + .16, -.06), (.11 * g, y + .17, .05), (.115 * g, y + .03, .25), (.125 * g, y - .10, .28), (.17 * g, y - .22, .20), (.20 * g, y - .27, .02), (.13 * g, y - .28, -.2)]
         p, Q, U = strap(sk, pts, lambda q: np.array([q[0] * .55, min(q[1], y + .02), u[2]]), w=.046, t=.008, n=64, name='sling', tex='own_leather', col=leather); add(p); i = 34; add(buckle(sk, Q[i], U[i], (Q[i + 1] - Q[i]) / np.linalg.norm(Q[i + 1] - Q[i]), .05))
+
+def shorten(c, y):
+    """Drops the part of the trousers that a closed jacket hides, so that it cannot poke through."""
+    p = [p for p in c.parts if p.tex == 'own_man_down3_grey'][0]; k = [i for i, f in enumerate(p.F) if min(p.V[v][1] for v in f) < y]
+    if p.FT is not None: p.FT = [p.FT[i] for i in k]
+    p.F = [p.F[i] for i in k]
 
 def rook_look():
     c = rook(); c.jaw = 0; legs(c, KHAKI, (.75, .75, .75), under=.012); c.wear('toigo_fisherman_sweater', only=trunk(c), tex='own_wool', detail=D_KNIT, dscale=7., col=DARK, grow=-.004, frays=False); c.parts[-1].T = c.parts[-1].T * .8
     sewn(c, 'jacket', PATTERNS['rook']['jacket'], OLIVE, 'own_canvas', D_CANVAS); sk = Sk(c); u, h = J(c, 'upper')[1], J(c, 'hips')[1]
     for g in (-1, 1): pocket(c, sk, (.085 * g, u - .10, .3), (.22 * g, 0, 1), .115, .125, OLIVE, 'own_canvas', D_CANVAS); pocket(c, sk, (.105 * g, h + .035, .3), (.45 * g, 0, 1), .145, .155, OLIVE, 'own_canvas', D_CANVAS, t=.018)
     pl, Q, U = strap(sk, [(.012, u + .03, .3), (.014, u - .15, .3), (.014, h + .10, .3), (.014, h - .06, .3)], lambda p: p * [1, 1, 0], w=.040, t=.005, n=40, name='placket', kind=CLOTH, tex='own_canvas', detail=D_CANVAS, col=OLIVE); c.parts.append(pl); belt(c, sk, h + .125, .042, HIDE)
-    collar(c, sk, .080, OLIVE, 'own_canvas', D_CANVAS, open_=.75); scarf(c, RUST, 'own_wool', D_LINEN, 2, .026); pack(c, Sk(c), KHAKI, HIDE, lin('4a4f45')); gloves(c, cut=True)
+    collar(c, sk, .080, OLIVE, 'own_canvas', D_CANVAS, open_=.75); scarf(c, RUST, 'own_wool', D_LINEN, 2, .026); shorten(c, h - .11); pack(c, Sk(c), KHAKI, HIDE, lin('4a4f45')); gloves(c, cut=True)
     # thigh holster
     sk = Skin(c, None, False, ('thighR',)); t = J(c, 'thighR'); a = t + [-.13, -.16, .01]; s, d = sk.out(a + [-.1, 0, 0], np.array([t[0], a[1], t[2]]), .05); R = frame(d, (0, 1, .12)); c.parts.append(box(s + d * .022, R, (.075, .19, .040), 'holster', .5, 9, .004, .002, 6, sk=sk, kind=LEATHER, tex='own_leather', detail=D_LEATHER, col=HIDE))
     for dy in (.05, -.045): m = np.array([t[0], a[1] + dy, t[2]]); p, _, _ = strap(sk, [m + np.array([np.sin(x), 0, np.cos(x)]) * .2 for x in np.arange(10) * 2 * np.pi / 10], lambda q: np.array([t[0], q[1], t[2]]), .028, .004, 40, closed=True, tex='own_leather', col=HIDE); c.parts.append(p)
@@ -102,9 +108,9 @@ def saint_look():
     # storm flap across the shoulders
     scarf(c, lin('57564f'), 'own_wool', D_LINEN, 2, .024); sk = Sk(c)
     # the medic's satchel: sling across the back, bag on the left hip
-    a = np.array([.20, h - .03, -.03]); s, d = sk.out(np.array([.5, a[1], a[2] - .06]), np.array([.05, a[1], a[2]]), .05); R = frame((1, 0, -.30)); bag = s + R[:, 2] * .055; K = dict(sk=sk, tex='own_leather', detail=D_LEATHER, kind=LEATHER); c.parts.append(box(bag, R, (.27, .215, .105), 'bag', .30, 13, .010, .003, 9, col=HIDE, **K)); c.parts.append(box(bag + R[:, 2] * .030 + [0, .035, 0], R, (.285, .160, .070), 'bagflap', .35, 11, .006, .002, 10, col=np.array(HIDE) * 1.15, **K))
-    f = bag + R[:, 2] * .069 + [0, .035, 0]
-    for q in ((.072, .024), (.024, .072)): c.parts.append(box(f, R, (q[0], q[1], .006), 'cross', .4, 5, 0, 0, 0, sk=sk, kind=CLOTH, tex='own_canvas', detail=D_LINEN, col=RED))
+    a = np.array([.20, h - .03, -.03]); s, d = sk.out(np.array([.5, a[1], a[2] - .06]), np.array([.05, a[1], a[2]]), .05); R = frame((1, 0, -.30)); bag = s + R[:, 2] * .040; K = dict(sk=sk, tex='own_leather', detail=D_LEATHER, kind=LEATHER); c.parts.append(box(bag, R, (.225, .180, .074), 'bag', .30, 13, .010, .003, 9, col=HIDE, **K)); c.parts.append(box(bag + R[:, 2] * .022 + [0, .029, 0], R, (.238, .134, .050), 'bagflap', .35, 11, .006, .002, 10, col=np.array(HIDE) * 1.15, **K))
+    f = bag + R[:, 2] * .049 + [0, .029, 0]
+    for q in ((.060, .020), (.020, .060)): c.parts.append(box(f, R, (q[0], q[1], .006), 'cross', .4, 5, 0, 0, 0, sk=sk, kind=CLOTH, tex='own_canvas', detail=D_LINEN, col=RED))
     p, Q, U = strap(sk, [(.24, h + .07, -.12), (.10, u - .16, -.35), (-.07, u + .06, -.25), (-.115, u + .17, -.02), (-.09, u + .04, .30), (.03, u - .16, .35), (.17, h + .14, .22), (.25, h + .07, .05)], lambda q: np.array([q[0] * .45, min(q[1], u + .02), J(c, 'upper')[2]]), w=.044, t=.007, n=84, name='sling', tex='own_leather', col=HIDE); c.parts.append(p); c.parts.append(buckle(sk, Q[56], U[56], (Q[57] - Q[56]) / np.linalg.norm(Q[57] - Q[56]), .05)); gloves(c, cut=True, col=(.09, .06, .045))
     finish(c, 'eye_brown'); plaits(c); beret(c, RED); return c
 

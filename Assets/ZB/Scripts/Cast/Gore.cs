@@ -39,7 +39,7 @@ namespace ZB.Cast
             Vector3 a = who.bones[next].position, tip = limb == Limb.Head ? a + who.bones[next].up * .12f : limb == Limb.ForearmL || limb == Limb.ForearmR ? a + (a - who.bones[bone].position) * .5f : Tip(who, limb, a);
             var la = p.root.InverseTransformPoint(limb == Limb.Head ? a : Vector3.Lerp(who.bones[bone].position, a, .3f)); var lb = p.root.InverseTransformPoint(tip); var d = lb - la; p.c.transform.localPosition = (la + lb) / 2; p.c.transform.localRotation = Quaternion.FromToRotation(Vector3.up, d); p.c.radius = limb == Limb.Head ? .095f : r * .8f; p.c.height = d.magnitude + p.c.radius;
             if (p.cap) Return(p.cap); p.cap = Stump(p.bones[bone], Quaternion.Inverse(who.look.bind[bone]) * (restAt - who.look.joints[bone]), Quaternion.Inverse(who.look.bind[bone]) * -restDir, r, p.mats, h.type == Dmg.Blade);
-            p.rb.isKinematic = false; p.rb.mass = limb == Limb.Head ? 5 : 4; p.rb.linearVelocity = who.speed * .5f + h.dir.normalized * Mathf.Clamp(h.force * .035f, 1.2f, 5) + Vector3.up * Random.Range(1.2f, 2.8f); p.rb.angularVelocity = Random.insideUnitSphere * 11;
+            p.rb.isKinematic = false; p.rb.mass = limb == Limb.Head ? 5 : 4; p.rb.linearVelocity = Vector3.ClampMagnitude(who.speed * .5f + h.dir.normalized * Mathf.Clamp(h.force * .035f, 1.2f, h.type == Dmg.Blast ? 7 : 4) + Vector3.up * Random.Range(1.2f, 2.4f), h.type == Dmg.Blast ? 9 : 5); p.rb.angularVelocity = Random.insideUnitSphere * 11;
         }
         static Vector3 Tip(Person w, Limb l, Vector3 a) { int b = l == Limb.ArmL ? Rig.L + Rig.Hand : l == Limb.ArmR ? Rig.R + Rig.Hand : l == Limb.ThighL || l == Limb.ShinL ? Rig.FootL : Rig.FootR; return w.bones[b].position; }
 
@@ -54,7 +54,7 @@ namespace ZB.Cast
         static Piece NewPiece()
         {
             var g = new GameObject("severed"); g.transform.SetParent(Home(), false); g.SetActive(false); var p = new Piece { root = g.transform, row = Rows.Take(), bones = new Transform[Rig.Count] };
-            p.rb = g.AddComponent<Rigidbody>(); p.rb.isKinematic = true; p.rb.angularDamping = .8f; var cg = new GameObject("hull") { layer = Layer.Debris }; cg.transform.SetParent(g.transform, false); p.c = cg.AddComponent<CapsuleCollider>();
+            p.rb = g.AddComponent<Rigidbody>(); p.rb.isKinematic = true; p.rb.angularDamping = 1.2f; p.rb.linearDamping = .25f; p.rb.excludeLayers = 1 << Layer.Actor | 1 << Layer.Limb; var cg = new GameObject("hull") { layer = Layer.Debris }; cg.transform.SetParent(g.transform, false); p.c = cg.AddComponent<CapsuleCollider>();
             for (int i = 0; i < Rig.Count; i++) { p.bones[i] = new GameObject(Rig.Names[i]).transform; p.bones[i].SetParent(g.transform, false); }
             var s = new GameObject("skin"); s.transform.SetParent(g.transform, false); p.skin = s.AddComponent<SkinnedMeshRenderer>(); p.skin.bones = p.bones; p.skin.rootBone = g.transform; p.skin.localBounds = new Bounds(Vector3.zero, Vector3.one * 1.6f); p.skin.quality = SkinQuality.Bone2; return p;
         }
@@ -65,7 +65,7 @@ namespace ZB.Cast
             Lumps(); for (int i = 0; i < n; i++)
             {
                 var b = lumpPool[nextLump++ % lumpPool.Count]; b.gameObject.SetActive(true); b.transform.SetPositionAndRotation(at + Random.insideUnitSphere * .07f, Random.rotation); float s = Random.Range(.018f, .045f) * size; b.transform.localScale = new Vector3(s * Random.Range(.7f, 1.5f), s * Random.Range(.4f, .9f), s);
-                b.isKinematic = false; b.linearVelocity = dir.normalized * Random.Range(1f, 5f) + Random.insideUnitSphere * 2.2f + Vector3.up * Random.Range(.8f, 3f); b.angularVelocity = Random.insideUnitSphere * 15;
+                b.isKinematic = false; b.linearVelocity = Vector3.ClampMagnitude(dir.normalized * Random.Range(1f, 4f) + Random.insideUnitSphere * 2 + Vector3.up * Random.Range(.8f, 2.4f), 5); b.angularVelocity = Random.insideUnitSphere * 15;
             }
         }
         static void Lumps()
@@ -74,7 +74,7 @@ namespace ZB.Cast
             for (int i = 0; i < MaxLumps; i++)
             {
                 var g = new GameObject("lump") { layer = Layer.Debris }; g.transform.SetParent(Home(), false); g.AddComponent<MeshFilter>().sharedMesh = lumps[i % 3]; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = lumpMat[0]; var c = g.AddComponent<SphereCollider>(); c.radius = .7f;
-                var b = g.AddComponent<Rigidbody>(); b.mass = .3f; b.linearDamping = .1f; b.angularDamping = 1.5f; b.isKinematic = true; g.SetActive(false); lumpPool.Add(b);
+                var b = g.AddComponent<Rigidbody>(); b.mass = .3f; b.linearDamping = .3f; b.angularDamping = 1.5f; b.excludeLayers = 1 << Layer.Actor | 1 << Layer.Limb; b.isKinematic = true; g.SetActive(false); lumpPool.Add(b);
             }
         }
 

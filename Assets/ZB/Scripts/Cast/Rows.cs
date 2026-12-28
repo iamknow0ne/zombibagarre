@@ -11,7 +11,7 @@ namespace ZB.Cast
     //  33..38 cut (point, 1 = clean)  39..44 (direction, reach)  45..50 (middle of the lost part)   51 glow colour
     public static class Rows
     {
-        public const int Width = 64, Max = 160, Wounds = 12, Cuts = 6;
+        public const int Width = 64, Max = 224, Wounds = 12, Cuts = 6;
         static Texture2D tex; static NativeArray<Vector4> px; static bool dirty; static readonly Stack<int> free = new Stack<int>();
         static readonly int Bodies = Shader.PropertyToID("_ZBBodies");
 
