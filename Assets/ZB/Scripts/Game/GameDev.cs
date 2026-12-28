@@ -1,0 +1,103 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using ZB.Play;
+
+// The workshop: jump about, hand out weapons, and measure how the game feels in numbers.
+// From the outside: Tools/zb.py cs 'return ZB.GameDev.Jump(4);'
+namespace ZB
+{
+    public static class GameDev
+    {
+        public static bool god; public static int hitsTaken, shots, clawed, clawLanded, slipped, climbed; public static readonly float[] perWave = new float[16]; public static float worstHorde; public static string slow = ""; public static readonly List<string> problems = new List<string>();
+
+        // ---------- shortcuts ----------
+        public static string Start(string hero = "rook", string weapon = "carbine", string view = "top") { Settings.Find("view").value = view == "shoulder" ? 1 : 0; Cmd.Start(hero, weapon); return Run.phase; }
+        public static string Jump(int wave) { Horde.Clear(); Shots.Clear(); Tells.Clear(); Run.boss = null; Run.lull = 0; Waves.Begin(wave); if (Run.phase == "cards") Game.I.Enter("play"); return "wave " + wave; }
+        public static string Spawn(string kind, int n = 1, float distance = 8) { int made = 0; for (int i = 0; i < n; i++) if (Waves.Extra(kind, Hero.I.Pos + Geo.FromYaw(Geo.Yaw(Hero.I.flatAim) + (i - (n - 1) * .5f) * 14) * (distance + i % 3))) made++; return made + " " + kind; }
+        public static string Give(string weapon, int tier = 0, string left = null)
+        {
+            bool open = Settings.On("sandbox"); Settings.Find("sandbox").value = 1; Hero.I.mastery[Arsenal.Get(weapon).index] = Arsenal.MasterySteps[tier]; if (left != null) Hero.I.mastery[Arsenal.Get(left).index] = Arsenal.MasterySteps[tier]; Hero.I.Carry(weapon, left); Hero.I.RefillAll(); Settings.Find("sandbox").value = open ? 1 : 0; return weapon + " " + tier;
+        }
+        public static string Card(string id, int times = 1) { for (int i = 0; i < times; i++) Match.Give(id); return id + " " + Cards.RankOf(id); }
+        // Small picture, no frame limit: soak runs go several times faster.
+        public static string Fast(bool on = true) { Eye.width = on ? 480 : 1920; Eye.height = on ? 270 : 1080; Application.targetFrameRate = on ? 400 : 60; QualitySettings.vSyncCount = 0; return "fast " + on; }
+        public static string View(string v) { Cmd.SwitchView(v); return v; }
+        public static string God(bool on = true) { god = on; return "god " + on; }
+        public static string Freeze(bool on = true) { Horde.frozen = on; return "frozen " + on; }
+        public static string Quiet() { Waves.Stop(); Horde.Clear(); Shots.Clear(); Tells.Clear(); Run.lull = 0; return "quiet"; }
+
+        // F2 gets on with it: starts, takes the first card, restarts. F5 next wave, F6 no damage, F7 foes stop, F8 everything unlocked. Editor and test builds only.
+        public static void Keys()
+        {
+            if (!Application.isEditor && !Debug.isDebugBuild) return; var k = Keyboard.current; if (k == null || Bot.on) return;
+            if (k.f2Key.wasPressedThisFrame) { if (Run.phase == "menu") Cmd.Start(Progress.P.hero, Progress.P.weapon); else if (Run.phase == "cards") Run.Pick(0); else if (Run.phase == "dead") Cmd.Restart(); else if (Run.phase == "won") Cmd.Resume(); }
+            if (!Hero.I) return; if (k.f5Key.wasPressedThisFrame) Jump(Run.wave + 1); if (k.f6Key.wasPressedThisFrame) Ev.Note(God(!god), ""); if (k.f7Key.wasPressedThisFrame) Freeze(!Horde.frozen); if (k.f8Key.wasPressedThisFrame) Settings.Set("sandbox", 1 - Settings.Get("sandbox"));
+        }
+
+        // ---------- keeping count ----------
+        static GameDev() { Ev.HeroHurt += h => { if (h.force > 0) hitsTaken++; if (Run.wave > 0 && Run.wave < perWave.Length) perWave[Run.wave] += h.amount; }; Ev.Phase += p => { if (p == "play" && Run.time < 1) { hitsTaken = shots = clawed = clawLanded = slipped = climbed = 0; System.Array.Clear(perWave, 0, 16); worstHorde = Horde.spawnWorst = 0; slow = ""; } }; }
+        public static void Fired(string weapon) { shots++; } public static void Dealt(Foe f, string weapon, float amount) { Trials.dealt += amount; }
+        public static void Problem(string text) { problems.Add(Run.time.ToString("0") + "s " + text); Debug.LogWarning("game: " + text); }
+        static readonly Dictionary<string, (float t, int frame, Vector3 at)> began = new Dictionary<string, (float, int, Vector3)>(); static readonly Dictionary<string, (float s, float m)> took = new Dictionary<string, (float, float)>();
+        public static void Began(string what) { if (Hero.I) began[what] = (Time.time, Time.frameCount, Hero.I.Pos); } public static void Ended(string what) { if (began.TryGetValue(what, out var b)) took[what] = (Time.time - b.t, Geo.FlatDistance(b.at, Hero.I.Pos)); }
+        public static void Measure(float dt) { if (Run.time > 3) worstHorde = Mathf.Max(worstHorde, Horde.millis); if (sampling) Sample(dt); }
+        static Unity.Profiling.ProfilerRecorder garbage, frame; public static long worstGarbage, sumGarbage; public static int frames, over; static float topHorde; public static float sumHorde;
+        public static void LateMeasure() { if (!garbage.Valid) garbage = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Memory, "GC Allocated In Frame"); if (Run.phase != "play") return; frames++; long g = garbage.LastValue; sumGarbage += g; sumHorde += Horde.millis; if (Horde.millis > 2) over++; topHorde = Mathf.Max(topHorde, Horde.millis); if (g > worstGarbage) worstGarbage = g; }
+        // Main-thread milliseconds the engine spends on walking the crowd (paths, avoidance), averaged over the last frames.
+        static readonly List<(string name, Unity.Profiling.ProfilerRecorder rec)> walkers = new List<(string, Unity.Profiling.ProfilerRecorder)>();
+        public static string NavCost()
+        {
+            if (walkers.Count == 0)
+            {
+                var all = new List<Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle>(); Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetAvailable(all);
+                foreach (var h in all) { var d = Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetDescription(h); if (d.Name.Contains("NavMesh") || d.Name.Contains("Crowd") || d.Name == "Physics.SyncTransforms" || d.Name.Contains("Game.Update")) walkers.Add((d.Name, new Unity.Profiling.ProfilerRecorder(h, 120, Unity.Profiling.ProfilerRecorderOptions.Default | Unity.Profiling.ProfilerRecorderOptions.StartImmediately))); }
+                return "listening to " + walkers.Count;
+            }
+            var b = new StringBuilder(); foreach (var (name, rec) in walkers) { double sum = 0; int n = rec.Count; for (int i = 0; i < n; i++) sum += rec.GetSample(i).Value; if (n > 0 && sum / n > 5000) b.AppendLine(name + " " + (sum / n / 1e6).ToString("0.000") + " ms"); } return b.ToString();
+        }
+
+        // Averages since the last call: cost of the horde, garbage a frame.
+        public static string Cost() { string s = "horde " + (sumHorde / Mathf.Max(1, frames)).ToString("0.00") + " ms on average, worst " + topHorde.ToString("0.00") + ", over 2 ms in " + over + " frames, garbage " + sumGarbage / Mathf.Max(1, frames) + " bytes a frame, worst " + worstGarbage + ", " + frames + " frames, alive " + Horde.alive.Count; worstGarbage = sumGarbage = 0; frames = over = 0; sumHorde = topHorde = 0; return s; }
+
+        // ---------- feel ----------
+        struct Point { public float t, v, x, z, cam, fov; public bool push; }
+        static bool sampling; static readonly List<Point> points = new List<Point>(2000); static float sampleT; public static string report = "";
+        static void Sample(float dt) { sampleT += dt; var h = Hero.I; points.Add(new Point { t = sampleT, v = Geo.Flat(h.velocity).magnitude, x = h.Pos.x, z = h.Pos.z, cam = Vector3.Distance(Cams.cam.transform.position, h.Pos + Vector3.up * 1.5f), fov = Cams.cam.fieldOfView, push = Controls.move.sqrMagnitude > .01f }); }
+
+        // Runs, stops, turns back, dodges and switches view on its own, then leaves the numbers in report.
+        public static string Feel(string view = "top") { Game.I.StartCoroutine(FeelRun(view)); return "measuring"; }
+        static IEnumerator FeelRun(string view)
+        {
+            report = ""; var feed = new Feed { alone = true, device = "gamepad" }; Controls.feed = feed; Start("rook", "carbine", view); yield return null; Run.lull = 0; Horde.Clear(); god = true; var say = new StringBuilder(); yield return new WaitForSeconds(.5f);
+            IEnumerator Record(float seconds) { points.Clear(); sampleT = 0; sampling = true; yield return new WaitForSeconds(seconds); sampling = false; }
+            float yaw = OpenWay(); feed.move = Stick(yaw); points.Clear(); yield return Record(.7f); float top = Hero.I.stats.speed; int first = points.FindIndex(p => p.v > .05f), press = points.FindIndex(p => p.push); say.AppendLine("press to motion: " + (first - press) + " frames; first-frame speed " + points[Mathf.Max(0, first)].v.ToString("0.00") + " m/s");
+            say.AppendLine("to 95% of top speed (" + top.ToString("0.0") + "): " + Until(p => p.v > top * .95f, points[press].t - Time.deltaTime).ToString("0.000") + " s");
+            feed.move = Vector2.zero; yield return Record(.6f); var last = points[points.Count - 1]; say.AppendLine("to a stop: " + Until(p => p.v < .1f, 0).ToString("0.000") + " s, sliding " + Vector2.Distance(new Vector2(points[0].x, points[0].z), new Vector2(last.x, last.z)).ToString("0.00") + " m");
+            feed.move = Stick(yaw + 180); yield return new WaitForSeconds(.5f); feed.move = Stick(yaw); yield return Record(.5f); say.AppendLine("full turn back to 95%: " + Until(p => p.v > top * .95f && (Hero.I.Pos.x - p.x) * Geo.FromYaw(yaw).x >= -.01f, .0f).ToString("0.000") + " s");
+            feed.move = Vector2.zero; yield return new WaitForSeconds(1.6f); Hero.I.Place(Town.I.start); yield return null; feed.move = Stick(OpenWay()); yield return new WaitForSeconds(.2f); feed.Hold(Do.Dodge, true); yield return null; yield return null; feed.Hold(Do.Dodge, false); yield return Record(.7f); if (took.TryGetValue("dodge", out var d)) say.AppendLine("dodge: " + d.m.ToString("0.00") + " m in " + d.s.ToString("0.000") + " s");
+            feed.move = Vector2.zero; yield return new WaitForSeconds(.4f); Cmd.SwitchView(""); yield return Record(1.2f); float jump = 0; for (int i = 1; i < points.Count; i++) jump = Mathf.Max(jump, Mathf.Abs(points[i].cam - points[i - 1].cam)); float end = points[points.Count - 1].cam; say.AppendLine("view switch settles in " + Until(p => Mathf.Abs(p.cam - end) < .3f, 0).ToString("0.00") + " s, largest step " + jump.ToString("0.00") + " m a frame");
+            Controls.feed = null; god = false; report = say.ToString(); Debug.Log("feel " + view + "\n" + report);
+        }
+        static float Until(System.Predicate<Point> yes, float from) { int i = points.FindIndex(yes); return i < 0 ? -1 : points[i].t - from; }
+        static float OpenWay() { float best = 0, far = 0; for (int i = 0; i < 24; i++) { float d = 0; while (d < 14 && Nav.Straight(Hero.I.Pos, Hero.I.Pos + Geo.FromYaw(i * 15) * (d + 1))) d++; if (d > far) { far = d; best = i * 15; } } return best; }
+        static Vector2 Stick(float yaw) { var w = Geo.FromYaw(yaw); var f = Cams.Forward; return new Vector2(w.x * f.z - w.z * f.x, w.x * f.x + w.z * f.z); }
+
+        // ---------- film strips: n stills, every so many frames, in Captures ----------
+        public static string Strip(string name, int n, int every) { Game.I.StartCoroutine(Film(name, n, every)); return "rolling"; }
+        static IEnumerator Film(string name, int n, int every) { for (int i = 0; i < n; i++) { Eye.file = "Captures/" + name + i.ToString("00") + ".jpg"; for (int k = 0; k < every; k++) yield return null; } }
+
+        public static string Foes()
+        {
+            var b = new StringBuilder(); foreach (var f in Horde.alive) { var a = f.GetComponent<UnityEngine.AI.NavMeshAgent>(); b.AppendLine(f.kind.id + " " + f.mind + (f.token ? " turn" : "") + (f.awake ? "" : " unaware") + " " + f.health.ToString("0") + " at " + f.Pos.ToString("0.0") + " " + Geo.FlatDistance(f.Pos, Hero.I.Pos).ToString("0.0") + " m, v " + a.velocity.magnitude.ToString("0.0") + "/" + a.speed.ToString("0.0") + " path " + a.pathStatus + " " + a.hasPath + " mesh " + a.isOnNavMesh); }
+            return b.ToString();
+        }
+
+        public static string State()
+        {
+            var h = Hero.I; return Run.phase + " wave " + Run.wave + " left " + Run.foesLeft + "/" + Run.foesTotal + " alive " + Horde.alive.Count + " health " + Run.health.ToString("0") + " kills " + Run.kills + " time " + Run.time.ToString("0") + " lull " + Run.lull.ToString("0.0") + " view " + Run.view + " at " + (h ? h.Pos.ToString("0.0") : "-") + " horde " + Horde.millis.ToString("0.00") + " ms (worst " + worstHorde.ToString("0.00") + ") hits " + hitsTaken + " claws " + clawLanded + "/" + clawed + " slipped " + slipped + " climbed " + climbed + " errors " + Bot.errors + " " + Bot.lastError + " spawn " + Horde.spawnWorst.ToString("0.0") + " slow [" + slow + "] problems " + problems.Count + (problems.Count > 0 ? " " + problems[problems.Count - 1] : "") + " | " + Bot.lastLine;
+        }
+    }
+}

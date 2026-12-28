@@ -1,0 +1,115 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using ZB.Play;
+
+// Plays by itself through the same Feed a touch screen would use, in either view, with a person's flaws: slow to react, never quite steady.
+// Bot.Go(...) starts it; every run ends as one line in Captures/bot.jsonl.
+namespace ZB
+{
+    public static class Bot
+    {
+        public static bool on; public static int errors; public static string lastError = "", lastLine = ""; public static int runsLeft;
+        static readonly Feed feed = new Feed { alone = true, device = "gamepad" }; static View view; static string hero = "rook", weapon = "carbine"; static float skill = .7f; static int stopAt;
+        static float dodgeAt, wander, wanderTo, thinkIn, meleeAt, throwUntil, stuck, cardsFor, switchIn; static Vector3 go, lastPos; static Foe target; static bool logging, fireHeld, bothViews;
+
+        // skill 0..1: reaction and steadiness. pace: how many times faster than life. stopAt: ends the run when this wave is cleared (0 plays to the end).
+        public static string Go(string which = "top", string withWeapon = "carbine", float how = .7f, float pace = 1, int runs = 1, int until = 0, string who = "rook")
+        {
+            view = which == "shoulder" ? View.Shoulder : View.Top; bothViews = which == "both"; weapon = withWeapon; skill = how; Clock.pace = pace; runsLeft = runs; stopAt = until; hero = who; on = true; GameDev.god = false; Controls.feed = feed; errors = 0; lastError = "";
+            if (!logging) { logging = true; Application.logMessageReceived += Heard; } if (Run.phase != "menu") Cmd.Quit(); return "bot on";
+        }
+        public static string Stop() { on = false; Controls.feed = null; feed.Clear(); Clock.pace = 1; return lastLine; }
+        static void Heard(string text, string trace, LogType type) { if (type != LogType.Exception && type != LogType.Error && type != LogType.Assert) return; errors++; if (lastError == "") lastError = text + " " + trace.Split('\n')[0]; }
+
+        public static void Drive()
+        {
+            if (!on) return; feed.Clear();
+            switch (Run.phase)
+            {
+                case "menu": if (Game.Ready && runsLeft > 0) { Settings.Find("view").value = view == View.Shoulder ? 1 : 0; Cmd.Start(hero, weapon); target = null; lastPos = Hero.I.Pos; switchIn = 12; } break;
+                case "cards": if ((cardsFor += Clock.real) > .3f) { cardsFor = 0; Run.Pick(Choose()); } break;
+                case "dead": End("dead"); break;
+                case "won": if (stopAt > Campaign.TownWaves) Cmd.Resume(); else End("won"); break;
+                case "play": if (Hero.I && Hero.I.Alive) { if (stopAt > 0 && Run.wave >= stopAt && (Run.lull > 0 || Match.extracting && stopAt < Campaign.TownWaves)) { End("stopped"); break; } Live(Clock.real * Clock.pace); } break;
+            }
+        }
+        static int Choose() { int best = 0; string[] like = { "damage", "health", "armour", "reload", "critical", "magnet", "regeneration", "speed" }; for (int i = 0; i < Run.offer.Count; i++) if (System.Array.IndexOf(like, Run.offer[i].id) >= 0) { best = i; break; } return best; }
+
+        static void End(string how)
+        {
+            runsLeft--; int hits = GameDev.hitsTaken; lastLine = "{\"end\":\"" + how + "\",\"view\":\"" + view + "\",\"weapon\":\"" + weapon + "\",\"skill\":" + skill + ",\"difficulty\":\"" + Run.difficulty + "\",\"wave\":" + Run.wave + ",\"seconds\":" + Mathf.RoundToInt(Run.time) + ",\"kills\":" + Run.kills + ",\"hits\":" + hits + ",\"hurt\":" + Mathf.RoundToInt(Match.damageTaken) + ",\"shots\":" + GameDev.shots + ",\"score\":" + Run.score + ",\"errors\":" + errors + ",\"horde_ms\":" + GameDev.worstHorde.ToString("0.00") + ",\"hurt_by_wave\":\"" + string.Join(" ", System.Array.ConvertAll(GameDev.perWave, x => x.ToString("0"))) + "\",\"spawn_ms\":" + Horde.spawnWorst.ToString("0.00") + "}";
+            Directory.CreateDirectory("Captures"); File.AppendAllText("Captures/bot.jsonl", lastLine + "\n"); if (bothViews) view = view == View.Top ? View.Shoulder : View.Top; if (runsLeft <= 0) { Stop(); } Cmd.Quit();
+        }
+
+        // ---------- playing ----------
+        static void Live(float dt)
+        {
+            var h = Hero.I; if (dt <= 0) return; if (bothViews && (switchIn -= dt) <= 0) { switchIn = Rng.Range(8f, 20f); Cmd.SwitchView(""); }
+            if ((thinkIn -= dt) <= 0) { thinkIn = Mathf.Lerp(.55f, .16f, skill); Pick(h); Plan(h); } if ((wanderTo -= dt) <= 0) { wanderTo = .5f; wander = Rng.Bell * (1 - skill) * 7; }
+            Point(h, dt); Escape(h); Fight(h); Steer(h, dt);
+        }
+
+        static void Pick(Hero h)
+        {
+            target = null; float best = 999; foreach (var f in Horde.alive)
+            {
+                if (!f.Alive || f.Untouchable) continue; float d = Geo.FlatDistance(f.Pos, h.Pos); if (!Geo.Clear(h.Pos + Vector3.up * 1.3f, f.Chest)) d += 40; if (f.kind.ranged) d -= 4; if (f.kind.id == "volatile") d -= 5; if (d < best) { best = d; target = f; }
+            }
+        }
+
+        // Tries eight ways to go and keeps the one that leads somewhere useful and away from teeth.
+        static void Plan(Hero h)
+        {
+            Vector3 want = Vector3.zero; bool blade = h.hands[0].def.melee, fight = target; float ideal = blade ? 1.2f : 6.5f;
+            if (Match.extracting) want = Match.exit; else if (Supplies.Nearest(h.Pos, Run.lull > 0 ? 70 : h.health < 50 ? 25 : 10, out var item, out bool box) && (!box || !target)) want = item; else if (fight && (Geo.FlatDistance(target.Pos, h.Pos) > ideal + 4 || !Geo.Clear(h.Pos + Vector3.up * 1.3f, target.Chest))) want = target.Pos;
+            var corner = want; if (want != Vector3.zero) { var path = new UnityEngine.AI.NavMeshPath(); var filter = new UnityEngine.AI.NavMeshQueryFilter { agentTypeID = Nav.TypeFor(.34f), areaMask = -1 }; if (Nav.Sample(h.Pos, out var a) && Nav.Sample(want, out var b) && UnityEngine.AI.NavMesh.CalculatePath(a, b, filter, path) && path.corners.Length > 1) corner = path.corners[1]; }
+            float top = -999; go = Vector3.zero; for (int i = 0; i < 17; i++)
+            {
+                var dir = i == 16 ? Vector3.zero : Geo.FromYaw(i * 22.5f); var p = h.Pos + dir * 2.6f; if (i < 16 && !Nav.Straight(h.Pos, p, .34f)) continue; float s = 0;
+                foreach (var f in Horde.alive) { if (!f.Alive) continue; float d = Geo.FlatDistance(f.Pos, p) - f.kind.radius; if (blade && f == target) { s -= Mathf.Abs(d - ideal) * 1.5f; continue; } float room = f.kind.boss ? 7 : blade ? 1.6f : 4.6f; if (d < room) s -= (room - d) * (f.Winding ? 2.4f : 1.2f); }
+                if (Shots.Hot(p, .4f)) s -= 6; foreach (var t in Tells.live) if (t.live && !t.moving && t.Covers(p, .5f)) s -= 7; if (want != Vector3.zero) s += Vector3.Dot(dir, Geo.FlatDir(h.Pos, corner, dir)) * 2.6f; s += Vector3.Dot(dir, h.velocity) * .06f + Rng.Bell * (1 - skill) * 3.5f; if (s > top) { top = s; go = dir; }
+            }
+            if (!target && want != Vector3.zero && Geo.FlatDistance(want, h.Pos) < 1.6f) go = Supplies.Nearest(h.Pos, 1.9f, out _, out bool crate) && crate || Match.extracting ? Vector3.zero : Geo.FlatDir(h.Pos, want, Vector3.zero);
+        }
+
+        static void Point(Hero h, float dt)
+        {
+            var at = target ? (Run.view == View.Shoulder && skill > .5f && target.mind == Foe.Mind.Hunt && Geo.FlatDistance(target.Pos, h.Pos) < 9 ? target.Head : target.Chest) : h.Pos + (go.sqrMagnitude > 0 ? go : h.facing) * 8 + Vector3.up * 1.2f;
+            if (Run.view == View.Top) { feed.aim = ToStick(Quaternion.Euler(0, wander, 0) * Geo.FlatDir(h.Pos, at, h.facing)); return; }
+            var ray = Cams.Sight(); var to = Quaternion.LookRotation(at - ray.origin).eulerAngles; var now = Quaternion.LookRotation(ray.direction).eulerAngles; float dy = Mathf.DeltaAngle(now.y, to.y + wander * .5f), dp = Mathf.DeltaAngle(now.x, to.x), most = Mathf.Lerp(170, 520, skill) * dt, k = Geo.Ease(Mathf.Lerp(7, 16, skill), dt); feed.look = new Vector2(Mathf.Clamp(dy * k, -most, most), Mathf.Clamp(-dp * k, -most, most));
+        }
+        // From above nobody shoots what is off the picture.
+        static bool OnScreen(Foe f) { var v = Cams.cam.WorldToViewportPoint(f.Chest); return v.x > .02f && v.x < .98f && v.y > .02f && v.y < .98f; }
+        static Vector2 ToStick(Vector3 w) { var f = Cams.Forward; return new Vector2(w.x * f.z - w.z * f.x, w.x * f.x + w.z * f.z); }
+
+        static void Escape(Hero h)
+        {
+            if (Time.time < dodgeAt || h.dodgeWait > 0) return; Vector3 away = Vector3.zero;
+            foreach (var f in Horde.alive) if (f.Alive && f.Winding && Geo.FlatDistance(f.Pos, h.Pos) < f.kind.radius + 2.1f && !f.kind.boss) { away = Vector3.Cross(Vector3.up, Geo.FlatDir(f.Pos, h.Pos, h.facing)) * Rng.Sign + Geo.FlatDir(f.Pos, h.Pos, h.facing) * .6f; break; }
+            foreach (var t in Tells.live)
+            {
+                if (!t.live) continue; if (t.shape == 1) { float d = Geo.FlatDistance(t.at, h.Pos); if (t.radius < d && d - t.radius < 1.15f) { away = Geo.FlatDir(h.Pos, t.at, h.facing); break; } continue; }
+                if (t.moving || !t.Covers(h.Pos, .3f) || t.total - t.time > .42f) continue; away = t.shape == 2 ? new Vector3(t.dir.z, 0, -t.dir.x) * Mathf.Sign(Vector3.Dot(h.Pos - t.at, new Vector3(t.dir.z, 0, -t.dir.x)) + .01f) : Geo.FlatDir(t.at, h.Pos, h.facing); break;
+            }
+            if (away == Vector3.zero) return; dodgeAt = Time.time + .35f; if (Rng.Value > .35f + skill * .6f) return; go = away.normalized; feed.Hold(Do.Dodge, true);
+        }
+
+        static void Fight(Hero h)
+        {
+            bool blade = h.hands[0].def.melee; if (!target) { if (Run.lull > 0) feed.Hold(Do.Reload, h.hands[0].ammo < h.Magazine(h.hands[0].def) && Time.frameCount % 30 == 0); if (Supplies.Nearest(h.Pos, 1.9f, out _, out bool crate) && crate) feed.Hold(Do.Interact, true); return; }
+            float d = Geo.FlatDistance(target.Pos, h.Pos) - target.kind.radius; bool lined = h.aimFoe && Geo.Clear(h.Chest, h.aimFoe.Chest);
+            if (blade) { fireHeld = !fireHeld && d < h.hands[0].def.range + 1; feed.Hold(Do.Fire, fireHeld); }
+            else { bool shown = Run.view == View.Shoulder || OnScreen(target); feed.Hold(Do.Fire, lined && shown && d < h.hands[0].def.range * 1.4f); feed.Hold(Do.Aim, Run.view == View.Shoulder && d > 7 && h.hands[1] == null); }
+            if (Time.time > meleeAt && (d < 1.4f && !target.kind.elite || target.Staggered && d < 1.8f)) { meleeAt = Time.time + .4f; feed.Hold(Do.Melee, true); }
+            int crowd = 0; foreach (var f in Horde.alive) if (f.Alive && Geo.FlatDistance(f.Pos, target.Pos) < 3) crowd++; if (h.grenades > 0 && crowd >= 5 && d > 5 && d < 13 && Time.time > throwUntil) throwUntil = Time.time + 4; feed.Hold(Do.Throw, throwUntil - Time.time > 3.7f);
+            if (!Focus.on && Focus.charge > 80 && (crowd >= 6 || Run.boss && Run.health < 50)) feed.Hold(Do.Focus, Time.frameCount % 20 == 0);
+        }
+
+        static void Steer(Hero h, float dt)
+        {
+            feed.move = go == Vector3.zero ? Vector2.zero : ToStick(go.normalized); bool calm = !target || Geo.FlatDistance(target.Pos, h.Pos) > 16; feed.Hold(Do.Sprint, calm && feed.move.sqrMagnitude > .1f && Time.frameCount % 60 < 2);
+            stuck = feed.move.sqrMagnitude > .1f && Geo.FlatDistance(lastPos, h.Pos) < .4f * dt ? stuck + dt : 0; lastPos = h.Pos; if (stuck > 1.5f) { feed.Hold(Do.Dodge, true); go = Geo.FromYaw(Rng.Range(0f, 360f)); thinkIn = .5f; stuck = 0; }
+        }
+    }
+}

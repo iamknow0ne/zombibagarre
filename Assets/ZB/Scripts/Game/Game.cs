@@ -1,0 +1,92 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using ZB.Play;
+
+// The heart of it: starts by itself in the Game scene, builds the town, and runs every system in one fixed order each frame.
+namespace ZB
+{
+    public sealed class Game : MonoBehaviour
+    {
+        public static Game I; public static bool Ready { get; private set; }
+        readonly Rumble rumble = new Rumble(); bool building, repairing; string wantedHero = "rook", wantedWeapon = "carbine"; float phaseFor;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot() { if (SceneManager.GetActiveScene().name == "Game" && !I) new GameObject("game").AddComponent<Game>(); }
+
+        void Awake()
+        {
+            I = this; Ready = false; Application.runInBackground = true; Physics.queriesHitTriggers = false; Physics.IgnoreLayerCollision(Layer.Actor, Layer.Actor, true); Time.maximumDeltaTime = .06f;
+            Progress.Load(); Progress.Mirror(); Run.difficulty = Difficulty.All[(int)Settings.Get("difficulty")].id;
+            Cmd.Start += StartRun; Cmd.Resume += Resume; Cmd.Pause += Pause; Cmd.Quit += Quit; Cmd.Restart += Restart; Cmd.SwitchView += SwitchView; Run.Pick += Match.Pick; Ev.Broke += OnBroke; Settings.Changed += OnSetting;
+            Cams.SetUp(); Clock.Reset(); StartCoroutine(BuildTown());
+        }
+        void OnDestroy()
+        {
+            Cmd.Start -= StartRun; Cmd.Resume -= Resume; Cmd.Pause -= Pause; Cmd.Quit -= Quit; Cmd.Restart -= Restart; Cmd.SwitchView -= SwitchView; Run.Pick -= Match.Pick; Ev.Broke -= OnBroke; Settings.Changed -= OnSetting;
+            rumble.Quiet(); Nav.Clear(); Time.timeScale = 1; Progress.Save(true); if (I == this) I = null; Ready = false;
+        }
+        static void OnBroke(Vector3 at, Surf s, float size) { Nav.Broken(size); }
+        static void OnSetting(string id) { if (id == "difficulty" && Run.phase != "play") Run.difficulty = Difficulty.All[(int)Settings.Get("difficulty")].id; }
+
+        // ---------- loading ----------
+        IEnumerator BuildTown()
+        {
+            building = true; Enter("loading"); Run.loading = 0; yield return null; var town = Town.I ? Town.I : Make.Town(); Town.I = town;
+            var work = town.Build(Run.town, 73); float shown = 0; while (work.MoveNext()) { if (Run.loading <= shown) Run.loading = Mathf.Min(.8f, Run.loading + .01f); shown = Run.loading; yield return work.Current; }
+            Physics.SyncTransforms(); Run.loading = .85f; yield return Nav.Bake(town); Run.loading = 1; town.Hour(3); building = false; Ready = true; Cams.ForgetDrift(); Enter("menu"); if (Progress.problem != "") Ev.Note("Save", Progress.problem);
+        }
+
+        // ---------- phases ----------
+        public void Enter(string phase)
+        {
+            if (Run.phase == phase) return; Run.phase = phase; phaseFor = 0; Controls.Forget(); if (phase != "play") { rumble.Quiet(); Focus.End(); } Pointer(); Ev.Phase(phase);
+        }
+        static void Pointer()
+        {
+            bool play = Run.phase == "play"; Cursor.lockState = !play ? CursorLockMode.None : Run.view == View.Shoulder ? CursorLockMode.Locked : CursorLockMode.Confined; Cursor.visible = !play;
+        }
+
+        void StartRun(string hero, string weapon)
+        {
+            if (!Ready || building) return; wantedHero = Survivors.LockOf(hero) == "" ? hero : "rook"; wantedWeapon = Arsenal.Has(weapon) && Progress.WeaponLock(weapon) == "" ? weapon : "carbine"; Progress.P.hero = wantedHero; Progress.P.weapon = wantedWeapon; Sweep();
+            Run.hero = wantedHero; Run.difficulty = Difficulty.All[(int)Settings.Get("difficulty")].id; Match.Begin(); var at = Town.I.start; if (Nav.Sample(at, out var p, 8)) at = p; var h = Hero.Create(wantedHero, wantedWeapon, at + Vector3.up * .03f, rumble);
+            Physics.SyncTransforms(); Focus.Reset(); Cams.Behind(h); Controls.Forget(); Enter("play"); Run.lull = 3.5f; Supplies.Crates(2);
+        }
+        // Empty the street. The town itself keeps its scars.
+        void Sweep()
+        {
+            Match.Clear(); Horde.Clear(); Shots.Clear(); Tells.Clear(); Clock.Reset(); if (Hero.I) { var g = Hero.I.gameObject; Hero.I = null; Destroy(g); } Run.heroBody = null; Run.boss = null;
+        }
+        void Restart() { if (Ready) StartRun(wantedHero, wantedWeapon); }
+        void Quit() { if (!Ready) return; Sweep(); Cams.ForgetDrift(); Enter("menu"); Progress.Save(true); }
+        void Pause() { if (Run.phase == "play") Enter("pause"); }
+        void Resume() { if (Run.phase == "pause") Enter("play"); else if (Run.phase == "won") Match.Endless(); }
+        void SwitchView(string to) { Cams.Switch(to == "shoulder" ? View.Shoulder : to == "top" ? View.Top : Run.view == View.Top ? View.Shoulder : View.Top); Pointer(); }
+
+        // ---------- one frame, always in this order ----------
+        void Update()
+        {
+            bool play = Run.phase == "play"; phaseFor += Time.unscaledDeltaTime; Clock.Tick(Run.phase == "pause" || Run.phase == "cards" || Run.phase == "won"); Bot.Drive(); Controls.Read(Run.aiming); GameDev.Keys();
+            if (Controls.Down(Do.Pause)) { if (play) Pause(); else if (Run.phase == "pause" && phaseFor > .1f) Resume(); } if (Controls.Down(Do.View) && play) SwitchView(""); if (Controls.Down(Do.Side) && play) Cams.SwapSide();
+            play = Run.phase == "play"; if (play && Hero.I) Play(Time.deltaTime); else if (play) Enter("dead"); else if (Run.phase == "dead" && Hero.I) { Horde.Tick(Time.deltaTime); Shots.Tick(Time.deltaTime); Tells.Tick(Time.deltaTime); }
+            rumble.Tick(!play); Progress.Tick(); if (Nav.WantsRepair && !repairing && (Run.lull > 0 || Horde.alive.Count < 6)) StartCoroutine(Mend());
+        }
+
+        void Play(float dt)
+        {
+            Focus.Tick(Clock.real * Clock.pace); Cams.Look(Clock.real); if (dt <= 0) return; Physics.SyncTransforms();
+            Hero.I.Tick(dt); if (!Hero.I) return; Horde.Tick(dt); Shots.Tick(dt); Match.Tick(dt); Tells.Tick(dt); GameDev.Measure(dt);
+        }
+
+        void LateUpdate()
+        {
+            if (Hero.I && Run.phase != "menu") { Cams.Place(Time.deltaTime); if (Town.I) Town.I.SeeThrough(Hero.I.Pos, Run.view); } else if (Ready && Run.phase != "dead") Cams.Drift(Mathf.Min(.05f, Time.unscaledDeltaTime)); GameDev.LateMeasure();
+        }
+
+        IEnumerator Mend() { repairing = true; yield return Nav.Repair(); repairing = false; }
+        void OnApplicationFocus(bool on) { if (!on && Run.phase == "play" && !Application.isEditor && !Bot.on) Pause(); }
+        void OnApplicationQuit() { rumble.Quiet(); Progress.Save(true); }
+    }
+}
