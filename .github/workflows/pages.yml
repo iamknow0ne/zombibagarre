@@ -22,9 +22,26 @@ jobs:
       - run: npm test
       - run: npm run test:rook
       - run: npm run build
+      # The new game (Unity browser build) lives on the "web" branch and takes the main address.
+      # This repository's Three.js game stays playable under /classic/.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: web
+          path: site
+      - run: |
+          rm -rf site/.git
+          test -f site/index.html
+          mkdir site/classic
+          cp -a dist/. site/classic/
+          # old addresses keep working
+          mkdir -p site/retro
+          echo '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=./classic/traversal.html"><a href="./classic/traversal.html">Rooftop Training</a>' > site/traversal.html
+          echo '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=../classic/retro/play.html"><a href="../classic/retro/play.html">Night Shift</a>' > site/retro/play.html
+          cp dist/retro/zombie-bagarre.sfc site/retro/ 2>/dev/null || true
+          du -sh site
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
-          path: dist
+          path: site
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
