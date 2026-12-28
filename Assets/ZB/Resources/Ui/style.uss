@@ -76,6 +76,7 @@
 .notice-body { -unity-font-definition: resource("Ui/Fonts/type"); font-size: 20px; color: var(--ink); white-space: normal; margin-top: 4px; }
 .notice-sign { -unity-font-definition: resource("Ui/Fonts/typebold"); font-size: 18px; color: var(--ink); -unity-text-align: middle-right; margin-top: 20px; }
 .best { position: absolute; right: 62px; bottom: 62px; width: 288px; height: 206px; rotate: -3deg; padding: 34px 32px 26px 36px; -unity-slice-top: 60; -unity-slice-bottom: 60; -unity-slice-scale: 0.38px; }
+.best .slip-title { font-size: 18px; white-space: nowrap; }
 .best-wave { -unity-font-definition: resource("Ui/Fonts/affiche"); font-size: 62px; color: var(--ink); margin-top: 2px; }
 
 /* thermal slips */
@@ -400,7 +401,7 @@
 .hand-left .ammo { font-size: 58px; margin-bottom: -9px; }
 .magazine { -unity-font-definition: resource("Ui/Fonts/affiche"); font-size: 34px; color: rgb(206, 199, 182); margin-left: 10px; margin-bottom: 8px; }
 .hand-left .magazine { font-size: 26px; margin-bottom: 4px; }
-.low .ammo { color: var(--hot); }
+.low .ammo { color: rgb(255, 120, 66); background-image: resource("Ui/Art/soft"); -unity-background-scale-mode: stretch-to-fill; }
 .reloading .ammo, .reloading .magazine { opacity: 0.45; }
 .hand-reload { position: absolute; left: 0; right: 0; bottom: -14px; }
 .reload-paint { height: 7px; }
@@ -482,7 +483,7 @@
 .phone .notice-head { font-size: 34px; margin-top: 2px; }
 .phone .notice-body { font-size: 16px; }
 .phone .notice-sign { display: none; }
-.phone .best { width: 204px; height: 118px; right: 6px; bottom: 2px; padding: 18px 18px 14px 22px; -unity-slice-scale: 0.24px; }
+.phone .best { width: 222px; height: 118px; right: 6px; bottom: 2px; padding: 18px 18px 14px 22px; -unity-slice-scale: 0.24px; }
 .phone .best .slip-title { font-size: 16px; }
 .phone .best-wave { font-size: 32px; margin-top: 0; }
 .phone .best .slip-text { display: none; }
@@ -746,7 +747,7 @@
 .tall .coupon { width: 376px; height: 212px; flex-direction: row; flex-wrap: wrap; padding: 34px 38px 32px 34px; }
 .tall .coupon-pic { width: 62px; height: 100px; }
 .tall .coupon-words { flex-basis: 0; margin-left: 8px; height: 106px; }
-.tall .coupon-name { -unity-text-align: middle-left; font-size: 25px; margin-top: -3px; }
+.tall .coupon-name { -unity-text-align: middle-left; font-size: 24px; margin-top: 3px; }
 .tall .coupon-text { -unity-text-align: upper-left; }
 .tall .coupon-foot { width: 100%; }
 .tall .coupon-rank { display: flex; font-size: 16px; }

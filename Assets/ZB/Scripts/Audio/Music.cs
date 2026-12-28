@@ -13,7 +13,7 @@ namespace ZB.Audio
         void Start()
         {
             mix = GetComponent<Mixer>(); menu = Load("menu"); lull = Load("lull_a", "lull_b"); fight = Load("fight_a", "fight_b", "fight_c", "fight_d"); boss = Load("boss_a", "boss_b"); ending = Source();
-            fight.gain = .42f; boss.gain = .5f; lull.gain = .8f;        // measured on a rehearsal: shots stand 12 dB above the score, footsteps and reloads are not buried by it
+            fight.gain = .42f; boss.gain = .5f; lull.gain = .8f;        // measured on a rehearsal: shots stand 10 to 14 dB above the score, footsteps and reloads are not buried by it
         }
         AudioSource Source() { var s = new GameObject("music").AddComponent<AudioSource>(); s.transform.SetParent(transform, false); s.playOnAwake = false; s.spatialBlend = 0; s.reverbZoneMix = 0; s.priority = 0; s.volume = 0; return s; }
         Piece Load(params string[] names)
