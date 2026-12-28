@@ -12,7 +12,7 @@ In git (all in World's folders, changed or new, with their `.meta` files):
 - `Tools/world/`: `plan_port.py`, `kit_port.py`, `gentex_port.py`, `fetch_port.py`, `see.sh`, `game.sh`, `check_web.sh`, `web/`; small changes in `look.sh`, `sheet.sh`, `round.sh`
 
 Not in git, copy them:
-- `Assets/StreamingAssets/Town/port-des-cendres/` (kit.bin, ground.bin, solid.bin, height.raw, surface.raw, ctl.png, plan.json; 17 MB)
+- `Assets/StreamingAssets/Town/port-des-cendres/` (kit.bin, ground.bin, solid.bin, height.raw, surface.raw, ctl.png, plan.json; 19 MB)
 - `Assets/ZB/Art/World/Surf/`: `container_side`, `rusty_metal_04`, `weathered_plank_siding`, `metal_plate` (`_d _n _m`)
 - `Assets/ZB/Art/World/Gen/`: `enseignes_port`, `marques`, `filet`, `filets`
 - `Assets/ZB/Art/World/Props/`: `lifebuoy life_jacket ocean_buoy lateral_sea_marker boulder_01 wicker_basket_01 industrial_storage_cart worn_metal_rack plastic_container`, and every `*_light.asset` in the other folders. Without those the changed prefabs in `P` lose their mesh.
@@ -30,7 +30,7 @@ The simplest way is to copy the whole of `Assets/ZB/Art/World`.
 - `Town.Hour(3)` is the hour before dawn here. `Harbour.Mood` sets the light; it is undone when another town is built.
 
 ## For the browser
-`Tools/world/check_web.sh` applies `ZombieBagarre-web/Tools/patches.py` to these scripts in /tmp and compiles them with `ZB_WEB`: every patch fits and it compiles. Nothing has been run in a browser. Still to do there:
+`Tools/world/check_web.sh` applies `ZombieBagarre-web/Tools/patches.py` to these scripts in /tmp and compiles them with `ZB_WEB`: every patch fits and these files compile (checked on 29 December at 00:48). Since then the main game made `Horde.Most` changeable and the browser project relies on it: run the check again once these files are in the main game. Nothing has been run in a browser. Still to do there:
 - `WebFiles.All` lists Saint-Roch's files only. Add `port-des-cendres/` with `kit.bin plan.json height.raw surface.raw ground.bin solid.bin ctl.png light.bin env.bin`, fetched when that town is wanted.
 - `LightBake.cs` writes to `Town/saint-roch/`; the map size (135 m) is the same here. 58 lamps, 12 lights in the market, a few on the boats.
 - `sync.py` keeps only the scans named in Saint-Roch's plan: read this plan too. `sky_port.hdr` is not needed there, skip it as `sky_night.hdr` is.
