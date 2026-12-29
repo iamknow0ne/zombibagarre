@@ -186,7 +186,7 @@ namespace ZB.Cast
         }
         // In play mode, through the same doors the game uses: warm up, a wave of every kind, wounds, limbs, deaths, pool, and a survivor's every action.
         public static string smoke = "not run";
-        public static string Smoke(string hero = "rook") { if (!Application.isPlaying) return "enter play mode first"; smoke = "running"; Clear(); CastSystem.Ready(); Object.FindAnyObjectByType<CastSystem>().StartCoroutine(Smoking(hero)); return "started"; }
+        public static string Smoke(string hero = "rook") { if (!Application.isPlaying) return "enter play mode first"; smoke = "running"; CastPool.theme = "port-des-cendres"; Clear(); CastSystem.Ready(); Object.FindAnyObjectByType<CastSystem>().StartCoroutine(Smoking(hero)); return "started"; }
         public static string SmokeResult() { return smoke; }
         static IEnumerator Smoking(string heroId)
         {
@@ -205,7 +205,17 @@ namespace ZB.Cast
                 }
                 for (int i = 0; i < foes.Count; i++) { var f = foes[i]; var hit = new Hit { amount = 50, force = 70, type = (Dmg)(i % 8), dir = f.transform.position.normalized, normal = -f.transform.position.normalized, point = f.chest.position, limb = Limb.Chest }; f.Flinch(hit); if (i % 5 == 0) f.Sever((Limb)(i % 11 + 1), hit); if (i % 3 == 0) f.Sever(Limb.Head, hit); f.Die(hit); if (i % 7 == 0) yield return null; } foes.Clear(); yield return new WaitForSeconds(3);
             }
-            var boss = Make.Foe("warden", 1); boss.transform.position = new Vector3(0, 0, 7); foreach (var x in new[] { "roar", "attack", "attack2", "leap", "stomp" }) { yield return new WaitForSeconds(boss.Act(x)); } var last = new Hit { force = 90, dir = Vector3.forward, point = boss.chest.position, limb = Limb.Chest }; boss.Die(last); h.Die(last); yield return new WaitForSeconds(3);
+            foreach (var who in new[] { "warden", "dredger" })
+            {
+                w.Restart(); var boss = Make.Foe(who, 1); sb.Append("; " + who + " " + w.Elapsed.TotalMilliseconds.ToString("0.0") + " ms"); boss.transform.position = new Vector3(0, 0, 7); ZB.Run.boss = boss; ZB.Run.bossPhase = 1; float low = 9;
+                foreach (var x in who == "warden" ? new[] { "roar", "attack", "attack2" } : new[] { "slam", "sweep", "charge", "wave", "summon", "open", "slam" })
+                {
+                    float end = Time.time + boss.Act(x), hitAt = Time.time + ((FoeBody)boss).ContactTime(x); if (x == "open") ZB.Run.bossPhase = 2; while (Time.time < end) { boss.Drive(x == "charge" && Time.time > hitAt ? boss.transform.forward * 6 : Vector3.zero, -boss.transform.position, Vector3.up, 0); if (x == "charge" && Time.time > hitAt) boss.transform.position += boss.transform.forward * 6 * Time.deltaTime; low = Mathf.Min(low, boss.chest.position.y); yield return null; }
+                }
+                int parts = 0; foreach (var kv in Body.Zones) if (kv.Key && kv.Key.transform.IsChildOf(boss.transform) && kv.Value == Limb.Chest) parts++; sb.Append(" chest zones " + parts + " lowest chest " + low.ToString("0.0"));
+                boss.Flinch(new Hit { amount = 60, force = 40, dir = Vector3.back, normal = Vector3.forward, point = boss.chest.position, limb = Limb.Chest }); boss.Die(new Hit { force = 300, dir = Vector3.forward, point = boss.chest.position, limb = Limb.Chest }); float t1 = Time.time; while (Time.time < t1 + 9 && !((Person)boss).Settled) yield return null; sb.Append(" at rest after " + (Time.time - t1).ToString("0.0") + " s, gap " + ((Person)boss).Gap().ToString("0.00")); ZB.Run.boss = null;
+            }
+            CastPool.theme = ""; h.Die(new Hit { force = 90, dir = Vector3.forward, point = h.chest.position, limb = Limb.Chest }); yield return new WaitForSeconds(2);
             Application.logMessageReceived -= note; smoke = sb + "; pooled spawn mean " + (sum / n).ToString("0.00") + " worst " + worst.ToString("0.00") + " ms; corpses " + CastPool.Corpses + "; errors " + errors; Debug.Log("cast smoke: " + smoke);
         }
 
