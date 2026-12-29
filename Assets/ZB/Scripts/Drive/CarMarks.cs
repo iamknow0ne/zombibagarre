@@ -16,7 +16,7 @@ namespace ZB.Play
         enum Mark_ { Blood, Scrape, Soot, Crack, Wipe }
         struct Splash { public Vector4 at, way; }
         readonly List<Splash> waiting = new List<Splash>(8), glassWaiting = new List<Splash>(8); static readonly Vector4[] ats = new Vector4[8], ways = new Vector4[8];
-        RenderTexture colour, mask, pane; Material ownRest, ownPane; Vector4 paneFit; static Material brush; static CommandBuffer cb; int cracks; float bloodied, wipeAt = -1, paintAt;
+        RenderTexture colour, mask, pane; Material ownRest, ownPane; Vector4 paneFit; static Material brush; static CommandBuffer cb; int cracks, splashes; float bloodied, wipeAt = -1, paintAt;
         static readonly int Was = Shader.PropertyToID("_Was"), ToCar = Shader.PropertyToID("_ToCar"), TintId = Shader.PropertyToID("_Tint"), Fit = Shader.PropertyToID("_Fit"), AtId = Shader.PropertyToID("_At"), WayId = Shader.PropertyToID("_Way"), CountId = Shader.PropertyToID("_Count"), KindId = Shader.PropertyToID("_Kind"), Copy = Shader.PropertyToID("_CarCopy");
 
         // where and way in the world.
@@ -26,9 +26,10 @@ namespace ZB.Play
         // A body burst against the front: over the bonnet, and if it was fast enough up the windscreen.
         void Bloody(Vector3 where, float hit)
         {
-            var p = transform.InverseTransformPoint(where); bool front = p.z > Half.z * .5f; float size = Mathf.Lerp(.16f, .38f, hit / 14); if (front) p.y = Mathf.Max(p.y, info.size[2] * .52f); Add(waiting, Mark_.Blood, p, front ? new Vector3(-p.x * .12f, .18f, -1).normalized : new Vector3(0, -.25f, -.97f), size);
+            var p = transform.InverseTransformPoint(where); bool front = p.z > Half.z * .5f; float size = Mathf.Lerp(.30f, .62f, hit / 13) / (1 + splashes++ * .16f); if (front) p.y = Mathf.Max(p.y, info.size[2] * .52f); Add(waiting, Mark_.Blood, p, front ? new Vector3(-p.x * .12f, .18f, -1).normalized : new Vector3(0, -.25f, -.97f), size);
             if (!front || hit < 6 || broken.Contains("glassF")) return; var w = Screen_(Mathf.Clamp(p.x, -Half.x * .7f, Half.x * .7f), Rng.Range(.15f, .75f)); Add(glassWaiting, Mark_.Blood, w, new Vector3(Rng.Range(-.2f, .2f), .75f, -.62f).normalized, Rng.Range(.08f, .20f)); bloodied += 1; if (bloodied > 1.5f && wipeAt < 0) wipeAt = Time.time + Rng.Range(1.2f, 2.2f);
         }
+        public void Test(int n) { for (int i = 0; i < n; i++) { Bloody(transform.TransformPoint(new Vector3(Rng.Range(-.6f, .6f), .8f, Half.z)), 9); PaintNow(); paintAt = 0; } }
         // A point of the windscreen: across in metres, up from 0 to 1.
         Vector3 Screen_(float x, float up) { if (!part.TryGetValue("glassF", out var r)) return Vector3.up; var b = r.GetComponent<MeshFilter>().sharedMesh.bounds; var o = r.transform.localPosition; return new Vector3(x, o.y + Mathf.Lerp(b.min.y, b.max.y, up), o.z + Mathf.Lerp(b.max.z, b.min.z, up)); }
         public void Cracked(float x = 99) { if (broken.Contains("glassF")) return; cracks++; Add(glassWaiting, Mark_.Crack, Screen_(x > 9 ? Rng.Range(-.6f, .6f) * Half.x : x, Rng.Range(.3f, .75f)), Vector3.up, Rng.Range(.26f, .46f)); }
@@ -48,10 +49,12 @@ namespace ZB.Play
         {
             Material rest = null; foreach (var r in shown) if (r) foreach (var m in r.sharedMaterials) if (m && m.name.EndsWith("_rest")) rest = m; if (!rest) return; colour = Sheet_(Fine, Fine, true); mask = Sheet_(Fine, Fine, false); Graphics.Blit(rest.GetTexture(ColourMap), colour); if (rest.HasProperty(MaskMap) && rest.GetTexture(MaskMap)) Graphics.Blit(rest.GetTexture(MaskMap), mask);
             // the paint's colour goes into the picture, so that blood on red paint is still the colour of blood
-            if (skin) { cb.Clear(); cb.GetTemporaryRT(Copy, colour.descriptor); cb.CopyTexture(colour, Copy); cb.SetGlobalTexture(Was, Copy); cb.SetGlobalVector(TintId, skin.GetColor(Base).linear); cb.SetGlobalVector(Fit, new Vector4(1, 1, 0, 0)); cb.SetRenderTarget(colour); foreach (var r in shown) Parts(r, 1, true); cb.ReleaseTemporaryRT(Copy); cb.GenerateMips(colour); Graphics.ExecuteCommandBuffer(cb); skin.SetColor(Base, Color.white); Wear_(skin); }
+            if (skin) { cb.Clear(); cb.GetTemporaryRT(Copy, colour.descriptor); cb.CopyTexture(colour, Copy); cb.SetGlobalTexture(Was, Copy); cb.SetGlobalVector(TintId, skin.GetColor(Base).linear); cb.SetRenderTarget(colour); Spread(1, true); cb.ReleaseTemporaryRT(Copy); cb.GenerateMips(colour); Graphics.ExecuteCommandBuffer(cb); skin.SetColor(Base, Color.white); Wear_(skin); }
             ownRest = new Material(rest); Wear_(ownRest); foreach (var r in shown) { if (!r) continue; var ms = r.sharedMaterials; bool any = false; for (int i = 0; i < ms.Length; i++) if (ms[i] == rest) { ms[i] = ownRest; any = true; } if (any) r.sharedMaterials = ms; }
         }
         void Wear_(Material m) { m.SetTexture(ColourMap, colour); if (m.HasProperty(MaskMap)) m.SetTexture(MaskMap, mask); }
+        // Drawn a little shifted to four sides first: the picture must run past the edge of every panel, or the seams stay pale.
+        void Spread(int pass, bool paintOnly) { const float o = 2.2f / Fine; for (int i = 0; i < 5; i++) { cb.SetGlobalVector(Fit, new Vector4(1, 1, i == 4 ? 0 : i % 2 == 0 ? o : -o, i == 4 ? 0 : i < 2 ? o : -o)); foreach (var r in shown) Parts(r, pass, paintOnly); } }
         void Parts(Renderer r, int pass, bool paintOnly)
         {
             if (!r || r.name.StartsWith("glass") || r.name == "lens" || r.name.StartsWith("wheel") || r.name == "helm") return; var mesh = r.GetComponent<MeshFilter>().sharedMesh; cb.SetGlobalMatrix(ToCar, transform.worldToLocalMatrix * r.transform.localToWorldMatrix); var ms = r.sharedMaterials;
@@ -59,7 +62,7 @@ namespace ZB.Play
         }
         void Draw(RenderTexture t, float kind)
         {
-            if (!t) return; cb.Clear(); cb.GetTemporaryRT(Copy, t.descriptor); cb.CopyTexture(t, Copy); cb.SetGlobalTexture(Was, Copy); cb.SetGlobalFloat(KindId, kind); cb.SetGlobalVector(Fit, new Vector4(1, 1, 0, 0)); cb.SetRenderTarget(t); foreach (var r in shown) Parts(r, 0, false); cb.ReleaseTemporaryRT(Copy); cb.GenerateMips(t); Graphics.ExecuteCommandBuffer(cb);
+            if (!t) return; cb.Clear(); cb.GetTemporaryRT(Copy, t.descriptor); cb.CopyTexture(t, Copy); cb.SetGlobalTexture(Was, Copy); cb.SetGlobalFloat(KindId, kind); cb.SetRenderTarget(t); Spread(0, false); cb.ReleaseTemporaryRT(Copy); cb.GenerateMips(t); Graphics.ExecuteCommandBuffer(cb);
         }
         bool OwnPane()
         {

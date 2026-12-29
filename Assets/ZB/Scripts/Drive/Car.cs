@@ -65,10 +65,10 @@ namespace ZB.Play
         // want: where to go, in the world, length 0..1 (a thumb, the view from above). pedals: x steers, y drives (over the shoulder).
         public void Drive(float dt, bool pointing, Vector3 want, Vector2 pedals, bool handbrake)
         {
-            hand = handbrake; float gas = 0, wheel = 0; if (!Runs) { want = Vector3.zero; pedals = Vector2.zero; }
+            double began = Time.realtimeSinceStartupAsDouble; hand = handbrake; float gas = 0, wheel = 0; if (!Runs) { want = Vector3.zero; pedals = Vector2.zero; }
             if (pointing) Point(want, dt, out gas, out wheel); else Pedals(pedals, out gas, out wheel);
             steer = Mathf.MoveTowards(steer, wheel, dt * (Mathf.Abs(wheel) < Mathf.Abs(steer) ? 7 : 4.6f)); throttle = Mathf.MoveTowards(throttle, gas, dt * 5); if (Mathf.Abs(gas) > .05f) fuel = Mathf.Max(0, fuel - dt * (.35f + .65f * Mathf.Abs(gas)));
-            Push(gas, pointing, dt); Roll(dt); still = velocity.sqrMagnitude < .2f ? still + dt : 0; Foes(dt); Settle(dt); Pose(dt); Trouble(dt); Sound(dt);
+            Push(gas, pointing, dt); Roll(dt); still = velocity.sqrMagnitude < .2f ? still + dt : 0; Foes(dt); Settle(dt); Pose(dt); Trouble(dt); Sound(dt); double took = Time.realtimeSinceStartupAsDouble - began; cost += took; worst = System.Math.Max(worst, took); counted++;
         }
         // Nobody at the wheel: rolls to a stop.
         public void Coast(float dt) { if (velocity.sqrMagnitude > .01f || Mathf.Abs(turning) > .01f) { hand = false; throttle = 0; Push(0, false, dt); Roll(dt); Foes(dt); Settle(dt); } Pose(dt); Trouble(dt); Sound(dt); }
@@ -121,6 +121,7 @@ namespace ZB.Play
         }
 
         // Pushes the body out of whatever it overlaps. Returns how deep it still is afterwards.
+        public Collider against; public static double cost, worst; public static int counted;      // for the test drives
         bool touched; readonly Dictionary<Thing, float> struck = new Dictionary<Thing, float>();
         float Clear(int tries, bool crash)
         {
@@ -134,7 +135,7 @@ namespace ZB.Play
                     if (!Physics.ComputePenetration(low, at, q, c, c.transform.position, c.transform.rotation, out var way, out float by) || by < .001f) continue;
                     if (way.y > .72f) continue;                                    // the ground, a kerb, a slab: the wheels see to those
                     way.y = 0; if (way.sqrMagnitude < .01f) continue; way.Normalize(); if (crash && Break(c, way)) continue;
-                    touched = true; deep = Mathf.Max(deep, by); at += way * (by + .002f); float into = -Vector3.Dot(velocity, way); if (into > 0) { if (crash) Crash(c, way, into); velocity += way * (into * (into > 5 ? 1.18f : 1)); velocity *= 1 - Mathf.Min(.5f, into * .02f); Straighten(way, into); }
+                    touched = true; against = c; deep = Mathf.Max(deep, by); at += way * (by + .002f); float into = -Vector3.Dot(velocity, way); if (into > 0) { if (crash) Crash(c, way, into); velocity += way * (into * (into > 5 ? 1.18f : 1)); velocity *= 1 - Mathf.Min(.5f, into * .02f); Straighten(way, into); }
                 }
                 if (deep < .004f) return 0;
             }

@@ -29,7 +29,7 @@ Shader "Hidden/ZB/CarPaint"
         float2 Blood(float3 p, float4 at, float3 way, float seed)
         {
             float3 v = p - at.xyz; float along = dot(v, way); float3 side = v - way * along; float r = at.w, l = along > 0 ? along / (r * 2.6) : -along / (r * .8), s = length(side) / (r * (.55 + .30 * saturate(along / r))), d = sqrt(l * l + s * s); if (d > 1.7) return 0;
-            float n = fbm(p * 13 + seed * 3.1), fine = fbm(p * 46 + seed); float body = smoothstep(.95, .62, d + (n - .5) * 1.25 + (fine - .5) * .25); float3 q = p * 34 + seed; float dots = drops(q, .62 + .30 * saturate(d - .35)) * step(d, 1.65) + drops(p * 71 + seed, .72 + .2 * saturate(d - .5));
+            float n = fbm(p * 13 + seed * 3.1), fine = fbm(p * 46 + seed); float body = smoothstep(1.02, .72, d + (n - .5) * 1.5 + (fine - .5) * .25); float3 q = p * 34 + seed; float dots = drops(q, .62 + .30 * saturate(d - .35)) * step(d, 1.65) + drops(p * 71 + seed, .72 + .2 * saturate(d - .5));
             return float2(saturate(body + dots * .95), body * (.4 + n));
         }
         float2 Scrape(float3 p, float4 at, float3 way, float seed)
