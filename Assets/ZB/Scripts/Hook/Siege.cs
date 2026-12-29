@@ -8,14 +8,17 @@ namespace ZB.Play
 
     public static class Siege
     {
-        public static readonly List<Ladder> ladders = new List<Ladder>(32); static Vector3 around; static float due; public static float held;      // held: how long he has been up there
+        public static readonly List<Ladder> ladders = new List<Ladder>(32); static Vector3 around; static float due, goUntil; public static float held;      // held: how long he has been up there
         public static bool On => Rooftops.on && Hero.I && Hero.I.Alive && Hero.I.OnRoof;
+        public static bool Go => held < goUntil;
         public static bool Loose => Hero.I && (Hero.I.Hooking || !Hero.I.OnRoof);
 
         public static void Tick(float dt)
         {
-            if (!Rooftops.on || !Hero.I) return; if (!Hero.I.OnRoof) { held = Mathf.Max(0, held - dt * 2); if (held <= 0) ladders.Clear(); return; }
-            held += dt; if ((due -= dt) > 0 && Geo.FlatDistance(around, Hero.I.Pos) < 5) return; due = 2.5f; around = Hero.I.Pos; Find();
+            if (!Rooftops.on || !Hero.I) return; if (!Hero.I.OnRoof) { held = Mathf.Max(0, held - dt * 2); if (held <= 0) { ladders.Clear(); goUntil = 0; } return; }
+            held += dt; int below = 0, able = 0; foreach (var f in Horde.alive) if (f.Alive && f.Able) { able++; if (f.AtFoot) below++; }
+            if (below >= Mathf.Min(6, 1 + able / 2)) goUntil = held + 2.5f;             // enough of them at the walls: all at once, from every side
+            if ((due -= dt) > 0 && Geo.FlatDistance(around, Hero.I.Pos) < 5) return; due = 2.5f; around = Hero.I.Pos; Find();
         }
         static void Find()
         {

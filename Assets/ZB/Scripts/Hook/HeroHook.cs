@@ -7,7 +7,7 @@ namespace ZB.Play
     public sealed partial class Hero
     {
         const float LineSpeed = 75, PullSpeed = 14.5f, HopTime = .30f, SafeDrop = 4.2f;
-        public Anchor hookAt; public bool hookReady;                                 // what the interface marks
+        public Anchor hookAt; public bool hookReady { get; private set; }                                // what the interface marks
         public bool Hooking => move == Move.Hook; public bool OnRoof { get; private set; }
         float hookT, hookWait, hookGone, seekIn, airTop, sinkFrom; int hookPart; Vector3 hookFrom, hookBrink, hopFrom; House under, sinking; RaycastHit footing; HookLine rope; Tell hookMark; static readonly object hookKey = new object();
 

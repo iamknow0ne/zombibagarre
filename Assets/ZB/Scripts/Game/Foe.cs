@@ -48,7 +48,7 @@ namespace ZB.Play
             agent.obstacleAvoidanceType = k.boss ? ObstacleAvoidanceType.NoObstacleAvoidance : ObstacleAvoidanceType.LowQualityObstacleAvoidance; agent.avoidancePriority = k.elite ? 20 : Rng.Range(35, 70);
             agent.enabled = true; if (!agent.isOnNavMesh) agent.Warp(at);
             foreach (var c in GetComponentsInChildren<Collider>(true)) if (c.gameObject.layer == Layer.Limb) Combat.bodies[c] = this;
-            veiled = false; tintLevel = 0; thrust = Vector3.zero; stuckFor = lostFor = pocketFor = 0; high = 0; ladder = null; climbWait = aloftFor = lostUp = 0; flinch = 0; attentionFor = 0; goal = at;
+            veiled = false; tintLevel = 0; thrust = Vector3.zero; stuckFor = lostFor = pocketFor = 0; high = 0; ladder = null; blind = atFoot = climbWait = aloftFor = lostUp = 0; flinch = 0; attentionFor = 0; goal = at;
             mind = Mind.Rise; clock = Mathf.Clamp(body.Act("rise"), .2f, 1.4f);
         }
 
@@ -89,7 +89,7 @@ namespace ZB.Play
             wantSpeed = d < 10 && sees ? kind.rush : kind.speed;
             // Far away and unseen they hurry, so a wave never drags.
             if (d > 15 && !sees) wantSpeed = Mathf.Max(wantSpeed * 1.9f, 3.8f);
-            if (!token && d < 3.3f) wantSpeed = kind.speed * .7f;
+            if (!token && d < 3.3f) wantSpeed = kind.speed * .7f; if (Siege.On && high == 0) wantSpeed = Mathf.Max(wantSpeed, kind.rush);
             Look(d < 6 || agent.velocity.sqrMagnitude < .05f ? Geo.FlatDir(pos, Hero.I.Pos, face) : agent.velocity);
             if (wait <= 0 && Hero.I.Alive) TryAttack(d);
         }

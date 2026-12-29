@@ -7,8 +7,8 @@ namespace ZB.Play
     public partial class Foe
     {
         int high;                                                                     // 0 in the street, 1 on a wall, 2 on a roof, 3 falling
-        Ladder ladder; float climbGone, climbWait, aloftFor, lostUp, drop; Vector3 climbAt; float climbLean; public bool High => high > 0;
-        protected virtual bool Climbs => kind.id != "brute" && !kind.ranged && !kind.boss;
+        Ladder ladder; float atFoot; public bool AtFoot => atFoot > 0 && high == 0; public bool Able => Climbs && mind != Mind.Dead; float climbGone, climbWait, aloftFor, lostUp, drop; Vector3 climbAt; float climbLean; public bool High => high > 0;
+        protected virtual bool Climbs => kind.id != "brute" && !kind.boss && (!kind.ranged || blind > 8 || crawl); float blind;
         float ClimbSpeed => (kind.id == "runner" ? 3.6f : kind.id == "volatile" ? 2.6f : kind.id == "armored" ? 1.5f : 2.0f) * (crawl ? .6f : 1) * (slow > 0 || chill > 0 ? .5f : 1);
 
         // Instead of the usual thinking while the hero is up. True when it has been dealt with.
@@ -16,15 +16,16 @@ namespace ZB.Play
         {
             if (high > 0) return true; if (!Rooftops.on) return false; climbWait -= .12f;
             if (!Siege.On || mind != Mind.Hunt) { Quit(); return false; }
-            if (kind.ranged && !crawl) { Snipe(d); return true; } if (kind.id == "brute") { Batter(); return true; } if (!Climbs) return false;
+            if (!Climbs && kind.ranged) { Snipe(d); return true; } if (kind.id == "brute") { Batter(); return true; } if (!Climbs) return false;
             if (ladder == null || !Siege.ladders.Contains(ladder) || climbWait <= 0) { Quit(); ladder = Siege.For(pos, true); climbWait = 4; if (ladder != null) ladder.taken++; }
             if (ladder == null)
             {   // no wall anyone can walk to: after a while they come over an edge that is out of sight
                 aloftFor += .12f; if (aloftFor > 3 && !Waves.Seen(pos)) { ladder = Siege.For(pos, false); if (ladder != null && !Waves.Seen(ladder.edge)) { ladder.taken++; StartClimb(); return true; } ladder = null; aloftFor = 1.5f; } Go(Hero.I.Pos); return true;
             }
-            if (Geo.FlatDistance(pos, ladder.foot) < 1.1f && Mathf.Abs(pos.y - ladder.foot.y) < 1.6f) StartClimb(); else Go(ladder.foot); return true;
+            if (Geo.FlatDistance(pos, ladder.foot) > 1.3f || Mathf.Abs(pos.y - ladder.foot.y) > 1.6f) { atFoot = 0; Go(ladder.foot); return true; }
+            climbWait = 4; if ((atFoot += .12f) > 5.5f || Siege.Go) StartClimb(); else { face = -ladder.way; if (Rng.Chance(.06f)) body.Act("attack", .8f); if (Rng.Chance(.03f)) Say("attack", 2); } return true;
         }
-        void Quit() { if (ladder != null) ladder.taken = Mathf.Max(0, ladder.taken - 1); ladder = null; }
+        void Quit() { atFoot = 0; if (ladder != null) ladder.taken = Mathf.Max(0, ladder.taken - 1); ladder = null; }
 
         void StartClimb()
         {
@@ -59,9 +60,10 @@ namespace ZB.Play
         }
         void Onward(Vector3 way, bool level, float dt)
         {
-            lostUp += dt; if (climbWait > 0) { climbWait -= dt; return; } climbWait = .35f; bool quick = kind.id == "runner" || kind.id == "volatile";
+            float h9 = Hero.I.Pos.y; lostUp += dt; if (climbWait > 0) { climbWait -= dt; return; } climbWait = .35f; bool quick = kind.id == "runner" || kind.id == "volatile";
             if (level && Rooftops.Across(pos, way, quick ? 4.6f : 3.2f, out var land)) { vaulting = true; Jump(land, .8f, quick ? .5f : .8f); body.Act("leap", quick ? 1 : .7f); return; }
             if (level && Rooftops.Climb(pos, way, 2.7f, out land)) { vaulting = true; Jump(land, .5f + Mathf.Max(0, land.y - pos.y) * .3f, .75f); body.Act("leap", .8f); return; }
+            if (level && h9 > pos.y + 1.5f && Rooftops.Climb(pos, way, 7.5f, out land)) { ladder = new Ladder { foot = pos, edge = land - way * .75f, land = land, way = -way, street = true }; StartClimb(); return; }
             // round the chimney, or along the gutter
             for (int i = 0; i < 4; i++) { var side = Quaternion.Euler(0, (i % 2 == 0 ? 1 : -1) * (45 + i / 2 * 40) * Mathf.Sign(flank), 0) * way; if (Step(side * .12f, false)) return; if (high != 2) return; }
         }
@@ -93,7 +95,7 @@ namespace ZB.Play
         // The spitter looks for a place from which the edge does not hide him, and lobs over it if there is none.
         void Snipe(float d)
         {
-            if (sees && d < 15) { if (d < 5) Go(goal = pos + Geo.FlatDir(Hero.I.Pos, pos, face) * 5); else Go(goal = pos); return; }
+            blind = sees ? Mathf.Max(0, blind - .5f) : blind + .12f; if (sees && d < 15) { if (d < 5) Go(goal = pos + Geo.FlatDir(Hero.I.Pos, pos, face) * 5); else Go(goal = pos); return; }
             if ((stanceIn -= .12f) <= 0) { stanceIn = 2.2f; stance = Hero.I.Pos; float best = -99; for (int i = 0; i < 10; i++) { var p = Hero.I.Pos + Geo.FromYaw(Rng.Range(0f, 360f)) * Rng.Range(8f, 14.5f); p.y = Town.I.Height(p); if (!Nav.Sample(p, out p, 3) || !Nav.Reaches(p)) continue; float s = (Geo.Clear(p + Vector3.up * 1.5f, Hero.I.Chest) ? 20 : 0) - Geo.FlatDistance(p, pos) * .5f; if (s > best) { best = s; stance = p; } } }
             Go(goal = stance);
         }

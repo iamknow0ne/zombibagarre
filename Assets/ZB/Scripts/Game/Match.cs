@@ -101,6 +101,7 @@ namespace ZB.Play
 
         public static void HeroFell() { deadFor = 2.2f; Ev.HeroDied(); Record(); }
         static void Record() { var p = Progress.P; p.bestScore = Mathf.Max(p.bestScore, Run.score); p.seconds += Run.time; Progress.Save(true); }
+        public static void Forget() { clearedIn = -1; }                                   // the wave just cleared deals no cards any more
         public static void Clear() { CloseExit(); Street.Clear(); Supplies.Clear(); Waves.Stop(); clearedIn = -1; deadFor = 0; Run.lull = 0; }
     }
 
