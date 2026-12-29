@@ -66,7 +66,7 @@ namespace ZB.Play
             if (id == "mara")
             {
                 var gun = h.hands[0].def; float m = h.mastery[gun.index]; l.Add(Sell("rounds", "ware.ammo", 20, () => { h.RefillAll(); h.grenades += 2; return true; })); l.Add(Sell("plates", "ware.plates", 30, () => { h.armour = Mathf.Min(120, h.armour + 60); return true; }, h.armour < 119));
-                var f = Sell("wrench", "ware.file", 60 + 45 * filed, () => { filed++; h.Learn(gun.id, 650); return true; }, m < Arsenal.MasterySteps[3]); f.gun = gun.id; l.Add(f); Cloth(l, "warden");
+                var f = Sell("wrench", "ware.file", 60 + 45 * filed, () => { filed++; h.Learn(gun.id, 650); return true; }, m < Arsenal.MasterySteps[3]); f.gun = gun.id; l.Add(f); if (Rooftops.on && !Launcher.Owned) l.Insert(0, Sell("hook", "ware.hook", 45, () => { Launcher.Give(); return true; })); Cloth(l, "warden");
             }
             else if (id == "lenoir")
             {

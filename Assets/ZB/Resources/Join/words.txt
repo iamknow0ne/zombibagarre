@@ -343,3 +343,9 @@ rue.kiosque	The bandstand	Kiosque à musique
 rue.jardiniers	Gardeners’ row	Rue des Jardiniers
 rue.chaufferie	Boiler yard	Cour de la Chaufferie
 rue.orangerie	The orangery	L’Orangerie
+hook.found	The launcher	Le lance-grappin
+hook.found.t	A claw, a winch, twenty-three metres of line. The roofs are yours.	Une griffe, un treuil, vingt-trois mètres de câble. Les toits sont à vous.
+ware.hook	The launcher	Le lance-grappin
+ware.hook.t	It came off a rescue boat. It bites into anything with an edge.	Il vient d’un canot de sauvetage. Il mord tout ce qui a un rebord.
+event.cache.up	It came down on a roof. They will climb for it.	Il est tombé sur un toit. Ils grimperont pour l’avoir.
+event.relay.up	The relay is on a roof. Hold it, and watch the gutters.	Le relais est sur un toit. Tenez-le, et surveillez les gouttières.

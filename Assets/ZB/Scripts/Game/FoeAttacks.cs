@@ -42,7 +42,7 @@ namespace ZB.Play
         {
             Prepare(Move.Spit, body is ZB.Cast.FoeBody f && f.look.id == "mildew" ? .9f : kind.windup, "spit"); var h = Hero.I;       // the garden's spitter leans back and fills first
             // Aims where the hero is going, a little short of perfect.
-            spot = h.Pos + Vector3.ClampMagnitude(Geo.Flat(h.velocity) * .55f, 3); if (Geo.Ground(spot, out var g)) spot = g; Tells.Disc(this, spot, 1.7f, clock + .75f);
+            spot = h.Pos + Vector3.ClampMagnitude(Geo.Flat(h.velocity) * .55f, 3); if (Geo.Ground(spot, out var g)) spot = g; Tells.Disc(this, spot, 1.7f, clock + Shots.AcidTime(pos, spot));
         }
         void StartCharge()
         {
@@ -153,7 +153,7 @@ namespace ZB.Play
             leapTime += dt; float u = Mathf.Clamp01(leapTime / leapLength); var p = Vector3.Lerp(leapFrom, leapTo, u); p.y += 4 * u * (1 - u) * leapTop; transform.position = p; pos = p;
             if (!vaulting && !landed && u > .55f && Touches(.35f, 90)) { landed = true; Claw(); }
             if (u < 1) return;
-            if (high != 2) { agent.enabled = true; agent.Warp(leapTo); } mind = Mind.Recover; clock = vaulting ? .15f : .55f;
+            if (high != 2) { agent.enabled = true; agent.Warp(leapTo); } mind = Mind.Recover; clock = vaulting ? .15f : .55f; Dragged();
         }
     }
 }

@@ -24,6 +24,7 @@ namespace ZB
         public static string Card(string id, int times = 1) { for (int i = 0; i < times; i++) Match.Give(id); return id + " " + Cards.RankOf(id); }
         // Small picture, no frame limit: soak runs go several times faster.
         public static string Fast(bool on = true) { Eye.width = on ? 480 : 1920; Eye.height = on ? 270 : 1080; Application.targetFrameRate = on ? 400 : 60; QualitySettings.vSyncCount = 0; return "fast " + on; }
+        public static string Blind(bool on = true) { Cams.cam.enabled = !on; return "blind " + on; }          // no picture: long trials on a busy machine
         public static string Size(int w, int h) { Eye.width = w; Eye.height = h; return w + " x " + h; }
         // Another town, open or not: GameDev.Go port-des-cendres
         public static string Go(string town, string hero = "rook", string weapon = "carbine") { if (!Progress.P.towns.Contains(town)) Progress.P.towns.Add(town); Progress.P.town = town; Cmd.Start(hero, weapon); return "on the road to " + town; }
@@ -39,8 +40,11 @@ namespace ZB
         }
         // Nobody at the controls: a pad left on the desk moves the hero even in a window nobody sees.
         public static string Alone() { Controls.feed = new Feed { alone = true, device = "gamepad" }; return "alone"; }
-        public static string Hook(bool on = true) { Rooftops.on = on; return "hook " + on; }
+        public static string Hook(bool on = true) { Rooftops.on = Launcher.lent = on; return "hook " + on; }
         public static string Fly(float yaw) { Hero.I.facing = Geo.FromYaw(yaw); return Hero.I.Hook(Geo.FromYaw(yaw)); }
+        public static string Turn(float yaw) { Hero.I.facing = Geo.FromYaw(yaw); Cams.Face(yaw); return "turned"; }
+        public static string Stand(float x, float y, float z, float tx, float ty, float tz) { Cams.stand = new Vector3(x, y, z); Cams.standAt = new Vector3(tx, ty, tz); return "standing"; }
+        public static string Unstand() { Cams.stand = null; return "back"; }
         public static string God(bool on = true) { god = on; return "god " + on; }
         public static string Freeze(bool on = true) { Horde.frozen = on; return "frozen " + on; }
         public static string Quiet() { Match.Forget(); Waves.Stop(); Horde.Clear(); Shots.Clear(); Tells.Clear(); Run.lull = 0; return "quiet"; }

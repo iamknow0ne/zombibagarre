@@ -122,9 +122,11 @@ namespace ZB.Play
         {
             var f = Launch("shell", from, dir * w.speed + Vector3.up * 1.6f, 9, 4, damage, true); f.weapon = w; f.radius = .12f;
         }
+        // Up to a roof it goes in a high lob, over the eaves.
+        public static float AcidTime(Vector3 from, Vector3 to) => to.y - from.y > 2 ? 1.5f : .75f;
         public static void Acid(Foe by, Vector3 from, Vector3 to, float damage)
         {
-            const float time = .75f, g = 13; var f = Launch("acid", from, (to - from) / time + Vector3.up * (g * time / 2), g, time + .4f, damage, true); f.from = by; f.radius = .35f;
+            const float g = 13; float time = AcidTime(from - Vector3.up * 1.6f, to); var f = Launch("acid", from, (to - from) / time + Vector3.up * (g * time / 2), g, time + .4f, damage, true); f.from = by; f.radius = .35f;
         }
 
         public static void Tick(float dt)

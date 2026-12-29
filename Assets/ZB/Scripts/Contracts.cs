@@ -54,6 +54,7 @@ namespace ZB
         public static Action<int> WaveClear = delegate { };
         public static Action<Body> BossStart = delegate { };
         public static Action<string, Vector3> Pickup = delegate { };
+        public static Action<string, Vector3, float> Cue = delegate { };                // one sound by its name, where, how loud (nothing happens when there is no such sound)
         public static Action<string, string> Note = delegate { };                       // title, text: a short message on screen
         public static Action<string> Phase = delegate { };                              // Run.phase changed
         public static Action<bool> Focus = delegate { };                                // bullet time on or off

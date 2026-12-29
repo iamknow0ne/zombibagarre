@@ -33,6 +33,7 @@ namespace ZB.Play
         public void Out(Hero h, Vector3 to) { hero = h; at = to; tip = Hand; slack = 1; state = 1; life = 0; g.SetActive(true); Draw(0); }
         public void Fly(float u) { tip = Vector3.Lerp(Hand, at, u); slack = 1 - u * .6f; }
         public void Bite() { state = 2; tip = at; }
+        public void Aim(Vector3 to) { at = to; }
         public void Pull() { slack = Mathf.MoveTowards(slack, 0, Time.deltaTime * 6); }
         public void In() { if (state != 0) state = 3; }
         Vector3 Hand => hero && hero.body.handL ? hero.body.handL.position : hero ? hero.Chest : tip;
