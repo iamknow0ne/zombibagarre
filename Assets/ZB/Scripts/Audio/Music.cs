@@ -23,12 +23,12 @@ namespace ZB.Audio
 
         // All stems of a piece start on the same sample, and only ever change in level.
         void Begin(Piece p) { if (p.on) return; p.on = true; p.quiet = 0; StartCoroutine(Open(p)); }
-        // Opening a stem from disk costs some 25 ms: one a frame, well ahead of the sample they all start on.
-        static System.Collections.IEnumerator Open(Piece p) { double at = AudioSettings.dspTime + .5; foreach (var s in p.s) { s.timeSamples = 0; s.PlayScheduled(at); yield return null; yield return null; } }
+        // One a frame, ahead of the sample they all start on.
+        static System.Collections.IEnumerator Open(Piece p) { double at = AudioSettings.dspTime + .3; foreach (var s in p.s) { GameDev.Lap("others till music"); s.timeSamples = 0; s.PlayScheduled(at); GameDev.Lap("music starts"); yield return null; } }
         void Tick(Piece p, float dt, float up, float down)
         {
             float sum = 0, g = p.gain * mix.GroupLevel(Group.Music); for (int i = 0; i < p.s.Length; i++) { float w = p.want[i]; p.now[i] = Mathf.MoveTowards(p.now[i], w, dt / (w > p.now[i] ? up : down)); p.s[i].volume = Mathf.Sin(p.now[i] * Mathf.PI * .5f) * g; sum += p.want[i] + p.now[i]; }
-            if (sum > 0) { Begin(p); p.quiet = 0; } else if (p.on && (p.quiet += dt) > 1.5f) { p.on = false; foreach (var s in p.s) s.Stop(); }
+            if (sum > 0) { Begin(p); p.quiet = 0; } else if (p.on && (p.quiet += dt) > 1.5f) { p.on = false; GameDev.Lap("others till music"); foreach (var s in p.s) s.Stop(); GameDev.Lap("music stops"); }
         }
 
         // How hard it is right now: who is near, how much is being fired, how much blood is left.
@@ -48,7 +48,7 @@ namespace ZB.Audio
             Tick(menu, dt, 2.5f, 1.8f); Tick(lull, dt, 4, 3); Tick(fight, dt, 1.4f, 4.5f); Tick(boss, dt, .8f, 3); if (endLevel < 0) { endLevel = Mathf.MoveTowards(endLevel, -2, dt * .8f); ending.volume = Mathf.Max(0, 2 + endLevel) * mix.GroupLevel(Group.Music); if (endLevel <= -2) { ending.Stop(); endLevel = 0; } } else if (ending.isPlaying) ending.volume = endLevel * mix.GroupLevel(Group.Music);
         }
         float Ramp(float a, float b) { return Mathf.SmoothStep(0, 1, Mathf.InverseLerp(a, b, heat)); }
-        void End(string name) { ending.clip = Resources.Load<AudioClip>("Audio/Music/" + name); ending.Play(); endLevel = 1; heat = 0; }
+        void End(string name) { GameDev.Lap("others till music"); ending.clip = Resources.Load<AudioClip>("Audio/Music/" + name); ending.Play(); GameDev.Lap("music ends"); endLevel = 1; heat = 0; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Go()

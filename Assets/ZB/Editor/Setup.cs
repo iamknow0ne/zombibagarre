@@ -54,7 +54,7 @@ namespace ZB.Ed
         {
             if (!assetPath.StartsWith("Assets/ZB")) return;
             var a = (AudioImporter)assetImporter; var s = a.defaultSampleSettings; bool music = assetPath.Contains("/Music/") || assetPath.Contains("/Bed/");
-            s.compressionFormat = music ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM; s.loadType = music ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
+            s.compressionFormat = music ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM; s.loadType = music ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad; if (music) s.preloadAudioData = true;      // eleven megabytes; as streams each start waited for the disk in the middle of a fight, up to a second
             a.defaultSampleSettings = s;
         }
     }

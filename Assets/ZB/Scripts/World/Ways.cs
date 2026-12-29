@@ -36,14 +36,14 @@ namespace ZB
 
         public IEnumerator Rebuild()
         {
-            busy = true; marks.Clear(); foreach (var h in town.GetComponentsInChildren<House>()) marks.Add(new NavMeshBuildMarkup { root = h.transform, overrideArea = true, area = 1, ignoreFromBuild = false });
+            GameDev.Lap("others till ways"); busy = true; marks.Clear(); foreach (var h in town.GetComponentsInChildren<House>()) marks.Add(new NavMeshBuildMarkup { root = h.transform, overrideArea = true, area = 1, ignoreFromBuild = false });
             foreach (var h in town.GetComponentsInChildren<House>()) if (h.Fallen) marks.RemoveAll(m => m.root == h.transform); // rubble may be walked on
-            Cars(); var size = new Vector3(area.size.x / Squares, area.size.y, area.size.z / Squares); for (int k = 0; k < square.Length; k++)
+            GameDev.Lap("ways houses"); Cars(); var size = new Vector3(area.size.x / Squares, area.size.y, area.size.z / Squares); for (int k = 0; k < square.Length; k++)
             {
-                if (!first && !stale[k]) continue; stale[k] = false; var l = square[k] ??= new List<NavMeshBuildSource>(); l.Clear(); var b = new Bounds(new Vector3(area.min.x + (k % Squares + .5f) * size.x, area.center.y, area.min.z + (k / Squares + .5f) * size.z), size + new Vector3(.4f, 0, .4f));
-                NavMeshBuilder.CollectSources(b, (1 << 0) | (1 << Layer.Ground) | (1 << Layer.Prop), NavMeshCollectGeometry.PhysicsColliders, 0, marks, l); l.RemoveAll(s => s.component is Collider c && (c.isTrigger || c.name is "water" or "sea bed" or "glass" or "hall roof")); if (!first || k % Squares == 0) yield return null;
+                if (!first && !stale[k]) continue; stale[k] = false; GameDev.Lap("others till square"); var l = square[k] ??= new List<NavMeshBuildSource>(); l.Clear(); var b = new Bounds(new Vector3(area.min.x + (k % Squares + .5f) * size.x, area.center.y, area.min.z + (k / Squares + .5f) * size.z), size + new Vector3(.4f, 0, .4f));
+                NavMeshBuilder.CollectSources(b, (1 << 0) | (1 << Layer.Ground) | (1 << Layer.Prop), NavMeshCollectGeometry.PhysicsColliders, 0, marks, l); l.RemoveAll(s => s.component is Collider c && (c.isTrigger || c.name is "water" or "sea bed" or "glass" or "hall roof")); GameDev.Lap("ways square " + k + " of " + l.Count); if (!first || k % Squares == 0) yield return null;
             }
-            first = false; sources.Clear(); taken.Clear(); foreach (var l in square) foreach (var s in l) { if (s.component is Collider c ? !c || !c.enabled || !c.gameObject.activeInHierarchy : !s.component && s.shape != NavMeshBuildSourceShape.Terrain) continue; if (taken.Add(s.component)) sources.Add(s); } yield return null;
+            GameDev.Lap("others till sum"); first = false; sources.Clear(); taken.Clear(); foreach (var l in square) foreach (var s in l) { if (s.component is Collider c ? !c || !c.enabled || !c.gameObject.activeInHierarchy : !s.component && s.shape != NavMeshBuildSourceShape.Terrain) continue; if (taken.Add(s.component)) sources.Add(s); } GameDev.Lap("ways sum"); yield return null; GameDev.Lap("others till build");
             // Some of the big ones are wider than their radius on the map: round these spots (x, z, radius) only they keep away. Two crossed boxes make the ring.
             var wide = sources; if (Garden.I && Garden.I.plan.shun != null) { wide = new List<NavMeshBuildSource>(sources); foreach (var s in Garden.I.plan.shun) for (int k = 0; k < 2; k++) wide.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.ModifierBox, area = 1, size = new Vector3(s[2] * 1.85f, 6, s[2] * 1.85f), transform = Matrix4x4.TRS(new Vector3(s[0], 1, s[1]), Quaternion.Euler(0, k * 45, 0), Vector3.one) }); }
             for (int i = 0; i < 2; i++)
@@ -51,8 +51,17 @@ namespace ZB
                 if (!data[i]) { data[i] = new NavMeshData(set[i].agentTypeID); placed[i] = NavMesh.AddNavMeshData(data[i]); }
                 work[i] = NavMeshBuilder.UpdateNavMeshDataAsync(data[i], set[i], i == 0 ? sources : wide, area);
             }
-            while (!work[0].isDone || !work[1].isDone) yield return null;
+            GameDev.Lap("ways build " + sources.Count); while (!work[0].isDone || !work[1].isDone) yield return null;
             busy = false;
+        }
+
+        // How long each step of a repair holds up the frame, in milliseconds: every square, the sum, the order to build.
+        public static string Cost()
+        {
+            var w = I; var r = new System.Text.StringBuilder(); var c = new System.Diagnostics.Stopwatch(); void Say(string what) { c.Stop(); double ms = c.Elapsed.TotalMilliseconds; if (ms > 4) r.Append(what + " " + ms.ToString("0") + ", "); c.Restart(); }
+            c.Start(); var size = new Vector3(w.area.size.x / Squares, w.area.size.y, w.area.size.z / Squares); var l = new List<NavMeshBuildSource>(); int all = 0;
+            for (int k = 0; k < w.square.Length; k++) { var b = new Bounds(new Vector3(w.area.min.x + (k % Squares + .5f) * size.x, w.area.center.y, w.area.min.z + (k / Squares + .5f) * size.z), size + new Vector3(.4f, 0, .4f)); NavMeshBuilder.CollectSources(b, (1 << 0) | (1 << Layer.Ground) | (1 << Layer.Prop), NavMeshCollectGeometry.PhysicsColliders, 0, w.marks, l); all += l.Count; Say("square " + k + " (" + l.Count + ")"); }
+            var names = new Dictionary<string, int>(); for (int i = 0; i < 2; i++) { NavMeshBuilder.UpdateNavMeshDataAsync(w.data[i], w.set[i], w.sources, w.area); Say("order " + i); } return r + "sources " + w.sources.Count + ", in squares " + all + ", marks " + w.marks.Count;
         }
 
         static NavMeshPath path; public static bool Reach(Vector3 from, Vector3 to, bool large = false)
