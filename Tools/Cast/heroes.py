@@ -211,4 +211,7 @@ def strands(c):
 def warden_look(): import warden; return warden.warden_look()
 def dredger_look(): import dredger; return dredger.dredger_look()
 def bloom_look(): import bloom; return bloom.bloom_look()
+import functools as _f
+def _also(n): import bloom; return getattr(bloom, n)()
+ALSO = dict(bloom=[_f.partial(_also, 'root_look'), _f.partial(_also, 'pod_look')])   # things that share somebody's sheets
 HEROES = dict(rook=rook_look, saint=saint_look, torque=torque_look, vesper=vesper_look, warden=warden_look, dredger=dredger_look, bloom=bloom_look)

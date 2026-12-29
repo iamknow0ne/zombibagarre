@@ -31,6 +31,8 @@ namespace ZB.Cast
         static readonly Dictionary<string, string[]> Local = new Dictionary<string, string[]>
         {
             ["port-des-cendres/walker"] = new[] { "oilskin", "waders", "sailor", "stevedore", "hivis", "customs", "oilskin", "waders", "sailor", "stevedore", "hivis", "customs", "worker", "jumper", "farmer", "biker", "grandpa", "casual", "shirtless", "jogger" },
+            ["les-serres/walker"] = new[] { "gardener", "watchman", "botanist", "visitor", "courier", "groundsman", "gardener", "watchman", "botanist", "visitor", "courier", "groundsman", "worker", "priest", "suit", "grandpa", "farmer", "nurse" },
+            ["les-serres/runner"] = new[] { "courier", "lean", "sprinter", "racer" }, ["les-serres/spitter"] = new[] { "mildew" }, ["les-serres/volatile"] = new[] { "puffball" },
             ["port-des-cendres/runner"] = new[] { "sailor", "stevedore", "lean", "sprinter", "racer" },
         };
         public static string[] Looks(string kind) { return Local.TryGetValue((theme != "" ? theme : Run.town) + "/" + kind, out var l) ? l : Kinds[kind].looks; }

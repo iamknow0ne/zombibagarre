@@ -62,12 +62,19 @@ void CastSurf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV0, 
     float4 c = slice >= 0 ? SAMPLE_TEXTURE2D_ARRAY(Sheet.tex, Sheet.samplerstate, UV0.xy, slice) : float4(.5, .5, .5, 1);
     float stump; Alp = zbMissing(Row, Piece, rest, kind, edge, c.a, n2, n3, r2.x, cuts, stump); Cut = kind == K_HAIR ? .22 : .5;
 
-    if (kind == K_HAIR || r2.z > .001)   // hair and fading bodies are stippled; the frame blending smooths it
+    float ghost = r2.z;
+#if !(defined(SHADERPASS) && defined(SHADERPASS_SHADOWS) && SHADERPASS == SHADERPASS_SHADOWS)
+    if (r2.y > 1.01)   // giants: seen from above, what stands between the eye and the hero thins out (row 54: where the hero is)
+    {
+        float4 who = zbRow(Row, 54); if (who.w > .5) { float3 ray = who.xyz - _WorldSpaceCameraPos, me = POS - _WorldSpaceCameraPos; float len = length(ray), along = dot(me, ray) / len; float off = length(me - ray * (along / len)); ghost = max(ghost, .86 * smoothstep(1.55, .85, off) * step(along, len - .8)); }
+    }
+#endif
+    if (kind == K_HAIR || ghost > .001)   // hair and fading bodies are stippled; the frame blending smooths it
     {
         float4 h = TransformWorldToHClip(GetCameraRelativePositionWS(POS)); float2 sp = floor((h.xy / h.w * .5 + .5) * _ScreenSize.xy);
         float g = frac(52.9829189 * frac(dot(sp + _TaaFrameInfo.z * 5.588238, float2(.06711056, .00583715))));
         if (kind == K_HAIR) Cut = lerp(.14, .52, g);
-        if (r2.z > g * .999 + .0005) Alp = 0;
+        if (ghost > g * .999 + .0005) Alp = 0;
     }
 #if defined(SHADERPASS) && defined(SHADERPASS_SHADOWS)
 #if SHADERPASS == SHADERPASS_SHADOWS
@@ -184,9 +191,24 @@ void CastSurf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV0, 
         if (kind == K_SKIN) { Emis += gc.rgb * cr * cr * r1.w * 9; alb = lerp(alb, float3(.06, .02, .01), smoothstep(.1, .6, cr) * .7); }
         else Emis += gc.rgb * cr * cr * r1.w * 1.6;
         float4 lp = zbRow(Row, 52);   // a lamp inside the body lights what is around it, as strongly by day as by night
-        if (lp.w > .01) { float3 to = lp.xyz - rest; float q = dot(to, to); Emis += gc.rgb * (alb + .03) * lp.w * 7 / (1 + q * 150) * saturate(1.15 - q * 7) * GetInverseCurrentExposureMultiplier(); }
+        if (lp.w > .01)
+        {
+            float3 to = lp.xyz - rest; float q = dot(to, to), big = zbRow(Row, 53).x;
+            if (big < .15) Emis += gc.rgb * (alb + .03) * lp.w * 7 / (1 + q * 150) * saturate(1.15 - q * 7) * GetInverseCurrentExposureMultiplier();
+            else Emis += lerp(gc.rgb, 1, .10) * (alb + .012) * lp.w * 2.3 * vao / (.55 + q * 6.5) * saturate(dot(N, to) / sqrt(q + 1e-5) * .8 + .25) * saturate(1.25 - q * .9) * GetInverseCurrentExposureMultiplier();   // a heart: it lights her ribs, her face from below, the hat and the corolla
+        }
     }
-    if (r1.w > .01 && kind == K_EYE) { float4 lp = zbRow(Row, 52); float3 to = lp.xyz - rest; float reach = max(.14, zbRow(Row, 53).x); if (lp.w > .01 && dot(to, to) < reach * reach) Emis += (zbRow(Row, 51).rgb + .01) * lerp(1, c.rgb * c.rgb * 1.5, step(.15, reach)) * lp.w * .85 * GetInverseCurrentExposureMultiplier(); }
+    if (r1.w > .01 && kind == K_EYE) { float4 lp = zbRow(Row, 52); float3 to = lp.xyz - rest; float4 beat = zbRow(Row, 53); float reach = max(.14, beat.x), q = dot(to, to); if (lp.w > .01 && q < reach * reach)
+        {
+            float3 gc2 = zbRow(Row, 51).rgb + .01;
+            if (reach < .15) Emis += gc2 * lp.w * .85 * GetInverseCurrentExposureMultiplier();
+            else
+            {   // wet flesh with a light inside: bright where it is thin, dark along the vessels and the walls between its chambers
+                float t = _TimeParameters.x; float4 cv = zbNoise(rest * 2.3 + float3(.13, .4, .7)), cf = zbNoise(rest * 6.5 + float3(0, t * .02, 0)); float3 V2 = normalize(GetWorldSpaceNormalizeViewDir(GetCameraRelativePositionWS(POS))); float rim = 1 - saturate(dot(N, V2));
+                float room = smoothstep(.32, .72, cv.r + (cf.r - .5) * .35) * (1 - .75 * smoothstep(.70, .95, cv.g)); float wave = saturate(beat.y * 1.4 - abs(to.y * 5 + .4 - beat.y) * .35); float thin = room * (.45 + .75 * wave) + rim * rim * .55; float3 skin2 = c.rgb * c.rgb;
+                Emis += gc2 * skin2 * thin * lp.w * 1.9 * GetInverseCurrentExposureMultiplier(); alb = lerp(alb, alb * float3(.80, .52, .50), smoothstep(.55, .9, cv.g) * .6); bump += (zbNoise(rest * 4 + float3(0, -t * .10, t * .06)).rgb - .5) * .55; sm = .90;
+            }
+        } }
     // ---- charred, frozen, electrified ----
     if (r1.x > .01)
     {

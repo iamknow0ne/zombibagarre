@@ -146,7 +146,7 @@ if __name__ == '__main__':
     sf = OUT + 'slices.json'; slices = json.load(open(sf)) if os.path.exists(sf) and '--fresh' not in sys.argv else {}
     want = [a for a in sys.argv[1:] if a[0] != '-']; import heroes
     for n in [w for w in want if w in heroes.HEROES]:   # each survivor has sheets of their own
-        want.remove(n); hs = {}; write(heroes.HEROES[n](), hs); json.dump(hs, open(OUT + f'slices_{n}.json', 'w'), indent=0); print(n, len(hs), 'slices')
+        want.remove(n); hs = {}; write(heroes.HEROES[n](), hs); [write(f(), hs) for f in heroes.ALSO.get(n, [])]; json.dump(hs, open(OUT + f'slices_{n}.json', 'w'), indent=0); print(n, len(hs), 'slices')
     if not want: sys.exit()
     import traceback
     for n, f in looks.LOOKS.items():
