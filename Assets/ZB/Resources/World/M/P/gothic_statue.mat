@@ -136,7 +136,7 @@ Material:
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
     - _Glow: {r: 0, g: 0, b: 0, a: 0}
     - _Smo: {r: 0.08, g: 0.34, b: 1, a: 0}
-    - _Tint: {r: 0.33245158, g: 0.31398875, b: 0.25415218, a: 0.35}
+    - _Tint: {r: 2.3, g: 2.2, b: 1.95, a: 0.2}
     - _Wear: {r: 0, g: 1, b: 0.9, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

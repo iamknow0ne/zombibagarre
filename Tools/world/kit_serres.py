@@ -84,11 +84,12 @@ def mushroom(o, base, lean, H, Rr, r, seg=11):
 def growth(name, n, spread, seed, wall=False):
     """Pale mushrooms in tufts, the tallest in the middle, leaning outwards, with threads that hold on to what is round them."""
     o = new(name); r = np.random.RandomState(seed)
+    if wall: # shelves on a wall: each grows out of the face (z = 0) and turns its cap up
+        for i in range(n): d = spread * math.sqrt(i / n); a = i * 2.4 + r.uniform(-.3, .3); k = 1 - d / spread; mushroom(o, (d * math.cos(a) * .75, d * math.sin(a) * .95, .03), (r.uniform(-.35, .35), -r.uniform(.9, 1.5)), (.10 + .10 * k) * r.uniform(.8, 1.2), (.09 + .15 * k) * r.uniform(.75, 1.25), r)
+        for i in range(7): a = r.uniform(0, 6.28); L = spread * r.uniform(.8, 1.6); o.tube('racine', [A_([math.cos(a + .3 * math.sin(t * 4)), math.sin(a + .3 * math.sin(t * 4)), 0]) * L * t - A_([0, 0, .015]) for t in np.linspace(.1, 1, 6)], np.linspace(.03, .006, 6), 5)
+        return
     for i in range(n): d = spread * math.sqrt(i / n); a = i * 2.4 + r.uniform(-.3, .3); k = 1 - d / spread; mushroom(o, (d * math.cos(a) * .8, -.02, d * math.sin(a) * .8), (math.cos(a) * (.15 + .5 * (1 - k)), math.sin(a) * (.15 + .5 * (1 - k))), (.16 + .62 * k) * r.uniform(.7, 1.25), (.09 + .19 * k) * r.uniform(.7, 1.3), r)
     for i in range(7): a = r.uniform(0, 6.28); L = spread * r.uniform(.8, 1.7); o.tube('racine', [A_([math.cos(a + .3 * math.sin(t * 4)), 0, math.sin(a + .3 * math.sin(t * 4))]) * L * t + up_ * .02 for t in np.linspace(.15, 1, 6)], np.linspace(.035, .006, 6), 5)
-    if wall:
-        for k in list(o.d):
-            L = o.d[k]; t = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); L[0] = [t(v) + (0, 0, .02) for v in L[0]]; L[1] = [t(v) for v in L[1]]
 growth('excroissance0', 13, .8, 3); growth('excroissance1', 26, 1.6, 4); growth('excroissance_mur', 20, 1.3, 5, True)
 
 # ---------------------------------------------------------------- the nurseries

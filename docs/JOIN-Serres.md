@@ -5,7 +5,7 @@ The third district: `Make.Town().Build("les-serres", seed)`. Same `SaintRoch` cl
 ## Take over
 In git, all in World's folders (with their `.meta` files):
 - `Assets/ZB/Scripts/World/`: new `Garden.cs`; changed `SaintRoch.cs`, `Kit.cs`, `Thing.cs`, `Architect.cs`, `Harbour.cs`, `Ways.cs`, `WorldDev.cs`, `WorldRemote.cs`
-- `Assets/ZB/Shaders/World/Town.hlsl`: thing kind 8 (a glasshouse pane), the leaf made of triangles, foliage that thins away in front of the shoulder camera
+- `Assets/ZB/Shaders/World/Town.hlsl`: thing kinds 8 (glasshouse pane), 9 (clipped hedge), 10 (canvas, with or without a lamp inside), 11 (mushrooms), the leaf made of triangles, foliage that thins away in front of the shoulder camera, wet gravel with wheel marks (`_ZBGarden`)
 - `Assets/ZB/Resources/World/`: `M` (new materials), `P` (four plant prefabs now point at lighter meshes)
 - `Assets/ZB/Resources/Sh/TownPollen.shader`
 - `Assets/ZB/Editor/World/TownArt.cs`
@@ -58,6 +58,8 @@ Roofs here are solid for bodies and bullets, but the walking map covers only wha
 
 ## For the browser
 `Tools/world/check_web.sh`: these scripts compile with `ZB_WEB` and every patch fits. Nothing has been run in a browser. To do there:
+- `Town.hlsl` is shared, so kinds 8 to 11 come along by themselves. They use no textures. `zhedge` calls `ddx`/`ddy` inside the branch on `Kind`, which is the same for a whole draw. If hedges cost too much on a phone, take its three layers down to two.
+- `patches.py`: `Garden.Mood` sets `Climate.TopLift = 1.3f`. It needs what `Harbour.cs` got there (about .3 to .4), and perhaps less `Moon`.
 - `WebFiles.All`: add `les-serres/` with the same nine names as the port.
 - `LightBake.cs`: 54 lamps, 24 lights under glass. `sync.py`: read this plan for its scans.
 - `Tools/world/web/TownPollen.shader` goes to `Assets/Web/Resources/Sh/` (never compiled).

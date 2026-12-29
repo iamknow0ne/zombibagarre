@@ -210,8 +210,8 @@ void zfungus(float2 q, float3 O, float3 TAN, float3 BIT, float3 gN, float4 glow,
     float n = znoise(O.xz * 13 + O.y * 7), big = znoise(O.xz * 2.3 + 5), fine = znoise(float2(q.x * 60, q.y * 5)); AO = 1; Emis = 0; N = gN;
     if (q.y < 1)
     {
-        float r = q.y, wart = smoothstep(.62, .74, znoise(O.xz * 37 + O.y * 21)) * smoothstep(.95, .3, r), streak = znoise(float2(q.x * 46, r * 1.5)); c = lerp(float3(.105, .055, .030), float3(.31, .235, .150), smoothstep(.05, .85, r + (n - .5) * .3)) * lerp(.65, 1.15, streak * .6 + big * .4); c = lerp(c, float3(.42, .38, .30), wart * .8); c = lerp(c, float3(.050, .060, .025), smoothstep(.62, .8, znoise(O.xz * 5 + 31)) * .6);
-        N = normalize(gN + (TAN * (streak - .5) * smoothstep(.4, 1, r) * .9 + (n - .5) * BIT * .35)); Smooth = lerp(.45, .86, _ZBClimate.x * (.35 + .65 * n)) * (1 - .5 * wart); Emis = glow.rgb * glow.a * .22 * smoothstep(.80, 1, r); // the thin rim lets the light of the gills through
+        float r = q.y, wart = smoothstep(.62, .74, znoise(O.xz * 37 + O.y * 21)) * smoothstep(.95, .3, r), streak = znoise(float2(q.x * 46 + n * 3, r * 2.5 + n)); c = lerp(float3(.085, .042, .022), float3(.27, .205, .130), smoothstep(.05, .85, r + (n - .5) * .3)) * lerp(.65, 1.15, streak * .6 + big * .4); c = lerp(c, float3(.42, .38, .30), wart * .8); c = lerp(c, float3(.050, .060, .025), smoothstep(.62, .8, znoise(O.xz * 5 + 31)) * .6);
+        N = normalize(gN + (TAN * (streak - .5) * smoothstep(.4, 1, r) * .9 + (n - .5) * BIT * .35)); c *= lerp(.75, 1.1, fine); Smooth = lerp(.26, .58, _ZBClimate.x * n) * (1 - .5 * wart); Emis = glow.rgb * glow.a * .30 * smoothstep(.80, 1, r); // the thin rim lets the light of the gills through
     }
     else if (q.y < 2)
     {
@@ -363,7 +363,7 @@ void SurfLeaf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV, f
     }
     float4 a = SAMPLE_TEXTURE2D(Alb.tex, REP, UV.xy), m = SAMPLE_TEXTURE2D(Msk.tex, REP, UV.xy); float3 n = zunpack(SAMPLE_TEXTURE2D(Nor.tex, REP, UV.xy), 1), gN = normalize(NRM);
     oN = normalize(n.x * TAN + n.y * BIT + n.z * gN); float v = znoise(POS.xz * 1.7 + POS.y); oAlb = lerp(dot(a.rgb, .333).xxx, a.rgb, Tint.a) * Tint.rgb * lerp(.7, 1.25, v) * VC.rgb; oAlb = lerp(oAlb, oAlb * float3(1.5, 1.0, .45), smoothstep(.62, .8, znoise(POS.xz * .9 + POS.y * 1.3 + 4)) * .7);
-    float4 w = zwound(POS); oAlb *= 1 - .9 * saturate(w.g * 1.4); Metal = 0; oAlb *= float3(.80, .82, .62); Smooth = lerp(.22, .40, _ZBClimate.x); AO = m.g * VC.a; Emis = 0; Trans = .10; Alp = step(Cut, a.a) * step(w.r, .45) * zsee(POS) * zcrown(POS) * znear(POS);
+    float4 w = zwound(POS); oAlb *= 1 - .9 * saturate(w.g * 1.4); Metal = 0; oAlb *= float3(.80, .82, .62); Smooth = lerp(.22, lerp(.40, .26, _ZBGarden), _ZBClimate.x); AO = m.g * VC.a; Emis = 0; Trans = lerp(.10, .05, _ZBGarden); Alp = step(Cut, a.a) * step(w.r, .45) * zsee(POS) * zcrown(POS) * znear(POS);
 #endif
 }
 void VertLeaf_float(float3 OPOS, float3 ONRM, float Sway, out float3 oP, out float3 oNr)
@@ -449,13 +449,13 @@ void SurfGround_float(float3 POS, float3 NRM, float4 UV, UnityTexture2D Alb, Uni
     {
         // wheel marks and scuffed gravel: the slope of the dirt map, and of a slow noise
         float e = .13; float2 rut = float2(SAMPLE_TEXTURE2D_LOD(_ZBCtl, CLA, zmap(P + float2(e, 0)), 0).g, SAMPLE_TEXTURE2D_LOD(_ZBCtl, CLA, zmap(P + float2(0, e)), 0).g) - float2(SAMPLE_TEXTURE2D_LOD(_ZBCtl, CLA, zmap(P - float2(e, 0)), 0).g, SAMPLE_TEXTURE2D_LOD(_ZBCtl, CLA, zmap(P - float2(0, e)), 0).g);
-        float loose = Kind > 3.5 && Kind < 4.5 ? 1 : .25; float2 q9 = P * 3.1; float h9 = znoise(q9), rl = znoise(q9 * 2.7); s.xy += (rut * 2.6 * loose - (float2(znoise(q9 + float2(.3, 0)), znoise(q9 + float2(0, .3))) - h9) * .9 * loose - (float2(znoise(q9 * 2.7 + float2(.3, 0)), znoise(q9 * 2.7 + float2(0, .3))) - rl) * .5 * loose) * (1 - pool); c *= lerp(1, lerp(.72, 1.16, h9 * .6 + rl * .4), loose * (1 - pool) * .8);
+        float loose = Kind > 3.5 && Kind < 4.5 ? 1 : .25; float2 q9 = P * 3.1; float h9 = znoise(q9), rl = znoise(q9 * 2.7); s.xy += (rut * 2.6 * loose - (float2(znoise(q9 + float2(.3, 0)), znoise(q9 + float2(0, .3))) - h9) * .6 * loose - (float2(znoise(q9 * 2.7 + float2(.3, 0)), znoise(q9 * 2.7 + float2(0, .3))) - rl) * .35 * loose) * (1 - pool); Smooth *= lerp(1, .74, loose * (1 - pool)); c *= lerp(1, lerp(.72, 1.16, h9 * .6 + rl * .4), loose * (1 - pool) * .8);
         float brim = smoothstep(-.14, 0, level - hgt * .55 - .17) * (1 - pool); c *= 1 - .45 * brim; Smooth = lerp(Smooth, .80, brim * .7); // the soaked rim round a pool
     }
     [branch] if (_ZBGarden > .5 && pool > .02 && _ZBHero.w > .5 && _ZBHero.w < 1.5)
     {
         // seen from above a pool mirrors the zenith: torn clouds with the moon behind them, sliding as the camera moves
-        float3 r9 = reflect(normalize(POS - _WorldSpaceCameraPos), normalize(float3(s.x * 1.6, 1, s.y * 1.6))); float2 u9 = r9.xz / max(r9.y, .2) * 2.1 + _WorldSpaceCameraPos.xz * .012 + _ZBClimate.z * .004; float cl = zfbm(u9 + 3); Emis += pool * (1 - leaves) * lerp(float3(.010, .016, .026), float3(.17, .21, .26), smoothstep(.42, .72, cl)) * .85;
+        float3 r9 = reflect(normalize(POS - _WorldSpaceCameraPos), normalize(float3(s.x * 1.6, 1, s.y * 1.6))); float2 u9 = r9.xz / max(r9.y, .2) * 2.1 + _WorldSpaceCameraPos.xz * .012 + _ZBClimate.z * .004; float cl = zfbm(u9 + 3); Emis += pool * (1 - leaves) * lerp(float3(.004, .008, .012), float3(.15, .20, .22), smoothstep(.40, .74, cl + (mid - .5) * .25)) * 1.05;
     }
     [branch] if (_ZBClimate.y > .02 && dist < 34 && !upright) s.xy += zrings(P, _ZBClimate.y) * saturate(1.4 - dist / 24) * lerp(.10, .34, pool);
     s.xy += (float2(znoise(P * 2.7 + _ZBClimate.z * .5), znoise(P * 2.7 + 9 - _ZBClimate.z * .5)) - .5) * .018 * pool * (1 + 2 * _ZBWind.w);

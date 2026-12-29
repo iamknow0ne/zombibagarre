@@ -134,7 +134,7 @@ Material:
     m_Colors:
     - _DoubleSidedConstants: {r: 1, g: 1, b: -1, a: 0}
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
-    - _Glow: {r: 1, g: 0.7, b: 0.38, a: 2.4}
+    - _Glow: {r: 1, g: 0.7, b: 0.38, a: 4.2}
     - _Smo: {r: 0.1, g: 0.45, b: 1, a: 0}
     - _Tint: {r: 0.47932023, g: 0.4564111, b: 0.37123778, a: 0.3}
     - _Wear: {r: 0, g: 0.3, b: 0.3, a: 0}

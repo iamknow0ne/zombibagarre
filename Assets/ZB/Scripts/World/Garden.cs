@@ -46,7 +46,7 @@ namespace ZB
         // ---------------------------------------------------------------- the air
         static void Mood()
         {
-            Shader.SetGlobalFloat("_ZBGarden", 1); Climate.EV = .72f; Climate.Moon = 26; Climate.SkyNits = 2.3f; Climate.Ambient = 2.9f; Climate.FogLength = 48; Climate.TopLift = 1.3f;
+            Shader.SetGlobalFloat("_ZBGarden", 1); Climate.EV = .72f; Climate.Moon = 21; Climate.SkyNits = 2.3f; Climate.Ambient = 2.9f; Climate.FogLength = 48; Climate.TopLift = 1.3f;
 #if !ZB_WEB
             Climate.I.Air("World/sky_night", 40, new Color(.80f, .92f, .92f), new Color(.70f, .88f, .97f));
 #endif
