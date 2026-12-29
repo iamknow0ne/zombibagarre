@@ -1,0 +1,72 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Which cars of the town can be driven, and where they wait. Watches the game from outside, so nothing has to call it when a night begins.
+// The parked cars wear the same bodywork as the ones that drive. A few of them have their keys: their indicators blink, which is how they are found from either camera.
+namespace ZB.Play
+{
+    [DefaultExecutionOrder(50)]
+    public sealed class Garage : MonoBehaviour
+    {
+        public static Garage I; public static int Keys = 5; Hero seen; Town dressed; Car near; float nearFor, checkAt, tipped; readonly List<GameObject> hidden = new List<GameObject>(); static readonly Dictionary<string, (Mesh mesh, Material[] mats)> still = new Dictionary<string, (Mesh, Material[])>();
+        // the town's own models and what stands in for them
+        static readonly (string town, string ours)[] same = { ("berline", "saloon"), ("fourgon", "van") };
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot() { if (I) return; I = new GameObject("garage").AddComponent<Garage>(); DontDestroyOnLoad(I.gameObject); }
+
+        void Update()
+        {
+            if (Town.I && Game.Ready && dressed != Town.I) { dressed = Town.I; Dress(); } if (Hero.I != seen) { seen = Hero.I; Clear(); if (seen) Open(); }
+            if (Run.phase != "play" || !Hero.I) return; float dt = Time.deltaTime; if (dt <= 0) return; bool check = Time.time > checkAt; if (check) checkAt = Time.time + .3f; foreach (var c in new List<Car>(Car.all)) { if (!c) continue; if (check) c.Detail(c.driven || Geo.FlatDistance(c.Pos, Cams.cam.transform.position) < 26); if (!c.driven && !c.wrecked) c.Coast(dt); }
+        }
+
+        // ---------- the prompt: hooked into Match.Tick, before the shops and the people ----------
+        public static bool Tick(float dt)
+        {
+            var h = Hero.I; if (!I || !h || !h.Alive) return false; if (h.Riding) { I.nearFor += dt; Run.hint = I.nearFor < 5 || Run.device == "touch" || h.car.stage >= 3 ? "{use} Get out||Descendre" : ""; return true; }
+            I.near = null; float best = 1.25f; foreach (var c in Car.all) { if (!c.Runs || c.driven) continue; var o = c.transform.InverseTransformPoint(h.Pos); var half = c.Half; float dx = Mathf.Max(0, Mathf.Abs(o.x) - half.x), dz = Mathf.Max(0, Mathf.Abs(o.z) - half.z), d = Mathf.Sqrt(dx * dx + dz * dz); if (d < best && Mathf.Abs(o.y) < 1.3f) { best = d; I.near = c; } }
+            if (!I.near) return false; I.nearFor = 0; Run.hint = "{use} Drive||Conduire"; if (Controls.Take(Do.Interact, .2f)) { h.Board(I.near); Run.hint = ""; } return true;
+        }
+
+        // ---------- parked cars in our bodywork ----------
+        public static (Mesh mesh, Material[] mats) Still(string id)
+        {
+            if (still.TryGetValue(id, out var s) && s.mesh) return s; var p = Resources.Load<GameObject>("Drive/" + id); if (!p) return default; var far = p.transform.Find("far"); var src = far.GetComponent<MeshFilter>().sharedMesh; var q = Quaternion.Euler(0, 90, 0) * far.localRotation; var m = Instantiate(src); m.name = id + " parked"; var v = m.vertices; var n = m.normals; var t = m.tangents;
+            for (int i = 0; i < v.Length; i++) { v[i] = q * Vector3.Scale(v[i], far.localScale); n[i] = q * n[i]; if (t.Length > 0) { var x = q * (Vector3)t[i]; t[i] = new Vector4(x.x, x.y, x.z, t[i].w); } } m.vertices = v; m.normals = n; if (t.Length > 0) m.tangents = t; m.RecalculateBounds(); return still[id] = (m, far.GetComponent<MeshRenderer>().sharedMaterials);
+        }
+        static readonly Dictionary<string, Material> dyed = new Dictionary<string, Material>();
+        void Dress()
+        {
+            foreach (var t in Thing.All)
+            {
+                if (!t) continue; foreach (var (town, ours) in same)
+                {
+                    if (t.name != "car " + town) continue; var s = Still(ours); if (!s.mesh) continue; var r = t.GetComponent<MeshRenderer>(); var ms = (Material[])s.mats.Clone(); bool burnt = !t.Alive; int colour = Colour(t.transform.position); for (int i = 0; i < ms.Length; i++) if (burnt) ms[i] = Kit.Mat(ms[i].name.StartsWith("vitre") ? "vitre_auto_brisee" : "carcasse"); else if (ms[i].name.EndsWith("_paint")) ms[i] = Dyed(ms[i], colour); t.GetComponent<MeshFilter>().sharedMesh = s.mesh; r.sharedMaterials = ms;
+                }
+            }
+        }
+        static int Colour(Vector3 p) { return Mathf.Abs((int)(p.x * 7.3f + p.z * 3.1f)) % Car.Paints.Length; }
+        static Material Dyed(Material m, int colour) { string k = m.name + colour; if (dyed.TryGetValue(k, out var d) && d) return d; d = new Material(m) { name = m.name }; d.SetColor("_BaseColor", Car.Paints[colour]); return dyed[k] = d; }
+
+        // ---------- a new night ----------
+        void Clear() { foreach (var c in new List<Car>(Car.all)) if (c) Destroy(c.gameObject); foreach (var g in hidden) if (g) g.SetActive(true); hidden.Clear(); near = null; }
+
+        // Takes a few parked cars with room to pull out, the first not far from the start, the others well apart.
+        void Open()
+        {
+            var free = new List<(Thing t, string ours, float d)>(); foreach (var t in Thing.All) { if (!t || !t.Alive || !t.gameObject.activeInHierarchy) continue; foreach (var (town, ours) in same) if (t.name == "car " + town && Resources.Load<GameObject>("Drive/" + ours) && Vector3.Angle(t.transform.up, Vector3.up) < 8) free.Add((t, ours, Geo.FlatDistance(t.transform.position, seen.Pos))); }
+            free.Sort((a, b) => a.d.CompareTo(b.d)); var used = new List<Vector3>(); foreach (var f in free)
+            {
+                if (used.Count >= Keys) break; var at = f.t.transform.position; if (f.d < 7 || used.Exists(u => Geo.FlatDistance(u, at) < 34)) continue; float yaw = f.t.transform.eulerAngles.y + 90; f.t.gameObject.SetActive(false); Physics.SyncTransforms(); if (!Room(at, yaw)) { f.t.gameObject.SetActive(true); continue; }
+                var c = Car.Create(f.ours, at, yaw, Car.Paints[Colour(at)]); if (!c) { f.t.gameObject.SetActive(true); continue; } c.hazards = true; hidden.Add(f.t.gameObject); used.Add(at);
+            }
+        }
+        // Something to drive into: three metres clear ahead or behind, or a lane beside it.
+        static bool Room(Vector3 at, float yaw)
+        {
+            var q = Quaternion.Euler(0, yaw, 0); bool Free(Vector3 o, Vector3 half) { return !Physics.CheckBox(at + q * o + Vector3.up * .95f, half, q, Layer.Solid & ~(1 << Layer.Ground), QueryTriggerInteraction.Ignore); }
+            if (!Free(Vector3.zero, new Vector3(.8f, .35f, 2.1f))) return false; return Free(new Vector3(0, 0, 4), new Vector3(.9f, .35f, 1.6f)) || Free(new Vector3(2, 0, 1), new Vector3(1, .35f, 3)) && Free(new Vector3(0, 0, 2.9f), new Vector3(.9f, .35f, .5f)) || Free(new Vector3(-2, 0, 1), new Vector3(1, .35f, 3)) && Free(new Vector3(0, 0, 2.9f), new Vector3(.9f, .35f, .5f));
+        }
+    }
+}
