@@ -44,5 +44,8 @@ The table `LOOK` at the top of `Tools/Cast/bloom.py`: length and spread of branc
 ## Take
 In git: the Cast folders and `Tools/Cast`. By hand, with their .meta files, from `Assets/ZB/Resources/Cast/`: `Looks/bloom`, `Looks/bloomroot`, `Looks/bloompod`, `sheets_bloom.asset`.
 
-## On a phone
-Her sheet has 15 pictures of 1024 (the Dredger's has 10). The last two, 13 weathered wood and 14 iron, are only on the tool handles and the hoops and can stay behind: ship pictures 0 to 12 and let index 13 read 2 (pale root) and 14 read 10 (leather). The colours are in the vertices, so nothing else changes. At 512 the whole sheet is then about 7 MB, against 31 on the Mac. Fall back to her second mesh level (about a quarter of 165,000 triangles) and at most four erupted roots at once.
+## On a phone: `CastSlim`
+Her sheet has 15 pictures. The last two, weathered wood (13) and iron (14), are only on tool handles and hoops. `CastSlim.on = true` is the switch: 13 pictures stay, and those two read pale root (2) and leather (10) instead. Seen side by side in the editor I found no difference.
+- **While playing** (any machine): set it before the first body is made. `Wardrobe` then cuts the sheet and renumbers the meshes itself.
+- **In the light build** (`CastShrink`): set `CastSlim.on = P` at the start of `Go` and `false` at the end; in `Pictures` loop over and write `CastSlim.Depth("bloom", s.depth)` pictures for `sheets_bloom`; in `Look` write `CastSlim.Slice(l.set, U[0][v].z)` as the third number of the first coordinates. Leave the switch off in the finished game, whose files are then already cut.
+- `CastShrink` needs her in the third town's own pack (`bloom bloomroot bloompod`), and about 7000 triangles for a phone, as the other bosses.

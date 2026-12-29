@@ -19,12 +19,12 @@ namespace ZB.Cast
         static GameObject set; static Camera cam; static readonly List<Body> on = new List<Body>(); static string mood = "";
 
         // The studio is not saved with a scene, so Unity would carry it into play mode, floor, lamps, exposure and all: its floor has lain over a town before, magenta, because its material was already gone.
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Strike() { foreach (var g in Resources.FindObjectsOfTypeAll<GameObject>()) if (g && g.scene.IsValid() && g.transform.parent == null && g.name.StartsWith("castdev")) Object.DestroyImmediate(g); set = null; mood = null; }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] public static void Strike() { foreach (var g in Resources.FindObjectsOfTypeAll<GameObject>()) if (g && g.transform.parent == null && g.name.StartsWith("castdev")) Object.DestroyImmediate(g); set = null; mood = null; }
         // ---- lights ----
         public static string Studio(string light = "day")
         {
             CastSystem.Ready(); if (set && mood == light) return light; if (set) Object.DestroyImmediate(set);
-            foreach (var g in Resources.FindObjectsOfTypeAll<GameObject>()) if (g && g.scene.IsValid() && g.transform.parent == null && g.name.StartsWith("castdev")) Object.DestroyImmediate(g);
+            foreach (var g in Resources.FindObjectsOfTypeAll<GameObject>()) if (g && g.transform.parent == null && g.name.StartsWith("castdev")) Object.DestroyImmediate(g);
             foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) l.enabled = false;
             mood = light; set = new GameObject("castdev studio") { hideFlags = HideFlags.DontSave }; bool night = light == "night";
             var fl = GameObject.CreatePrimitive(PrimitiveType.Cube); fl.transform.SetParent(set.transform); fl.transform.position = new Vector3(0, -.5f, 0); fl.transform.localScale = new Vector3(60, 1, 60); fl.layer = Layer.Ground;
@@ -239,6 +239,18 @@ namespace ZB.Cast
             Application.logMessageReceived -= note; smoke = sb + "; pooled spawn mean " + (sum / n).ToString("0.00") + " worst " + worst.ToString("0.00") + " ms; corpses " + CastPool.Corpses + "; errors " + errors; Debug.Log("cast smoke: " + smoke);
         }
 
+        // In play mode, before Smoke or instead of it: from town to town, as a player would; SmokeResult tells what each carried
+        public static string Journey() { smoke = "running"; CastSystem.Ready(); Object.FindAnyObjectByType<CastSystem>().StartCoroutine(Travelling()); return "started"; }
+        static IEnumerator Travelling()
+        {
+            var sb = new StringBuilder(); int errors = 0; Application.LogCallback note = (m, t, k) => { if (k == LogType.Error || k == LogType.Exception) { errors++; if (errors < 4) sb.Append("\n! " + m + " " + t.Split('\n')[0]); } }; Application.logMessageReceived += note;
+            foreach (var town in new[] { "saint-roch", "les-serres", "port-des-cendres", "les-serres", "saint-roch" })
+            {
+                CastPool.theme = town; float t0 = Time.realtimeSinceStartup; var it = CastPool.Warm(); while (it.MoveNext()) yield return it.Current; var foes = new List<Body>(); foreach (var k in new[] { "walker", "runner", "spitter", "volatile", "brute", "armored", town == "les-serres" ? "bloom" : town == "saint-roch" ? "warden" : "dredger" }) for (int i = 0; i < (k == "walker" ? 14 : 2); i++) { if (i > 0 && k is "bloom" or "warden" or "dredger") break; var f = Make.Foe(k, i); f.transform.position = new Vector3(i * 1.5f - 9, 0, foes.Count % 5 * 2); foes.Add(f); }
+                yield return new WaitForSeconds(.5f); if (town == "les-serres") BloomMother.Erupt(Vector3.zero); foreach (var f in foes) CastPool.Return((Person)f); yield return new WaitForSeconds(1); long tex = 0; foreach (var x in Resources.FindObjectsOfTypeAll<Texture2DArray>()) tex += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(x); sb.Append("\n" + town + " in " + (Time.realtimeSinceStartup - t0).ToString("0.0") + " s: " + Wardrobe.Weigh() + "; all stacks in memory " + (tex / 1e6).ToString("0") + " MB");
+            }
+            CastPool.theme = ""; Application.logMessageReceived -= note; smoke = "journey, errors " + errors + sb.ToString().Replace("\n", " | ");
+        }
         // In play mode, in a town: March spitter -8 10 -8 6 spit    one of this kind walks from here to there and then does this over and over
         public static string March(string kind, float x, float z, float tx, float tz, string action) { var f = CastPool.Foe(kind, 5) as FoeBody; f.StartCoroutine(Marching(f, new Vector3(x, 0, z), new Vector3(tx, 0, tz), action)); return f.id; }
         static IEnumerator Marching(FoeBody f, Vector3 a, Vector3 b, string action)

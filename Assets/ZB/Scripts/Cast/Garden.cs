@@ -13,6 +13,7 @@ namespace ZB.Cast
             b = f; var l = f.look; spits = l.id == "mildew"; Transform B(string n) { int i = System.Array.IndexOf(l.extraNames, n); return i < 0 ? null : f.bones[Rig.Count + i]; }
             sac = B("sac"); int k = 0; while (B("puff" + k)) k++; puff = new Transform[k]; for (int i = 0; i < k; i++) puff[i] = B("puff" + i); glow = l.joints[System.Array.IndexOf(l.extraNames, "glow") + Rig.Count];
         }
+        public const float Snap = .30f;   // and this far into the clip she has thrown herself forward
         public float Wait => spits ? .75f : 0;   // she fills before the clip begins
         public void Rise() { swell = lit = empty = lean = 0; clock = b.seed * 1.3f; last = b.transform.position; Show(); }
         // t: how far the action has come, hit: where in it the blow falls, both 0..1
@@ -21,7 +22,7 @@ namespace ZB.Cast
             clock += dt; lit = b.dead ? Mathf.MoveTowards(lit, 0, dt) : 1; if (spits) Sap(dt, act == "spit" && !b.dead, t, hit);
             else
             {
-                bool now = !b.dead && (act == "burst" || act.StartsWith("attack")); float want = now ? Mathf.Clamp01(t / .42f) : 0; swell = Mathf.MoveTowards(swell, want, dt * (want > swell ? 5 : 1.6f));
+                bool now = !b.dead && (act == "burst" || act == "roar" || act.StartsWith("attack")); float want = now ? Mathf.Clamp01(t / .42f) : 0; swell = Mathf.MoveTowards(swell, want, dt * (want > swell ? 5 : 1.6f));
                 if (Application.isPlaying && !b.dead && b.skin.isVisible && (dust -= dt * (1 + 4 * swell)) < 0)
                 {   // a pale haze that gives him away from above
                     dust = .30f; var o = Random.insideUnitSphere * .38f; FxDust.Emit(Puff.Smoke, b.chest.position + o + Vector3.up * .15f, o * (.35f + swell) + Vector3.up * .10f, Random.Range(.35f, .60f), Random.Range(1.4f, 2.4f), new Color(.55f, .47f, .36f, .15f));

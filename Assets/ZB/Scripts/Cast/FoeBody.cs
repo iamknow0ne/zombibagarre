@@ -22,7 +22,7 @@ namespace ZB.Cast
             Wardrobe.Need(look); var g = new GameObject(look.id); var b = g.AddComponent<FoeBody>(); b.lookIndex = lookIndex; b.Build(look); b.sways = Sway.Find(b); if (look.id == "dredger") b.dredger = new Dredger(b); else if (look.id == "bloom") b.bloom = new BloomMother(b); else if (look.id == "mildew" || look.id == "puffball") b.garden = new Garden(b); g.SetActive(false); return b;
         }
 
-        public Dredger dredger; public BloomMother bloom; Sway[] sways; Garden garden; float brew; public override void After(float dt) { base.After(dt); if (garden != null && (!dead || !Settled)) garden.After(dt, acting, act >= 0 ? (actAt + brew) / (Motions.clips[act].Length + brew) : 0, act >= 0 ? (Motions.clips[act].hit + brew) / (Motions.clips[act].Length + brew) : .4f); if (dredger != null && (!dead || !Settled)) dredger.After(dt); if (bloom != null && (!dead || !Settled)) bloom.After(dt); if (sways != null && !Settled) foreach (var s in sways) s.Move(this, dt); }
+        public Dredger dredger; public BloomMother bloom; Sway[] sways; Garden garden; float brew; public override void After(float dt) { base.After(dt); if (garden != null && (!dead || !Settled)) garden.After(dt, acting, act >= 0 ? (actAt + brew) / (Motions.clips[act].Length + brew) : 0, act >= 0 ? (Lands + brew) / (Motions.clips[act].Length + brew) : .4f); if (dredger != null && (!dead || !Settled)) dredger.After(dt); if (bloom != null && (!dead || !Settled)) bloom.After(dt); if (sways != null && !Settled) foreach (var s in sways) s.Move(this, dt); }
 
         // a new life for this body
         public void Rise(string k, int s, Kind d)
@@ -88,7 +88,8 @@ namespace ZB.Cast
             }
         }
         // when the blow of the action now playing lands, in seconds from its start
-        public float ContactTime(string a) { if (dredger != null) return dredger.Hit; if (bloom != null) return bloom.Hit; return act >= 0 && acting == a ? (Motions.clips[act].hit + brew) / actRate : .4f; }
+        public float ContactTime(string a) { if (dredger != null) return dredger.Hit; if (bloom != null) return bloom.Hit; return act >= 0 && acting == a ? (Lands + brew) / actRate : .4f; }
+        float Lands => brew > 0 ? Garden.Snap : Motions.clips[act].hit;
 
         public override void Flinch(in Hit h)
         {
