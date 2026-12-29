@@ -41,7 +41,7 @@ namespace ZB.Play
                 case Step.Charge: if (t > .35f) { Look(Geo.FlatDir(pos, Hero.I.Pos + Vector3.ClampMagnitude(Geo.Flat(Hero.I.velocity) * Mathf.Min(.9f, .3f + d / 14), 4), face)); dir = face; Tells.Aim(this, pos, face); } if (t <= 0) { step = Step.Run; t = 3; hit = false; } break;
                 case Step.Run: Drag(dt); break;
                 case Step.Summon: if (beat < 3 && whole - t >= whole * (beat == 0 ? .22f : beat == 1 ? .45f : .70f)) Beat(); if (t <= 0) Stalk(.5f); break;
-                case Step.Rest: if (t <= 0) Stalk(Raging ? .4f : .8f); break;
+                case Step.Rest: if (t <= 0) Stalk(Raging ? .35f : .6f); break;
                 case Step.Crack: if (t <= 0) Wave(1.1f, true); break;
             }
         }
@@ -111,7 +111,7 @@ namespace ZB.Play
             {
                 case Ran.Wall: Open(3.4f); break;
                 case Ran.Stuck: Cams.Bump(pos, 5, .4f); Open(2.8f); break;                          // the edge of the quay, or something that would not break
-                case Ran.Done: float d = Geo.FlatDistance(pos, Hero.I.Pos); if (again && !hit && d > 3) Charge(d, .8f, false); else Rest(1.2f); break;
+                case Ran.Done: float d = Geo.FlatDistance(pos, Hero.I.Pos); if (again && !hit && d > 3) Charge(d, .8f, false); else Rest(.9f); break;
             }
         }
 
