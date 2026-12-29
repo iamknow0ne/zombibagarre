@@ -179,7 +179,9 @@ namespace ZB.Play
         }
         public static GameObject Beacon(Vector3 at, Color c, float height)
         {
-            var g = new GameObject("beacon"); g.transform.position = at + Vector3.up * 3; var l = g.AddComponent<Light>(); l.type = LightType.Point; l.color = c; l.range = 18; l.intensity = 9000; return g;
+            var g = new GameObject("beacon"); g.transform.position = at + Vector3.up * 3; var l = g.AddComponent<Light>(); l.type = LightType.Point;
+            // A flare lights smoke and ground, it does not paint walls: paler than its mark, and much weaker under a roof, where every wall would throw it back.
+            bool roofed = Harbour.Roofed(at) || Physics.Raycast(at + Vector3.up * 1.2f, Vector3.up, 30, Layer.Solid, QueryTriggerInteraction.Ignore); l.color = Color.Lerp(c, new Color(1, .96f, .86f), .35f); l.range = roofed ? 8 : 14; l.intensity = roofed ? 1100 : 4200; return g;
         }
     }
 }

@@ -23,6 +23,8 @@ namespace ZB
         // Any page of the menu, for stills: play, survivor, arsenal, outfit.
         public static string Menu(string p) { Ui.UiRoot.I.Push(p == "play" ? new Ui.PlayPage() : p == "outfit" ? new Ui.OutfitPage() : p == "dossier" ? new Ui.DossierPage() : (Ui.Page)new Ui.SurvivorPage()); return p; }
         public static string Lob(string id) { Shots.Throw(id, Hero.I.Pos + Vector3.up * 1.5f, new Vector3(0, 6, 22)); return id; }       // straight out to sea at the harbour
+        // The light of the way out, where the hero stands.
+        static GameObject flare; public static string Flare() { if (flare) Object.Destroy(flare); flare = Supplies.Beacon(Hero.I.Pos, new Color(.45f, 1, .65f), 14); var l = flare.GetComponent<Light>(); return l.intensity + " over " + l.range + " m"; }
         public static string Win() { Match.Won(); return Run.phase; }
         public static string Quit() { Cmd.Quit(); return Run.phase; }
         public static string Pause() { Cmd.Pause(); return Run.phase; }

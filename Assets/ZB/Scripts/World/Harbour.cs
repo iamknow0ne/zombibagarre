@@ -111,6 +111,7 @@ namespace ZB
 #endif
         }
 
+        public static bool Roofed(Vector3 p) { if (!I) return false; var h = I.plan.hall; return p.x > h[0] - .4f && p.z > h[1] - .4f && p.x < h[2] + .4f && p.z < h[3] + .4f; }
         // Under the market roof seen from above: the roof and the tops of the walls thin away.
         public void Look(Vector3 hero, bool top) { var h = plan.hall; bool under = top && hero.x > h[0] - .4f && hero.z > h[1] - .4f && hero.x < h[2] + .4f && hero.z < h[3] + .4f; fade = Mathf.MoveTowards(fade, under ? 1 : 0, Time.deltaTime * 3.5f); Shader.SetGlobalVector(HallK, new Vector4(h[4], top ? fade : 0, 0, 0)); }
     }
