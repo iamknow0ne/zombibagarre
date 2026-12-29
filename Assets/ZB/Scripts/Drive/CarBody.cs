@@ -37,7 +37,7 @@ namespace ZB.Play
                 if (!wheel[i]) continue; bool front = i < 2; float v = hand && !front ? 0 : speed; spin[i] = Mathf.Repeat(spin[i] + v * dt / info.R * Mathf.Rad2Deg, 360); var p = new Vector3(i % 2 == 0 ? -info.track : info.track, 0, front ? info.zf : info.zr); var w = t.TransformPoint(p); w.y = wheelY[i]; p = t.InverseTransformPoint(w); p.y += info.R;
                 p.y = Mathf.Clamp(p.y, info.R - .10f, info.R + .11f); wheel[i].localPosition = p; wheel[i].localRotation = Quaternion.Euler(0, front ? steer * Mathf.Lerp(33, 12, Mathf.Clamp01(Mathf.Abs(speed) / 19)) : 0, 0) * Quaternion.AngleAxis(spin[i], Vector3.right) * wheelRest[i];
             }
-            if (part.TryGetValue("helm", out var h) && h) h.transform.localRotation = Quaternion.AngleAxis(0, Vector3.up) * HelmTurn(h.transform); Doors(dt); Lamps_(dt); if (dt > 0) { Spray(dt); Smoke(dt); }
+            if (part.TryGetValue("helm", out var h) && h) h.transform.localRotation = Quaternion.AngleAxis(0, Vector3.up) * HelmTurn(h.transform); Doors(dt); Lamps_(dt); if (dt > 0) { Spray(dt); Smoke(dt); PaintNow(); }
         }
         Quaternion helmRest; bool helmKnown;
         Quaternion HelmTurn(Transform h) { if (!helmKnown) { helmKnown = true; helmRest = h.localRotation; } return Quaternion.AngleAxis(-steer * 130, new Vector3(0, .42f, -.91f)) * helmRest; }
@@ -64,11 +64,20 @@ namespace ZB.Play
         readonly Dictionary<string, Color> shines = new Dictionary<string, Color>();
         void Shine(string n, Color c) { if (!glow.TryGetValue(n, out var m) || shines.TryGetValue(n, out var was) && was == c) return; shines[n] = c; m.SetColor(Glow, c); }
 
-        public static float Bright = 430;
+        public static float Bright = 620;
         // Both headlamps are one light with two pools in it: half the cost, and only one shadow to draw.
         void Beam()
         {
-            beam = FxLight.Make(transform, LightType.Spot, "headlights"); beam.color = new Color(1, .84f, .62f); beam.spotAngle = 76; beam.innerSpotAngle = 60; beam.range = 48; beam.transform.localPosition = new Vector3(0, .66f, Half.z + .04f); beam.transform.localRotation = Quaternion.Euler(3.6f, 0, 0); FxLight.Pattern(beam, Twin()); FxLight.Shadows(beam, true, .10f);
+            beam = FxLight.Make(transform, LightType.Spot, "headlights"); beam.color = new Color(1, .84f, .62f); beam.spotAngle = 60; beam.innerSpotAngle = 50; beam.range = 48; beam.transform.localPosition = new Vector3(0, kind.mass > 1.5f ? .98f : .80f, Half.z - 2.1f); beam.transform.localRotation = Quaternion.Euler(3.2f, 0, 0); FxLight.Pattern(beam, Twin()); FxLight.Shadows(beam, true, .10f); Clip(beam, 2.25f);
+        }
+        // Shadows begin beyond the bumper: the car must not stand in its own light.
+        static void Clip(Light l, float near)
+        {
+#if !ZB_WEB
+            var h = l.GetComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>(); h.shadowNearPlane = near; h.volumetricDimmer = .05f;
+#else
+            l.shadowNearPlane = near;
+#endif
         }
         static Texture2D Twin()
         {
@@ -85,8 +94,8 @@ namespace ZB.Play
         public int stage; float smokeAt, sprayAt, markAt; float dying = -1; readonly HashSet<string> broken = new HashSet<string>(); public bool Open => broken.Contains("glassL") || broken.Contains("glassF"); public bool Burning => stage >= 3; public float Fuse => dying;
         public void Wear(float n)
         {
-            if (wrecked || dying >= 0 || GameDev.god) return; health = Mathf.Max(0, health - n); float k = health / kind.health; int s = health <= 0 ? 4 : k < .22f ? 3 : k < .45f ? 2 : k < .70f ? 1 : 0; if (s <= stage) return; stage = s;
-            if (s >= 2) headless = true; if (s == 2) Lift_("hood"); if (s == 3) { fire = Fire(Nose, .75f); if (driven) Ev.Note("Engine on fire||Moteur en feu", "It will not last||Elle ne tiendra pas"); }
+            if (wrecked || dying >= 0 || GameDev.god) return; health = Mathf.Max(0, health - n); float k = health / kind.health; int s = health <= 0 ? 4 : k < .22f ? 3 : k < .45f ? 2 : k < .70f ? 1 : 0; if (k < .88f && cracks == 0) Cracked(); if (k < .60f && cracks < 3) Cracked(); if (s <= stage) return; stage = s;
+            if (s >= 2) { headless = true; Paint(Mark_.Soot, transform.TransformPoint(Nose + Vector3.up * .05f), Vector3.up, s == 2 ? .45f : .85f); } if (s == 2) Lift_("hood"); if (s == 3) { fire = Fire(Nose, .75f); if (driven) Ev.Note("Engine on fire||Moteur en feu", "It will not last||Elle ne tiendra pas"); }
             if (s == 4) { dying = 3.4f; fire ??= Fire(Nose, .9f); if (driven) Ev.Note("Get out!||Sortez !", "It is going to blow||Elle va exploser"); }
         }
         Vector3 Nose => new Vector3(0, kind.mass > 1.5f ? 1.05f : .80f, Half.z * .74f); object fire; object Fire(Vector3 off, float size) => FxFire.Attach(transform, off, size, 999);
@@ -95,13 +104,14 @@ namespace ZB.Play
         // Bullets, claws, blasts.
         public void Hurt(in Hit h)
         {
-            if (wrecked) return; if (h.type == Dmg.Bullet || h.type == Dmg.Pellet) { if (h.point.y > at.y + .85f) Shatter(-h.dir); Wear(h.amount * .25f); return; }
+            if (wrecked) return; if (h.type == Dmg.Bullet || h.type == Dmg.Pellet) { if (h.point.y > at.y + .85f) Shatter(-h.dir); else Paint(Mark_.Scrape, h.point, h.dir, .06f); Wear(h.amount * .25f); return; }
             Wear(h.type == Dmg.Blast ? h.amount * 1.6f : h.amount * .8f); if (h.type == Dmg.Blast) { Shatter(h.dir); Shake(h.dir, 9); }
         }
         // What was meant for the driver lands on the car first. Returns the share that reaches the driver.
         public float Shield(in Hit h)
         {
-            bool blast = h.type == Dmg.Blast, soak = h.type == Dmg.Fire || h.type == Dmg.Frost; Wear(h.amount * (blast ? 2.6f : 1.5f)); if (soak) return .15f; var p = at + Quaternion.Euler(0, yaw, 0) * Edgewise(-Geo.Flat(h.dir).normalized); p.y = at.y + 1; Shake(h.dir, Mathf.Clamp(h.force / 45, 1.5f, 8)); Ev.Impact(p, -h.dir, h.dir, Surf.Metal, Dmg.Blunt); if (h.force > 150) Dent(p, h.dir, h.force / 45); beaten += h.amount; if (beaten > 34 || blast) { beaten = 0; Shatter(-h.dir); } return Open ? .40f : .08f;
+            bool blast = h.type == Dmg.Blast, soak = h.type == Dmg.Fire || h.type == Dmg.Frost; Wear(h.amount * (blast ? 2.6f : 1.5f)); if (soak) return .15f; var p = at + Quaternion.Euler(0, yaw, 0) * Edgewise(-Geo.Flat(h.dir).normalized); p.y = at.y + 1; Shake(h.dir, Mathf.Clamp(h.force / 45, 1.5f, 8)); Ev.Impact(p, -h.dir, h.dir, Surf.Metal, Dmg.Blunt); Dent(p, h.dir, Mathf.Max(4.4f, h.force / 38)); if (Rng.Chance(.6f)) Paint(Mark_.Blood, p, Vector3.down, Rng.Range(.07f, .14f)); beaten += h.amount; if (cracks < 1) Cracked(-Half.x * .4f); else if (beaten > 16 && Rng.Chance(.4f)) Cracked();
+            if (beaten > 38 || blast) { beaten = 0; Shatter(-h.dir); } return Open ? .40f : .08f;
         }
         float beaten;
 
@@ -121,6 +131,7 @@ namespace ZB.Play
         class Sheet { public Mesh mesh; public Vector3[] p, p0, n; public Transform t; } readonly Dictionary<string, Sheet> sheets = new Dictionary<string, Sheet>(); static readonly string[] soft = { "shell", "hood", "boot", "doorL", "doorR", "bumpF", "bumpB" };
         void Dent(Vector3 where, Vector3 way, float strength)
         {
+            if (strength > 2.2f) Paint(Mark_.Scrape, where, way, Mathf.Lerp(.10f, .55f, strength / 15));
             float deep = Mathf.Clamp(strength * .017f, .02f, .20f), wide = Mathf.Lerp(.45f, .95f, strength / 16); if (strength < 3) return; var d = Vector3.ClampMagnitude(way, 1);
             foreach (var n in soft)
             {
@@ -166,8 +177,20 @@ namespace ZB.Play
             if (wrecked) return; wrecked = true; dying = -1; Silence(); LetGo(true); if (driven) Hero.I.BlownOut(); velocity = Vector3.zero; speed = turning = 0; Dark(); Layers(false); foreach (var n in new[] { "glassF", "glassB", "glassL", "glassR" }) if (part.TryGetValue(n, out var g) && broken.Add(n)) g.gameObject.SetActive(false);
             var p = at + Vector3.up * .8f; for (int i = 0; i < 4; i++) Dent(at + Quaternion.Euler(0, yaw + i * 90 + 30, 0) * Vector3.forward * 1.1f + Vector3.up * .9f, Quaternion.Euler(0, yaw + i * 90 + 30, 0) * Vector3.forward, 11);
             var coal = Kit.Mat("carcasse"); var black = Kit.Mat("noir_mat"); foreach (var r in shown) { if (!r) continue; var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) ms[i] = r.name.StartsWith("wheel") ? black : coal; r.sharedMaterials = ms; } if (far) { var ms = far.sharedMaterials; for (int i = 0; i < ms.Length; i++) ms[i] = coal; far.sharedMaterials = ms; }
-            Ev.Blast(p, 5, Dmg.Blast); Ev.Fire(at, 3.2f, 9); if (Town.I) Town.I.Damage(p, 5, new Hit { amount = 170, force = 1400, type = Dmg.Blast, point = p, dir = Vector3.up, normal = Vector3.up, weapon = "", by = this }); Flames.Light(at + Vector3.up * .7f, 1.15f, 75, transform); StartCoroutine(Jump());
+            StartCoroutine(Fly("hood", new Vector3(Rng.Range(-1.5f, 1.5f), 9, 2.5f))); StartCoroutine(Fly(Rng.Chance(.5f) ? "doorL" : "doorR", new Vector3(0, 5.5f, -.5f))); for (int i = 0; i < 26; i++) { var o = Random.onUnitSphere; o.y = Mathf.Abs(o.y); FxBits.Throw(i % 3 == 0 ? Bit.Glass : Bit.Metal, p + o * .8f, o * Rng.Range(5f, 13f) + Vector3.up * 3, Rng.Range(.05f, .20f)); } Ev.Blast(p, 5, Dmg.Blast); Ev.Fire(at, 3.2f, 9); if (Town.I) Town.I.Damage(p, 5, new Hit { amount = 170, force = 1400, type = Dmg.Blast, point = p, dir = Vector3.up, normal = Vector3.up, weapon = "", by = this }); Flames.Light(at + Vector3.up * .7f, 1.15f, 75, transform); StartCoroutine(Jump());
         }
+        // A panel torn off by the blast: up, over, and down flat on the street with a clang.
+        IEnumerator Fly(string n, Vector3 v)
+        {
+            if (!part.TryGetValue(n, out var r) || !r) yield break; shown.Remove(r); var t = r.transform; t.SetParent(transform.parent, true); v = transform.rotation * v; if (n != "hood") v += transform.right * (n == "doorL" ? -5 : 5); var spin = Random.onUnitSphere * Rng.Range(260f, 520f); var mid = r.GetComponent<MeshFilter>().sharedMesh.bounds.center; float life = 40; bool down = false; loose.Add(t.gameObject);
+            while (t && (life -= Time.deltaTime) > 0)
+            {
+                if (down) { yield return null; continue; } float dt = Time.deltaTime; v += Vector3.down * 9.8f * dt; var c = t.TransformPoint(mid); if (v.y < 0 && Physics.Raycast(c, Vector3.down, out var g, .25f - v.y * dt, Layer.Solid, QueryTriggerInteraction.Ignore)) { down = true; var flat = n == "hood" ? Quaternion.LookRotation(Vector3.ProjectOnPlane(t.forward, g.normal), g.normal) : Quaternion.LookRotation(Vector3.ProjectOnPlane(t.forward, g.normal), g.normal) * Quaternion.Euler(0, 0, n == "doorL" ? 90 : -90); t.rotation = flat; t.position += g.point + g.normal * .06f - t.TransformPoint(mid); Ev.Impact(g.point, g.normal, Vector3.down, Surf.Metal, Dmg.Blunt); Thump(g.point, 6); Fx.Sparks(g.point, g.normal, 10); continue; }
+                t.position += v * dt; t.RotateAround(t.TransformPoint(mid), spin, spin.magnitude * dt); yield return null;
+            }
+            if (t) Destroy(t.gameObject);
+        }
+        readonly List<GameObject> loose = new List<GameObject>();
         IEnumerator Jump() { float v = 3.6f, y = 0; while (y > 0 || v > 0) { v -= 9.8f * Time.deltaTime; y = Mathf.Max(0, y + v * Time.deltaTime); transform.SetPositionAndRotation(new Vector3(at.x, bodyY + y, at.z), Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(-y * 11, 0, y * 8)); yield return null; } Thump(at, 12); Ev.Broke(at, Surf.Metal, 2.5f); Ways.Changed(new Bounds(at, Vector3.one * 5)); }
     }
 }

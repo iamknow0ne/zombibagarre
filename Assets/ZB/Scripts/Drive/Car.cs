@@ -48,7 +48,7 @@ namespace ZB.Play
             var g = Instantiate(prefab); g.name = "ride " + id; var c = g.AddComponent<Car>(); c.kind = CarKind.Get(id); c.info = JsonUtility.FromJson<CarInfo>(text.text); c.health = c.kind.health; c.fuel = c.kind.fuel;
             c.at = c.dry = where; c.yaw = heading; c.Dress(colour); c.Shapes(); c.Settle(1); c.Pose(0); all.Add(c); return c;
         }
-        void OnDestroy() { all.Remove(this); Silence(); }
+        void OnDestroy() { all.Remove(this); Silence(); Unpaint(); foreach (var g in loose) if (g) Destroy(g); }
 
         void Shapes()
         {

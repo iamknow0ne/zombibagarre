@@ -48,7 +48,7 @@ def build(m, d, stamps):
     if d.get('grain'): hgt = g.add(hgt, g.mul(g.noise(P, 900, 2, .5), .00025 * d['grain']))
     col = g.mix(g.step(big, .35, .70, 0, .35), col, g.tint(col, (.80, .80, .79))); rgh = g.m('ADD', rgh, g.mul(g.sub(mid, .5), .22), clamp=True)   # sun and hands have not been even
     # knocks: along folded edges, and stone chips low down
-    edge = g.sub(1, g.ao(.012, True)); w = d['wear']; low = g.step(gy, .95, .25); hit = g.add(g.mul(edge, 1.7), g.add(g.mul(g.sub(mid, .5), 1.9), g.mul(g.sub(big, .5), 1.2))); chip = g.step(hit, 1.16 - w * .62, 1.24 - w * .5)
+    edge = g.sub(1, g.ao(.006, True)); w = d['wear']; low = g.step(gy, .95, .25); hit = g.add(g.mul(edge, 1.7), g.add(g.mul(g.sub(mid, .5), 1.9), g.mul(g.sub(big, .5), 1.2))); chip = g.step(hit, 1.16 - w * .62, 1.24 - w * .5)
     stone = g.m('MULTIPLY', g.step(g.add(fine, g.mul(low, .10)), .80 - w * .10, .83 - w * .10), g.step(mid, .40, .60), clamp=True); chip = g.m('MAXIMUM', chip, g.mul(stone, min(1, w * 1.6)), clamp=True)
     s1 = g.lum(g.image(tex('Scratches005', 'Opacity'), scaled(1.1, 1.1, 1.1, .3), True).outputs[0]); s2 = g.lum(g.image(tex('Scratches003', 'Opacity'), scaled(.55, .55, .55, .7), True).outputs[0]); scr = g.mul(g.m('MAXIMUM', s1, s2), g.step(big, .42, .62)); chip2 = g.mul(scr, .55 * min(1, w * 1.5))
     col = g.mix(chip2, col, g.mix(.5, col, d['chip'])); rgh = g.mixf(chip2, rgh, .5); col = g.mix(chip, col, d['chip']); rgh = g.mixf(chip, rgh, .55); met = g.mixf(chip, met, .3 if d['m'] < .5 else d['m']); hgt = g.sub(hgt, g.mul(chip, .0005))
@@ -59,7 +59,7 @@ def build(m, d, stamps):
         col = g.mix(weep, col, g.tint(col, (.62, .38, .22))); col = g.mix(rs, col, rc); met = g.mixf(rs, met, 0); rgh = g.mixf(rs, rgh, .88); hgt = g.add(hgt, g.mul(g.mul(rs, fine), .0016))
     # what is painted or pressed on
     for s in stamps:
-        cb = g.node('ShaderNodeCombineXYZ'); a = {'x': gz, 'y': gx, 'z': gx}[s['plane']]; b = {'x': gy, 'y': gz, 'z': gy}[s['plane']]; u = g.m('DIVIDE', g.sub(a, s['z0']), s['z1'] - s['z0']); v = g.m('DIVIDE', g.sub(b, s['y0']), s['y1'] - s['y0']); g.put(cb.inputs[0], u); g.put(cb.inputs[1], v)
+        cb = g.node('ShaderNodeCombineXYZ'); a = {'x': gz, 'y': gx, 'z': gx}[s['plane']]; b = {'x': gy, 'y': gz, 'z': gy}[s['plane']]; u = g.m('DIVIDE', g.sub(a, s['z0']), s['z1'] - s['z0']); u = g.sub(1, u) if (s['plane'], s['side']) in (('x', -1), ('z', 1)) else u; v = g.m('DIVIDE', g.sub(b, s['y0']), s['y1'] - s['y0']); g.put(cb.inputs[0], u); g.put(cb.inputs[1], v)
         k = g.lum(g.image(s['img'], cb.outputs[0], True, False, True).outputs[0]); axis = {'x': g.mul(sn.outputs[0], -1), 'y': up, 'z': g.mul(sn.outputs[1], -1)}[s['plane']]; k = g.mul(k, g.step(g.mul(axis, s['side']), .3, .5)); f = g.mul(k, g.sub(1, g.mul(chip, .8))); col = g.mix(f, col, s['fill']); rgh = g.mixf(f, rgh, .38)
     # road film: thick at the sills, thrown up behind the wheels, washed into runs by the rain
     if d.get('wheel'): film = g.m('MULTIPLY', g.step(g.add(mid, g.mul(cav, .8)), .42, .85), .85 * d['dirt'], clamp=True)

@@ -21,6 +21,10 @@ namespace ZB.Play
             if (Run.phase != "play" || !Hero.I) return; float dt = Time.deltaTime; if (dt <= 0) return; bool check = Time.time > checkAt; if (check) checkAt = Time.time + .3f; for (int i = Car.all.Count - 1; i >= 0; i--) { var c = Car.all[i]; if (!c) continue; if (check) c.Detail(c.driven || Geo.FlatDistance(c.Pos, Cams.cam.transform.position) < 26); if (!c.driven && !c.wrecked) c.Coast(dt); }
         }
 
+        // The town opens what hides the hero from the lens; a car needs a wider gap, and leaves that thin out altogether. After Game's own LateUpdate.
+        static readonly int HeroId = Shader.PropertyToID("_ZBHero");
+        void LateUpdate() { var h = Hero.I; if (h && h.Riding && Run.view == View.Shoulder && Run.phase != "menu") { var p = h.car.Pos; Shader.SetGlobalVector(HeroId, new Vector4(p.x, p.y + 1.1f, p.z, 3)); } }
+
         // ---------- the prompt: hooked into Match.Tick, before the shops and the people ----------
         public static bool Tick(float dt)
         {
