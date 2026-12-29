@@ -56,7 +56,7 @@ namespace ZB
         IEnumerator Travel(string to, string hero, string weapon)
         {
             building = true; Ready = false; Sweep(); Enter("loading"); Run.loading = 0; yield return null; Folk.Leave(); Nav.Clear(); if (Town.I) Destroy(Town.I.gameObject); yield return null; yield return null; Town.I = null; yield return Resources.UnloadUnusedAssets(); GC.Collect(); yield return null;
-            Run.town = to; yield return Raise(.88f); if (Newcomers != null) yield return Newcomers(); Run.loading = .94f; Cams.ForgetDrift(); Cams.Drift(.02f); for (int i = 0; i < 8; i++) yield return null; Run.loading = 1; building = false; Ready = true; if (hero != null) StartRun(hero, weapon); else Enter("menu");
+            Run.town = to; yield return Raise(.88f); if (Newcomers != null) yield return Newcomers(); Run.loading = .94f; for (int i = 0; i < 16; i++) { Cams.Preview(Town.I.start, i); yield return null; } Cams.ForgetDrift(); Cams.Drift(.02f); for (int i = 0; i < 8; i++) yield return null; Run.loading = 1; building = false; Ready = true; if (hero != null) StartRun(hero, weapon); else Enter("menu");
         }
 
         // Everything that appears for the first time costs a pause: let it happen once behind the loading page, in front of the real lens.
@@ -66,7 +66,7 @@ namespace ZB
             var foes = new List<Body>(); foreach (var k in new[] { "walker", "runner", "armored" }) { var f = Make.Foe(k, 5); if (f) foes.Add(f); yield return null; } var w = Make.Weapon("carbine", 0); if (w) cast.Add(w.gameObject); Supplies.Drop(Town.I.start, "ammo"); var c = Cams.cam.transform;
             for (int i = 0; i < 14; i++) { Cams.Drift(.02f); int n = 0; if (b) { b.transform.position = c.position + c.forward * 4 - Vector3.up; b.Drive(Vector3.zero, -c.forward, c.position, 0); } if (w) w.transform.position = c.position + c.forward * 2; foreach (var f in foes) { f.transform.position = c.position + c.forward * 6 + c.right * (n++ - 1) - Vector3.up; f.Drive(Vector3.zero, -c.forward, c.position, 0); } if (i == 4 && foes.Count > 0) Ev.Impact(foes[0].transform.position + Vector3.up, -c.forward, c.forward, Surf.Flesh, Dmg.Bullet); if (i == 6) Ev.Impact(c.position + c.forward * 3, Vector3.up, Vector3.down, Surf.Stone, Dmg.Bullet); yield return null; }
             if (foes.Count > 1) { var last = foes[foes.Count - 1]; foes.RemoveAt(foes.Count - 1); var h = new Hit { amount = 99, force = 40, type = Dmg.Bullet, point = last.transform.position + Vector3.up * 1.6f, dir = c.forward, normal = -c.forward, killing = true, weapon = "carbine", limb = Limb.Head }; last.Sever(Limb.Head, h); last.Die(h); for (int i = 0; i < 6; i++) yield return null; Swept(); }     // the first death
-            foreach (var f in foes) Horde.TakeAway(f); foreach (var g in cast) Destroy(g); Supplies.Clear(); Tells.Clear(); yield return null;
+            for (int i = 0; i < 16; i++) { Cams.Preview(Town.I.start, i); yield return null; } Cams.ForgetDrift(); Cams.Drift(.02f); foreach (var f in foes) Horde.TakeAway(f); foreach (var g in cast) Destroy(g); Supplies.Clear(); Tells.Clear(); yield return null;
         }
 
         // ---------- phases ----------
