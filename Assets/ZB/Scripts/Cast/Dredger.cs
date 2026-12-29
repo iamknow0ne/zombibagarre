@@ -6,6 +6,7 @@ namespace ZB.Cast
     // are posed here, from a few key poses per action, so a blow lands exactly at 45 % whatever the speed.
     //   "attack" or "slam"    the bucket comes down in front         "attack2" or "sweep"   the grapnel on its chain, all round the front, left to right
     //   "charge"              crouches, sets off at 45 %; while he moves fast the bucket drags behind and throws sparks
+    //   "open"                reels with his ribs wide open, 3.4 s: for the rest after a miss or a wall
     //   "roar" or "wave"      harbour water leaps out in a ring      "summon"               beats the ground with the bucket
     // Second phase: by itself when Run.bossPhase is 2, or set `Rage`.
     public class Dredger
@@ -60,6 +61,8 @@ namespace ZB.Cast
                     act = "wave"; length = 3; K(.18f, S(.50f, .62f, .55f, 300, -.62f, .80f, .30f, 46, 0, 0, .26f)); K(.34f, S(.60f, .74f, .72f, 344, -.60f, .90f, .36f, 34, -8, 0, .24f, 0, 0, 0, 4)); K(Contact, S(.92f, 1.62f, .30f, 392, -.98f, 1.56f, .16f, -20, 0, 0, .06f, 42, 0, 0, 34), true); K(.56f, S(.96f, 1.68f, .16f, 400, -1.00f, 1.62f, .08f, -24, 4, 0, .05f, 50, 0, 0, 36)); K(.78f, S(.94f, 1.62f, .20f, 396, -.98f, 1.56f, .10f, -20, -4, 0, .06f, 46, 0, 0, 32)); break;
                 case "summon":
                     act = "summon"; length = 2.6f; K(.12f, S(.52f, 1.42f, .52f, 262, -.60f, 1.30f, .30f, 4, -6, 0, .06f)); K(.22f, S(.50f, .84f, .56f, 266, -.60f, 1.50f, .34f, 26, 4, 0, .16f), true); K(.35f, S(.52f, 1.56f, .50f, 262, -.62f, 1.60f, .30f, -4, -8, 0, .05f, 0, 0, 0, 14)); K(Contact, S(.48f, .80f, .60f, 268, -.62f, 1.70f, .34f, 34, 6, 0, .22f, 0, 0, 0, 24), true); K(.60f, S(.50f, 1.36f, .54f, 264, -.62f, 1.60f, .30f, 4, -4, 0, .08f, 0, 0, 0, 10)); K(.70f, S(.48f, .82f, .58f, 268, -.62f, 1.50f, .30f, 28, 4, 0, .18f, 0, 0, 0, 16), true); break;
+                case "open": case "stagger":   // reeling, the ribs wide open: the moment to aim for the lamp
+                    act = "open"; length = 3.4f; K(.10f, S(.86f, .84f, -.10f, 236, -.90f, .96f, .02f, -16, -12, 7, .16f, 20, 0, 0, 22)); K(.40f, S(.84f, .78f, -.16f, 232, -.86f, .90f, -.02f, -10, 8, -6, .20f, 16, 0, 0, 18)); K(.70f, S(.82f, .80f, -.12f, 234, -.88f, .92f, .02f, -13, -7, 6, .19f, 16, 0, 0, 20)); break;
                 default:
                     act = "slam"; length = 2.3f; K(.24f, S(.40f, 1.78f, -.26f, 152, -.66f, 1.05f, .40f, -12, 16, 6, .04f)); K(.35f, S(.36f, 1.92f, -.16f, 134, -.70f, 1.10f, .42f, -20, 18, 7, .02f, 0, 0, 0, 16)); K(Contact, S(.16f, .40f, 1.06f, -6, -.66f, .92f, -.10f, 60, -12, 0, .28f, -6, 0, 0, 26), true); K(.50f, S(.16f, .46f, 1.04f, -2, -.66f, .92f, -.06f, 57, -12, 0, .27f, -6, 0, 0, 24)); K(.70f, S(.18f, .40f, 1.02f, -8, -.64f, .88f, .0f, 56, -10, 0, .27f, -6, 0, 0, 10)); K(.84f, S(.46f, .86f, .50f, -84, -.62f, .80f, .12f, 38, 0, -2, .20f)); end.th -= 360; break;
             }
@@ -120,8 +123,8 @@ namespace ZB.Cast
         int tick; void Paint()
         {
             if (tick++ % 2 == 1 && !b.dead) return; int row = b.row; float gutter = .75f + .25f * Mathf.PerlinNoise(clock * 7, 1) - (Mathf.PerlinNoise(clock * 2.3f, 9) > .72f ? .35f : 0); float on = (1 - lampDie) * Mathf.Lerp(gutter, .9f + .3f * Mathf.Sin(clock * 11), rage);
-            var v = Rows.Get(row, 2); v.x = Mathf.Lerp(.55f, 1.5f, rage); v.y = 1 + (b.dead ? .5f : 1) * .85f; v.w = .7f; Rows.Set(row, 2, v); v = Rows.Get(row, 7); v.w = on * Mathf.Lerp(12, 26, rage); Rows.Set(row, 7, v); v = Rows.Get(row, 1); v.w = (1 - lampDie) * Mathf.Lerp(.02f, .8f, rage); Rows.Set(row, 1, v);
-            Rows.Set(row, 51, Vector4.Lerp(new Vector4(1, .50f, .14f, 1), new Vector4(1, .24f, .05f, 1), rage)); Rows.Set(row, 52, new Vector4(Lamp.x, Lamp.y, Lamp.z, on * Mathf.Lerp(3.5f, 8, rage)));
+            var v = Rows.Get(row, 2); v.x = Mathf.Lerp(.55f, 1.5f, rage); v.y = 1 + (b.dead ? .5f : 1) * .85f; v.w = .7f; Rows.Set(row, 2, v); v = Rows.Get(row, 7); v.w = on * Mathf.Lerp(1.2f, 3, rage); Rows.Set(row, 7, v); v = Rows.Get(row, 1); v.w = (1 - lampDie) * Mathf.Lerp(.02f, 1.6f, rage); Rows.Set(row, 1, v);
+            Rows.Set(row, 51, Vector4.Lerp(new Vector4(1, .27f, .03f, 1), new Vector4(1, .13f, .015f, 1), rage)); Rows.Set(row, 52, new Vector4(Lamp.x, Lamp.y, Lamp.z, on * Mathf.Lerp(1, 2.4f, rage)));
         }
 
         // ---- water and sparks ----

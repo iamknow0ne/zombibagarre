@@ -1,6 +1,6 @@
 """Bigger pieces of clothing and kit put together from kit.py: pockets, collars, scarves, packs, caps, holsters, gloves."""
 import numpy as np, mh, own, sew
-from cloth import relax_uv, calm
+from cloth import relax_uv, calm, iron
 from mh import IDX, NAMES
 from kit import *
 from scipy.spatial import cKDTree
@@ -30,8 +30,8 @@ def tailor_uv(c, V, F, W):
         FT.append(g)
     return np.array(T), FT
 
-def sewn(c, name, spec, col, tex, detail, dscale=5., kind=CLOTH, thick=.004, wear=.35, tails=None, **k):
-    V, F, T, FT = sew.garment(c, name, spec); W = sew.skin(c, V); T, FT = tailor_uv(c, V, F, W); T, FT = relax_uv(V, F, T, FT, say=c.id + ' ' + name); h = J(c, 'hips')[1]; W = calm(V, F, W, h + .04, h - .10)
+def sewn(c, name, spec, col, tex, detail, dscale=5., kind=CLOTH, thick=.004, wear=.20, tails=None, **k):
+    V, F, T, FT = sew.garment(c, name, spec); W0 = sew.skin(c, V); V = iron(V, F, J(c, 'hips'), J(c, 'spine')[1], seed=len(c.id), arm=W0[:, [i for i, m in enumerate(NAMES) if m[:3] in ('arm', 'for', 'han')]].sum(1)); W = sew.skin(c, V); T, FT = tailor_uv(c, V, F, W); T, FT = relax_uv(V, F, T, FT, say=c.id + ' ' + name); h = J(c, 'hips')[1]; W = calm(V, F, W, h + .04, h - .10)
     if tails: W = tails(V, W)
     # give the cloth a turned edge and an inside
     N = mh.normals(V, F); n = len(V); rim = [e for e, m in edges(F).items() if m == 1]; r = rims(F); inner = V - N * thick; m = {v: n + i for i, v in enumerate(r)}; ring2 = V[r] - N[r] * thick - (V[r] - V[r]).copy(); V2 = np.vstack([V, ring2]); F2 = [list(f) for f in F]; FT2 = [list(f) for f in FT]; T2 = np.vstack([T, np.zeros((len(r), 2))]); own_ = {frozenset((a, b)): (a, b) for f in F for a, b in zip(f, f[1:] + f[:1])}

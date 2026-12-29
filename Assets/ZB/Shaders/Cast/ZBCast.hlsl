@@ -175,22 +175,24 @@ void CastSurf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV0, 
         float4 gc = zbRow(Row, 51); float4 gn = zbNoise(rest * 2.1 + seed + (n2.rgb - .5) * .06); float cr = smoothstep(.86, 1.0, gn.g - (1 - n3.g) * .10) * smoothstep(.50, .70, n1.r + (n2.r - .5) * .4);
         if (kind == K_SKIN) { Emis += gc.rgb * cr * cr * r1.w * 9; alb = lerp(alb, float3(.06, .02, .01), smoothstep(.1, .6, cr) * .7); }
         else Emis += gc.rgb * cr * cr * r1.w * 1.6;
-        float4 lp = zbRow(Row, 52);   // a lamp inside the body lights what is around it
-        if (lp.w > .01) { float3 to = lp.xyz - rest; float q = dot(to, to); Emis += gc.rgb * alb * lp.w * 1.1 / (1 + q * 260) * saturate(1.15 - q * 6); }
+        float4 lp = zbRow(Row, 52);   // a lamp inside the body lights what is around it, as strongly by day as by night
+        if (lp.w > .01) { float3 to = lp.xyz - rest; float q = dot(to, to); Emis += gc.rgb * (alb + .03) * lp.w * 7 / (1 + q * 150) * saturate(1.15 - q * 7) * GetInverseCurrentExposureMultiplier(); }
     }
+    if (r1.w > .01 && kind == K_EYE) { float4 lp = zbRow(Row, 52); float3 to = lp.xyz - rest; if (lp.w > .01 && dot(to, to) < .02) Emis += (zbRow(Row, 51).rgb + .01) * lp.w * .85 * GetInverseCurrentExposureMultiplier(); }
     // ---- charred, frozen, electrified ----
     if (r1.x > .01)
     {
         float k = smoothstep(1.02 - r1.x * 1.1, 1.22 - r1.x * 1.0, n2.r * .7 + n1.r * .5);
         alb = lerp(alb, float3(.012, .010, .009) * (.5 + n3.r), k); sm = lerp(sm, .28 + .3 * n3.g, k); sss *= 1 - k; bump += (n3.rgb - .5) * k * 1.2; met *= 1 - k;
-        Emis += float3(2.6, .55, .06) * smoothstep(.86, .98, n2.g + n3.g * .12) * k * r1.x * 3;
+        // embers: a few patches that glow and fade, not a net over the whole body
+        float br = zbNoise(rest * .9 + seed.yzx + float3(0, _TimeParameters.x * .05, _TimeParameters.x * .03)).r; Emis += float3(1, .17, .012) * smoothstep(.90, 1.0, n2.g + n3.g * .10) * smoothstep(.50, .72, br) * k * r1.x * 1.6 * GetInverseCurrentExposureMultiplier();
     }
     if (r1.y > .01)
     {
         float k = smoothstep(1.0 - r1.y * 1.05, 1.25 - r1.y, n2.g * .5 + n1.r * .4 + saturate(N.y) * .25 + n3.g * .15);
         alb = lerp(alb, float3(.62, .74, .82) * (.75 + .4 * n3.g), k * .88); sm = lerp(sm, .55 + .35 * n3.a, k); bump += (n3.gab - .5) * k; met *= 1 - k;
     }
-    if (r1.z > .01) { float z = zbNoise(rest * 2.3 + float3(0, _TimeParameters.x * 3.1, _TimeParameters.x * 2.3)).g; Emis += float3(1.6, 3.2, 7) * smoothstep(.86, .99, z) * r1.z * 6; }
+    if (r1.z > .01) { float z = zbNoise(rest * 2.3 + float3(0, _TimeParameters.x * 3.1, _TimeParameters.x * 2.3)).g; float on = smoothstep(.42, .60, zbNoise(rest * 1.1 + floor(_TimeParameters.x * 14) * .37).r); Emis += float3(.30, .62, 1.5) * smoothstep(.90, .995, z) * on * r1.z * 2.2 * GetInverseCurrentExposureMultiplier(); }
 
     // ---- hand over ----
     nx = clamp(nx, -1.4, 1.4); float3 T = normalize(TAN), B = normalize(BIT);

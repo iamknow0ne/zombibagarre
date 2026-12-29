@@ -24,13 +24,23 @@ namespace ZB.Cast
             ["dredger"] = new Kind { looks = new[] { "dredger" }, scale = 2.1f, width = 1.7f, heavy = true, uniform = true, crooked = .1f, nerves = .4f, tatter = .6f, blood = .25f, sick = 1, eyes = 1, glow = .02f, glowColour = Ember },
         };
 
+        // Who walks the streets of each town. A town that is not listed gets everybody's usual looks.
+        //   CastPool.theme = "port-des-cendres"   to choose; left empty, the town being played (Run.town) decides.
+        public static string theme = "";
+        static readonly Dictionary<string, string[]> Local = new Dictionary<string, string[]>
+        {
+            ["port-des-cendres/walker"] = new[] { "oilskin", "waders", "sailor", "stevedore", "hivis", "customs", "oilskin", "waders", "sailor", "stevedore", "hivis", "customs", "worker", "jumper", "farmer", "biker", "grandpa", "casual", "shirtless", "jogger" },
+            ["port-des-cendres/runner"] = new[] { "sailor", "stevedore", "lean", "sprinter", "racer" },
+        };
+        public static string[] Looks(string kind) { return Local.TryGetValue((theme != "" ? theme : Run.town) + "/" + kind, out var l) ? l : Kinds[kind].looks; }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Plug() { free.Clear(); fallen.Clear(); leaving.Clear(); Make.Foe = Foe; }
 
         public static Body Foe(string kind, int seed)
         {
-            CastSystem.Ready(); if (!Kinds.TryGetValue(kind, out var k)) { Debug.LogError("cast: no such kind " + kind); k = Kinds["walker"]; }
-            var b = Take(k.looks[(int)((uint)(seed * 2654435761u) % (uint)k.looks.Length)]); b.gameObject.SetActive(true); b.Rise(kind, seed, k); return b;
+            CastSystem.Ready(); if (!Kinds.TryGetValue(kind, out var k)) { Debug.LogError("cast: no such kind " + kind); k = Kinds[kind = "walker"]; }
+            var l = Looks(kind); var b = Take(l[(int)((uint)(seed * 2654435761u) % (uint)l.Length)]); b.gameObject.SetActive(true); b.Rise(kind, seed, k); return b;
         }
         // for line-ups: this very look
         public static FoeBody Exact(string look, string kind, int seed) { CastSystem.Ready(); var b = Take(look); b.gameObject.SetActive(true); b.Rise(kind, seed, Kinds[kind]); return b; }
@@ -50,8 +60,8 @@ namespace ZB.Cast
         public static IEnumerator Warm(int perLook = 2)
         {
             CastSystem.Ready(); Gore.Warm(); yield return null; var done = new HashSet<string>();
-            foreach (var k in Kinds.Values) foreach (var l in k.looks)
-            { if (!done.Add(l)) continue; Wardrobe.Look(l); yield return null; int n = l == "warden" || l == "dredger" ? 1 : k.looks.Length > 6 ? perLook : perLook * 2 + 1; for (int i = 0; i < n; i++)   // rare looks turn up more often each
+            bool port = (theme != "" ? theme : Run.town) == "port-des-cendres"; foreach (var kv in Kinds) if (kv.Key != (port ? "warden" : "dredger")) foreach (var l in Looks(kv.Key))   // each town warms its own boss
+            { if (!done.Add(l)) continue; Wardrobe.Look(l); yield return null; int n = l == "warden" || l == "dredger" ? 1 : Looks(kv.Key).Length > 6 ? perLook : perLook * 2 + 1; for (int i = 0; i < n; i++)   // rare looks turn up more often each
                 { Return(FoeBody.Make(Wardrobe.Look(l), 0)); yield return null; } }
         }
 

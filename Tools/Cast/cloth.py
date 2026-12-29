@@ -43,3 +43,19 @@ def calm(V, F, W, y0, y1, rounds=40):
         for m in ('foot', 'toe'): W[:, j] += W[:, IDX[m + s]]; W[:, IDX[m + s]] = 0
     for _ in range(rounds): W = W * (1 - k) + (A @ W) * k
     return W
+
+def iron(V, F, cen, waist, rounds=34, top=5, folds=9, deep=.016, seed=0, arm=None):
+    """Takes the fine ripple out of simulated cloth, which reads as stretched streaks, and leaves a few soft folds that open towards the hem."""
+    c = {}
+    for f in F:
+        for a, b in zip(f, list(f[1:]) + [f[0]]): k = (min(a, b), max(a, b)); c[k] = c.get(k, 0) + 1
+    E = np.array(list(c)); once = np.array([c[tuple(e)] == 1 for e in E]); n = len(V)
+    def avg(E): A = coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), (n, n)).tocsr(); return diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A
+    A, B = avg(E), avg(E[once]); rim = np.zeros(n, bool); rim[E[once].ravel()] = True; V = V.copy(); low = np.clip((waist - V[:, 1]) / .05, 0, 1); low = low * (1 - np.clip((arm if arm is not None else 0 * low) * 2, 0, 1)); L = max(waist - V[:, 1].min(), .05)
+    t0 = np.clip((waist - V[:, 1]) / L, 0, 1); r0 = np.hypot(V[:, 0] - cen[0], V[:, 2] - cen[2])
+    for i in range(rounds):   # rims are smoothed along themselves only; shrink and grow by turns, so nothing gets thinner
+        for g in (.55, -.56): D = np.where(rim[:, None], B @ V, A @ V) - V; V = V + D * g * (low if i >= top else np.maximum(low, .8))[:, None]
+    # what is left of the narrowest folds: plain averaging of the distance from the axis, a little
+    for i in range(10): D = np.where(rim[:, None], B @ V, A @ V) - V; V = V + D * .5 * low[:, None]
+    d = V - np.asarray(cen); r = np.hypot(d[:, 0], d[:, 2]); u = np.stack([d[:, 0] / r, 0 * r, d[:, 2] / r], 1); V += u * (np.maximum(r0 - r, 0) * .0 + .006 * low)[:, None]
+    a = np.arctan2(d[:, 0], d[:, 2]); ph = np.random.RandomState(seed).rand(4) * 6.28; w = np.cos(a * folds + ph[0] + .5 * np.sin(a * 2 + ph[1])) * .65 + np.cos(a * (folds * 2 - 5) + ph[2]) * .25 + np.cos(a * 4 + ph[3]) * .3; V += u * (deep * w * t0 ** .9 * low)[:, None]; return V

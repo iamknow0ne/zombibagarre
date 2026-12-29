@@ -68,7 +68,7 @@ namespace ZB.Cast
         public static string Snap(string name, int w = 1440, int h = 810) { return Save(Take(w, h), name); }
 
         // ---- people ----
-        public static void Clear() { foreach (var x in Resources.FindObjectsOfTypeAll<CapsuleBody>()) if (x.gameObject.scene.IsValid()) Object.DestroyImmediate(x.gameObject); foreach (var x in Resources.FindObjectsOfTypeAll<WeaponModel>()) if (x.gameObject.scene.IsValid() && !x.transform.parent) Object.DestroyImmediate(x.gameObject); foreach (var p in Resources.FindObjectsOfTypeAll<Person>()) if (p && p.gameObject.scene.IsValid() && !on.Contains(p)) { CastSystem.Leave(p); Object.DestroyImmediate(p.gameObject); } foreach (var b in on) if (b) { if (b is FoeBody f) { f.gameObject.SetActive(true); CastSystem.Leave(f); Object.DestroyImmediate(f.gameObject); } else Object.DestroyImmediate(b.gameObject); } on.Clear(); CastPool.Clear(); }
+        public static void Clear() { foreach (var x in Resources.FindObjectsOfTypeAll<CapsuleBody>()) if (x.gameObject.scene.IsValid()) Object.DestroyImmediate(x.gameObject); foreach (var x in Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None)) if (x.name == "severed" || x.name == "lump") x.gameObject.SetActive(false); foreach (var x in Resources.FindObjectsOfTypeAll<WeaponModel>()) if (x.gameObject.scene.IsValid() && !x.transform.parent) Object.DestroyImmediate(x.gameObject); foreach (var p in Resources.FindObjectsOfTypeAll<Person>()) if (p && p.gameObject.scene.IsValid() && !on.Contains(p)) { CastSystem.Leave(p); Object.DestroyImmediate(p.gameObject); } foreach (var b in on) if (b) { if (b is FoeBody f) { f.gameObject.SetActive(true); CastSystem.Leave(f); Object.DestroyImmediate(f.gameObject); } else Object.DestroyImmediate(b.gameObject); } on.Clear(); CastPool.Clear(); }
         static Body Bring(string who, int seed, Vector3 at, float yaw)
         {
             if (who.StartsWith("hero:")) { var w = who.Substring(5).Split('+'); var h = (HeroBody)HeroBody.Make(w[0]); h.transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); h.Drive(Vector3.zero, h.transform.forward, at + h.transform.forward * 8 + Vector3.up * 1.4f, 0); if (w.Length > 1) h.Hold(Prop(w[1]), w[1] == "pair" || w[1] == "dual" ? Prop(w[1]) : null); on.Add(h); return h; }
@@ -114,15 +114,15 @@ namespace ZB.Cast
         // Close day head "postman" 20
         public static IEnumerator Close(string light, string part, string who, float yaw = 0, float far = 1)
         {
-            Studio(light); Clear(); var b = Bring(who, 1, Vector3.zero, 0); Run(.5f); yield return null; var t = part == "head" ? b.head.position + Vector3.up * .07f : part == "hand" ? b.handR.position : part == "handL" ? b.handL.position : part == "feet" ? new Vector3(0, .15f, 0) : b.chest.position; Look("portrait", t, yaw, far); yield return Snap("close_" + part + "_" + who.Replace(':', '_'), 1200, 900);
+            Studio(light); Clear(); var b = Bring(who, 1, Vector3.zero, 0); if (part == "lamp") b.Act("open"); Run(part == "lamp" ? 1.2f : .5f); yield return null; var t = part == "head" ? b.head.position + Vector3.up * .07f : part == "hand" ? b.handR.position : part == "handL" ? b.handL.position : part == "lamp" ? ((FoeBody)b).dredger.lamp.position : part == "feet" ? new Vector3(0, .15f, 0) : b.chest.position; Look("portrait", t, yaw, far); yield return Snap("close_" + part + "_" + who.Replace(':', '_'), 1200, 900);
         }
 
         // Strip day side walker 3 attack 10
         public static IEnumerator Strip(string light, string view, string who, int seed, string action, int frames = 10)
         {
             Studio(light); Clear(); var b = Bring(who, seed, Vector3.zero, 0); Run(.5f); var hit = new Hit { amount = 40, force = 60, dir = -Vector3.forward, normal = Vector3.forward, limb = Limb.Chest };
-            float len = 1.4f; Vector3 v = Vector3.zero; bool dies = false;
-            if (action.StartsWith("walk") || action.StartsWith("run")) { v = Vector3.forward * (action.StartsWith("walk") ? .8f : 3.6f); Run(.8f, _ => Go(b, v)); }
+            if (action.StartsWith("rage-")) { action = action.Substring(5); ((FoeBody)b).dredger.Rage = 1; Run(1.5f); } float len = 1.4f; Vector3 v = Vector3.zero; bool dies = false;
+            if (action == "crawl") { hit.type = Dmg.Blade; b.Sever(Limb.ThighL, hit); v = Vector3.forward * .35f; Run(1.6f, _ => Go(b, v)); len = 2.4f; } else if (action.StartsWith("walk") || action.StartsWith("run")) { v = Vector3.forward * (action.StartsWith("walk") ? .8f : 3.6f); Run(.8f, _ => Go(b, v)); }
             else if (action == "die") { Go(b, v = Vector3.forward * 1.2f); Run(.8f, _ => Go(b, v)); hit.point = b.chest.position; hit.force = 90; b.Die(hit); dies = true; len = 1.8f; }
             else if (action == "flinch") { hit.point = b.chest.position; hit.limb = Limb.ArmL; b.Flinch(hit); len = 1; }
             else len = b.Act(action);

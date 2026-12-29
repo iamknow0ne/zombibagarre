@@ -65,10 +65,13 @@ namespace ZB.Cast
             actLen = len; return len / rate;
         }
         void Clip(string n, float quick, out float len) { act = Motions.Id(n); if (act < 0) { len = .5f; return; } actRate *= quick; len = Motions.clips[act].Length / quick; }
+        // Every recorded swing lands somewhere else in its take. Here the blow always falls at the same share of the action: a short, quick wind-up, then the follow-through.
+        float Share => hold.pair ? .29f : .34f;
+        float Blow(float t, float len, float hit) { if (hit <= 0) return t; float c = Share * len, from = Mathf.Max(0, hit - c * 2.1f); return t < c ? Mathf.Lerp(from, hit, Mathf.Pow(t / c, 1.2f)) : Mathf.Lerp(hit, len, (t - c) / (len - c)); }
         // when a throw leaves the hand or a blow lands, in seconds from the start of the action
         public float ContactTime(string a)
         {
-            string n = a == "throw" ? "hthrow" : a.StartsWith("melee") && hold != null && hold.melee ? hold.strike + a[5] : a; int c = Motions.Id(n); if (c < 0) return .25f; return Motions.clips[c].hit / (a == "throw" ? 1.7f : hold != null && hold.melee ? hold.strikeRate : 1);
+            string n = a == "throw" ? "hthrow" : a.StartsWith("melee") && hold != null && hold.melee ? hold.strike + a[5] : a; int c = Motions.Id(n); if (c < 0) return .25f; if (hold != null && hold.melee && a != "throw" && Motions.clips[c].hit > 0) return Share * Motions.clips[c].Length / hold.strikeRate; return Motions.clips[c].hit / (a == "throw" ? 1.7f : hold != null && hold.melee ? hold.strikeRate : 1);
         }
         void Roll() { var v = speed; v.y = 0; if (v.sqrMagnitude > .1f) transform.rotation = Quaternion.LookRotation(v); }   // the dive goes where the hero is going
 
@@ -107,7 +110,7 @@ namespace ZB.Cast
             actAt += dt * (act >= 0 ? 1 : actRate); float t = act >= 0 ? actAt * actRate : actAt, len = act >= 0 ? Motions.clips[act].Length : actLen, left = act >= 0 ? (len - t) / actRate : (actLen - actAt) / actRate;
             bool strike = striking; float tail = strike ? .2f : .16f; actW = Mathf.MoveTowards(actW, left > tail ? 1 : 0, dt * (left > tail ? (acting == "dodge" ? 14 : strike ? 11 : 8) : 1 / tail));
             if (left <= 0) { acting = ""; striking = false; act = -1; actW = 0; full = false; return; }
-            if (act < 0) return; bool legs = full && !(strike && pace.magnitude > 1.2f); l[n++] = new Lay { clip = act, time = Mathf.Min(t, len), weight = Mathf.SmoothStep(0, 1, actW), mask = legs ? Mask.All : Mask.Upper };
+            if (act < 0) return; bool legs = full && !(strike && pace.magnitude > 1.2f); l[n++] = new Lay { clip = act, time = strike && hold != null && hold.melee ? Blow(Mathf.Min(t, len), len, Motions.clips[act].hit) : Mathf.Min(t, len), weight = Mathf.SmoothStep(0, 1, actW), mask = legs ? Mask.All : Mask.Upper };
         }
 
         // ---- above the belt ----
