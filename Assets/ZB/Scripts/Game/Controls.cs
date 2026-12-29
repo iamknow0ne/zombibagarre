@@ -153,7 +153,9 @@ namespace ZB
         // Raw code of what is bound: 0 nothing, below 1000 a Key, 1000 on a mouse button, 2000 on a pad button.
         public static int CodeOf(Do a, bool pad) { var b = binds[(int)a]; return pad ? b.pad : b.a != 0 ? b.a : b.b; }
         // For prompts: the button of the device in hand.
-        public static string Prompt(Do a) { var b = binds[(int)a]; return Run.device == "gamepad" ? Name(b.pad) : Name(b.a != 0 ? b.a : b.b); }
+        // On touch a button has no name, only a picture: that is what the notes speak of.
+        static string Drawn(Do a) { bool fr = Ui.Txt.French; return a == Do.Dodge ? fr ? "Le coureur" : "The runner" : a == Do.View ? fr ? "la caméra" : "the camera" : a == Do.Focus ? fr ? "L’œil" : "The eye" : a == Do.Melee ? fr ? "le poing" : "the fist" : null; }
+        public static string Prompt(Do a) { if (Run.device == "touch" && Drawn(a) is string drawn) return drawn; var b = binds[(int)a]; return Run.device == "gamepad" ? Name(b.pad) : Name(b.a != 0 ? b.a : b.b); }
         public static string NameOf(Do a)
         {
             var b = binds[(int)a]; string s = Name(b.a); if (b.b != 0) s += (s == "" ? "" : ", ") + Name(b.b); if (b.pad != 0) s += (s == "" ? "" : ", ") + Name(b.pad); return s;

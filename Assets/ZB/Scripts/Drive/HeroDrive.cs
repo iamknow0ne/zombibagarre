@@ -27,7 +27,7 @@ namespace ZB.Play
             if (boarding < BoardTime)
             {
                 float k = Mathf.SmoothStep(0, 1, Boarded); transform.SetPositionAndRotation(Vector3.Lerp(boardFrom, c.Seat, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * .12f, Quaternion.Slerp(boardTurn, c.transform.rotation, k)); facing = c.Heading; Aim(); body.Drive(Vector3.zero, facing, aimPoint, 0); c.Drive(dt, true, Vector3.zero, Vector2.zero, false); Publish();
-                if (boarding + dt >= BoardTime) { c.Door(0, false); c.Slam(); c.StartUp(); if (!told) { told = true; Ev.Note(c.kind.name, Controls.Prompt(Do.Dodge) + " handbrake, " + Controls.Prompt(Do.Melee) + " horn, " + Controls.Prompt(Do.Interact) + " to get out||" + Controls.Prompt(Do.Dodge) + " frein à main, " + Controls.Prompt(Do.Melee) + " klaxon, " + Controls.Prompt(Do.Interact) + " pour descendre"); } }
+                if (boarding + dt >= BoardTime) { c.Door(0, false); c.Slam(); c.StartUp(); if (!told) { told = true; if (Run.device == "touch") Ev.Note(c.kind.name, "P is the handbrake. The open door lets you out.||P est le frein à main. La porte ouverte vous fait descendre."); else Ev.Note(c.kind.name, Controls.Prompt(Do.Dodge) + " handbrake, " + Controls.Prompt(Do.Melee) + " horn, " + Controls.Prompt(Do.Interact) + " to get out||" + Controls.Prompt(Do.Dodge) + " frein à main, " + Controls.Prompt(Do.Melee) + " klaxon, " + Controls.Prompt(Do.Interact) + " pour descendre"); } }
                 return;
             }
             bool pointing = Run.view == View.Top || Run.device == "touch"; var v = Controls.move; c.Drive(dt, pointing, pointing ? Cams.Flatten(v) : Vector3.zero, v, Controls.Held(Do.Dodge)); if (!car) { Publish(); return; }      // it went into the harbour or blew up under us

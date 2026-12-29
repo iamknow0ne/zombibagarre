@@ -29,6 +29,8 @@ namespace ZB
             var g = new GameObject("block") { layer = Layer.Debris }; g.transform.SetParent(transform, false); var b = new Block { g = g, f = g.AddComponent<MeshFilter>(), r = g.AddComponent<MeshRenderer>(), c = g.AddComponent<BoxCollider>(), b = g.AddComponent<Rigidbody>() };
             b.b.isKinematic = true; b.b.maxDepenetrationVelocity = 4; b.b.interpolation = RigidbodyInterpolation.Interpolate; g.SetActive(false); return b;
         }
+        // What the rehearsal behind the loading page threw about must not lie in the square.
+        public static void Tidy() { if (!I) return; foreach (var b in I.blocks) { b.live = false; b.b.isKinematic = true; b.g.SetActive(false); } foreach (var s in new[] { I.glass, I.stone, I.wood }) s.count = s.head = s.moving = 0; }
         Block Take() { var b = blocks[next]; next = (next + 1) % blocks.Count; b.g.SetActive(true); b.live = true; b.age = 0; b.b.isKinematic = false; b.c.enabled = true; return b; }
 
         // A part of a house or a prop goes flying as it is.

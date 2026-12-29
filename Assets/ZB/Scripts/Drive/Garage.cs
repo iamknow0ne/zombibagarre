@@ -29,7 +29,7 @@ namespace ZB.Play
             {
                 Cams.ForgetDrift(); Cams.Drift(.02f); var c = Car.Create(k.id, lens.position + Geo.Flat(lens.forward).normalized * 8 + Vector3.down * 1.4f, Geo.Yaw(lens.forward) + 150, Car.Paints[1]); if (!c) continue; yield return null; var show = c.Rehearse(); while (show.MoveNext()) { Cams.Drift(.005f); yield return null; } Destroy(c.gameObject); yield return null;
             }
-            var b = new Bounds(lens.position + lens.forward * 7, Vector3.one); foreach (Surf s in System.Enum.GetValues(typeof(Surf))) { Rubble.Chunks(b, Vector3.up, s, 3); yield return null; } Rubble.Glass(b, Vector3.up, 6); for (int i = 0; i < 12; i++) { Cams.Drift(.005f); yield return null; } Fx.Clear();
+            var b = new Bounds(lens.position + lens.forward * 7, Vector3.one); foreach (Surf s in System.Enum.GetValues(typeof(Surf))) { Rubble.Chunks(b, Vector3.up, s, 3); yield return null; } Rubble.Glass(b, Vector3.up, 6); for (int i = 0; i < 12; i++) { Cams.Drift(.005f); yield return null; } Rubble.Tidy(); Fx.Clear();
         }
 
         void Update()
@@ -46,7 +46,7 @@ namespace ZB.Play
         // ---------- the prompt: hooked into Match.Tick, before the shops and the people ----------
         public static bool Tick(float dt)
         {
-            var h = Hero.I; if (!on || !I || !h || !h.Alive || h.Hooking || h.OnRoof) return false; if (h.Riding) { I.nearFor += dt; Run.hint = I.nearFor < 5 || Run.device == "touch" || h.car.stage >= 3 ? Key("getout") + " Get out||Descendre" : ""; return true; }
+            var h = Hero.I; if (!on || !I || !h || !h.Alive || h.Hooking || h.OnRoof) return false; if (h.Riding) { I.nearFor += dt; Run.hint = h.car.fuel <= 0 ? Key("getout") + " Tank empty, get out||Réservoir vide, descendez" : I.nearFor < 5 || Run.device == "touch" || h.car.stage >= 3 ? Key("getout") + " Get out||Descendre" : ""; return true; }
             I.near = null; float best = 1.25f; foreach (var c in Car.all) { if (!c.Runs || c.driven) continue; var o = c.transform.InverseTransformPoint(h.Pos); var half = c.Half; float dx = Mathf.Max(0, Mathf.Abs(o.x) - half.x), dz = Mathf.Max(0, Mathf.Abs(o.z) - half.z), d = Mathf.Sqrt(dx * dx + dz * dz); if (d < best && Mathf.Abs(o.y) < 1.3f) { best = d; I.near = c; } }
             if (!I.near) return false; Teach(); I.nearFor = 0; Run.hint = Key("car") + " Drive||Conduire"; if (Controls.Take(Do.Interact, .2f)) { h.Board(I.near); Run.hint = ""; } return true;
         }
@@ -82,7 +82,7 @@ namespace ZB.Play
         static Material Dyed(Material m, int colour) { string k = m.name + colour; if (dyed.TryGetValue(k, out var d) && d) return d; d = new Material(m) { name = m.name }; d.SetColor("_BaseColor", Car.Paints[colour]); return dyed[k] = d; }
 
         // ---------- a new night ----------
-        void Clear() { foreach (var c in new List<Car>(Car.all)) if (c) Destroy(c.gameObject); foreach (var g in hidden) if (g) g.SetActive(true); hidden.Clear(); near = null; }
+        void Clear() { foreach (var c in new List<Car>(Car.all)) if (c) { c.gameObject.SetActive(false); Destroy(c.gameObject); } foreach (var g in hidden) if (g) g.SetActive(true); hidden.Clear(); near = null; }
 
         // Takes a few parked cars with room to pull out, the first not far from the start, the others well apart.
         void Open()

@@ -64,7 +64,9 @@ namespace ZB
         {
             var h = Hero.I; if (dt <= 0) return; if (bothViews && (switchIn -= dt) <= 0) { switchIn = Rng.Range(8f, 20f); Cmd.SwitchView(""); }
             if ((thinkIn -= dt) <= 0) { thinkIn = Mathf.Lerp(.55f, .16f, skill); Pick(h); Plan(h); } if ((wanderTo -= dt) <= 0) { wanderTo = .5f; wander = Rng.Bell * (1 - skill) * 7; }
-            if (!sit && Asked && Stunt(h, dt)) return; Point(h, dt); Escape(h); Fight(h); Steer(h, dt); if (!sit && Asked) Up(h, dt);
+            if (!sit && Asked && Stunt(h, dt)) return;
+            // got in by accident, holding "use" for a crate
+            if (h.Riding) { feed.Hold(Do.Interact, Time.frameCount % 8 < 3); return; } Point(h, dt); Escape(h); Fight(h); Steer(h, dt); if (!sit && Asked) Up(h, dt);
         }
         // Now and then what a player would try as well: a car that stands near, for a quarter of a minute, and a roof when they press.
         static float carFor, carIn = 40, roofIn = 25, roofFor; static int carWave = -1; public static int rides, climbs; static bool seated; static Vector3 roofWay;
