@@ -36,7 +36,7 @@ namespace ZB.Cast
         public void Living(Color skin, Color hair) { Rows.Set(row, 0, new Vector4(0, 0, .25f, .37f)); Rows.Set(row, 7, new Vector4(skin.r, skin.g, skin.b, 0)); Rows.Set(row, 6, new Vector4(hair.r, hair.g, hair.b, 1)); Rows.Set(row, 2, new Vector4(0, 1, 0, -1)); }
         public void Dye(Color upper, Color lower, Color head, bool on)
         {
-            float k = on ? .8f : 0; Vector4 Worn(Color c) { float g = c.r * .3f + c.g * .59f + c.b * .11f; return new Vector4(Mathf.Lerp(g, c.r, .7f) * .78f, Mathf.Lerp(g, c.g, .7f) * .78f, Mathf.Lerp(g, c.b, .7f) * .78f, k); }     // a colour that has been out in the rain
+            float k = on ? .8f : 0; Vector4 Worn(Color c) { float g = c.r * .3f + c.g * .59f + c.b * .11f; return new Vector4(Mathf.Lerp(g, c.r, .5f) * .72f, Mathf.Lerp(g, c.g, .5f) * .72f, Mathf.Lerp(g, c.b, .5f) * .72f, k); }     // a colour that has been out in the rain
             Rows.Set(row, 55, Worn(upper)); Rows.Set(row, 56, Worn(lower)); Rows.Set(row, 57, Worn(head));
         }
 
