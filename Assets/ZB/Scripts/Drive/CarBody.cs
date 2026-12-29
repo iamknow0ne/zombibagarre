@@ -129,14 +129,21 @@ namespace ZB.Play
 
         // ---------- dents: the sheet itself is pushed in ----------
         class Sheet { public Mesh mesh; public Vector3[] p, p0, n; public Transform t; } readonly Dictionary<string, Sheet> sheets = new Dictionary<string, Sheet>(); static readonly string[] soft = { "shell", "hood", "boot", "doorL", "doorR", "bumpF", "bumpB" };
+        // A panel's own copy, made the first time it is needed. While the engine starts they are made one a frame, so the first crash costs nothing.
+        Sheet Soft(string n, Renderer r)
+        {
+            if (sheets.TryGetValue(n, out var s)) return s; var mf = r.GetComponent<MeshFilter>(); s = sheets[n] = new Sheet { mesh = Instantiate(mf.sharedMesh), t = r.transform }; s.mesh.MarkDynamic(); s.p = s.mesh.vertices; s.p0 = (Vector3[])s.p.Clone(); s.n = s.mesh.normals; mf.sharedMesh = s.mesh; return s;
+        }
+        IEnumerator Soften() { foreach (var n in soft) { if (wrecked || !part.TryGetValue(n, out var r) || !r) continue; Soft(n, r); yield return null; } }
+        float dentAt;
         void Dent(Vector3 where, Vector3 way, float strength)
         {
             if (strength > 2.2f) Paint(Mark_.Scrape, where, way, Mathf.Lerp(.10f, .55f, strength / 15));
-            float deep = Mathf.Clamp(strength * .017f, .02f, .20f), wide = Mathf.Lerp(.45f, .95f, strength / 16); if (strength < 3) return; var d = Vector3.ClampMagnitude(way, 1);
+            float deep = Mathf.Clamp(strength * .017f, .02f, .20f), wide = Mathf.Lerp(.45f, .95f, strength / 16); if (strength < 3 || Time.time < dentAt && strength < 9) return; dentAt = Time.time + .10f; var d = Vector3.ClampMagnitude(way, 1);
             foreach (var n in soft)
             {
                 if (!part.TryGetValue(n, out var r) || !r.gameObject.activeInHierarchy || r.bounds.SqrDistance(where) > wide * wide) continue;
-                if (!sheets.TryGetValue(n, out var s)) { var mf = r.GetComponent<MeshFilter>(); s = sheets[n] = new Sheet { mesh = Instantiate(mf.sharedMesh), t = r.transform }; s.mesh.MarkDynamic(); s.p = s.mesh.vertices; s.p0 = s.mesh.vertices; s.n = s.mesh.normals; mf.sharedMesh = s.mesh; }
+                var s = Soft(n, r);
                 Vector3 c = s.t.InverseTransformPoint(where), w = s.t.InverseTransformDirection(d); float inv = 1 / (wide * wide); bool any = false;
                 for (int i = 0; i < s.p.Length; i++)
                 {
