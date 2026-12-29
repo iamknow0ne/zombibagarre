@@ -64,7 +64,7 @@ namespace ZB.Play
         readonly Dictionary<string, Color> shines = new Dictionary<string, Color>();
         void Shine(string n, Color c) { if (!glow.TryGetValue(n, out var m) || shines.TryGetValue(n, out var was) && was == c) return; shines[n] = c; m.SetColor(Glow, c); }
 
-        public static float Bright = 700;
+        public static float Bright = 430;
         // Both headlamps are one light with two pools in it: half the cost, and only one shadow to draw.
         void Beam()
         {

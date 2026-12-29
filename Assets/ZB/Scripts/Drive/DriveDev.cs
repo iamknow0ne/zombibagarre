@@ -38,6 +38,10 @@ namespace ZB
         static IEnumerator Hold(float x, float y, float s, bool brake) { Controls.feed = feed; for (float t = 0; t < s; t += Time.deltaTime) { feed.Clear(); feed.move = new Vector2(x, y); feed.Hold(Do.Dodge, brake); yield return null; } feed.Clear(); Controls.feed = null; }
 
         public static string Line(string kind = "walker", int n = 6, float ahead = 14) { var c = Hero.I.car; if (!c) return "on foot"; int made = 0; for (int i = 0; i < n; i++) if (Waves.Extra(kind, c.Pos + c.Heading * (ahead + i * 1.3f) + c.transform.right * ((i % 3 - 1) * .8f))) made++; return made + " made"; }
+        // Straight ahead whatever the view, for so many seconds; then pictures from the first blow on.
+        public static string Ram(float seconds, string name = "ram", int n = 6, float every = .12f) { Host.StartCoroutine(Ramming(seconds)); if (n > 0) Host.StartCoroutine(OnBlow(name, n, every)); return "ok"; }
+        static IEnumerator Ramming(float s) { Controls.feed = feed; for (float t = 0; t < s && Hero.I && Hero.I.car; t += Time.deltaTime) { feed.Clear(); var d = Hero.I.car.Heading; var f = Cams.Forward; feed.move = Run.view == View.Top ? new Vector2(d.x * f.z - d.z * f.x, d.x * f.x + d.z * f.z) : Vector2.up; yield return null; } feed.Clear(); Controls.feed = null; }
+        static IEnumerator OnBlow(string name, int n, float every) { float was = Hero.I.car.health; int k = Car.runOver; for (float t = 0; t < 8 && Hero.I.car && Hero.I.car.health > was - 3 && Car.runOver == k; t += Time.deltaTime) yield return null; yield return Rolling(name, n, every); }
         public static string Still(string file) { Eye.file = file; return file; }
         public static string Film(string name, int n, float every) { Host.StartCoroutine(Rolling(name, n, every)); return "rolling"; }
         static IEnumerator Rolling(string name, int n, float every) { for (int i = 0; i < n; i++) { Eye.file = "Captures/" + name + i + ".jpg"; for (float t = 0; t < every; t += Time.deltaTime) yield return null; while (!string.IsNullOrEmpty(Eye.file)) yield return null; } }

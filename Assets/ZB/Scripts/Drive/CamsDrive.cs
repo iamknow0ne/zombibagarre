@@ -15,7 +15,7 @@ namespace ZB.Play
             float k = Mathf.Clamp01(ride), dt = Mathf.Max(real, 1e-4f); var c = h.car; var v = c ? Geo.Flat(c.velocity) : Vector3.zero; float fast = v.magnitude;
 
             // above
-            var a = shots[0]; var fwd = Geo.FromYaw(topYaw); var right = new Vector3(fwd.z, 0, -fwd.x); var want = v * .62f; want = fwd * Mathf.Clamp(Vector3.Dot(want, fwd), -5.2f, 4.2f) + right * Mathf.Clamp(Vector3.Dot(want, right), -7.5f, 7.5f);
+            var a = shots[0]; var fwd = Geo.FromYaw(topYaw); var right = new Vector3(fwd.z, 0, -fwd.x); var want = v * .62f; want = fwd * Mathf.Clamp(Vector3.Dot(want, fwd), -4.6f, 2.6f) + right * Mathf.Clamp(Vector3.Dot(want, right), -7.5f, 7.5f);
             ahead = Vector3.SmoothDamp(ahead, c ? want : Vector3.zero, ref aheadSpeed, .42f, 60, dt); a.focus = Vector3.Lerp(a.focus, follow + ahead + Vector3.up * .9f, k); rise = Mathf.Lerp(rise, 3.2f + fast * .36f, Geo.Ease(1.6f, real)); a.back = Mathf.Lerp(a.back, Mathf.Max(a.back, 14.5f) + rise, k); shots[0] = a;
 
             // behind: the picture turns back to the road when the player has not looked round for a while
