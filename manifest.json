@@ -1,1 +1,36 @@
-{"name": "Zombie Bagarre", "short_name": "Bagarre", "start_url": "./", "display": "standalone", "orientation": "any", "background_color": "#0b0d10", "theme_color": "#0b0d10", "icons": [{"src": "icon.png", "sizes": "256x256", "type": "image/png"}]}
+{
+  "name": "Zombie Bagarre",
+  "short_name": "Bagarre",
+  "theme_color": "#0b0d10",
+  "background_color": "#0b0d10",
+  "display": "standalone",
+  "start_url": "./",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "home-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "home-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "home-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/zombibagarre/",
+  "scope": "./",
+  "description": "Saint-Roch, trois heures du matin. Tiens les rues sous la pluie, vague après vague, jusqu’au Gardien de la cloche. Contient des scènes sanglantes.",
+  "lang": "fr",
+  "categories": [
+    "games"
+  ]
+}
