@@ -123,7 +123,8 @@ namespace ZB.Play
             beat++; var at = pos + face * 2.4f; Ev.Blast(at, 1.2f, Dmg.Blunt); Ev.Impact(at, Vector3.up, Vector3.down, Surf.Water, Dmg.Blunt); Cams.Bump(at, 5, .4f); int n = Raging ? 2 : beat == 2 ? 2 : 1;
             for (int i = 0; i < n && Horde.alive.Count < Horde.Most; i++)
             {
-                var p = Geo.FlatDistance(pos, Hero.I.Pos) > 8 ? Hero.I.Pos + Geo.FromYaw(Geo.Yaw(-face) + (beat - 2) * 70 + i * 50 + Rng.Range(-15f, 15f)) * Rng.Range(6f, 8f) : pos + Geo.FromYaw(Geo.Yaw(face) + 60 + (beat * 70 + i * 120) + Rng.Range(-15f, 15f)) * Rng.Range(4f, 7f);   // whoever keeps away finds them on that side if (Geo.FlatDistance(p, Hero.I.Pos) >= 3.5f) Waves.Call(beat == 3 ? "runner" : "walker", p);
+                var p = Geo.FlatDistance(pos, Hero.I.Pos) > 8 ? Hero.I.Pos + Geo.FromYaw(Geo.Yaw(-face) + (beat - 2) * 70 + i * 50 + Rng.Range(-15f, 15f)) * Rng.Range(6f, 8f) : pos + Geo.FromYaw(Geo.Yaw(face) + 60 + (beat * 70 + i * 120) + Rng.Range(-15f, 15f)) * Rng.Range(4f, 7f);   // whoever keeps away finds them on that side
+                if (Geo.FlatDistance(p, Hero.I.Pos) >= 3.5f) Waves.Call(beat == 3 ? "runner" : "walker", p);
             }
         }
 
