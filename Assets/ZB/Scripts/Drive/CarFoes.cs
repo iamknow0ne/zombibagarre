@@ -31,7 +31,7 @@ namespace ZB.Play
                 if (dx >= dz && Mathf.Abs(speed) > 2) hit = Mathf.Max(hit, Mathf.Abs(speed) * (Mathf.Sign(o.z) == Mathf.Sign(speed) ? 1 : 0)); if (hit > 2.4f && Strike(f, way, hit)) continue;
                 Aside(f, way, deep); if (Vector3.Dot(way, velocity) > 0 || velocity.sqrMagnitude < 1) drag += f.kind.mass * (f.kind.mass > 2 ? 3 : 1); if (driven && f.kind.mass < 1.6f && !f.crawl && !f.kind.ranged && Mathf.Abs(speed) < 6.5f) Climb(f, o);
             }
-            if (drag > 0) velocity = Vector3.MoveTowards(velocity, Vector3.zero, drag * 2.3f / kind.mass * dt); speed = Vector3.Dot(velocity, Heading); Ride(dt); lastVel = velocity;
+            if (drag > 0) velocity = Vector3.MoveTowards(velocity, Vector3.zero, drag * 1.7f / kind.mass * dt); speed = Vector3.Dot(velocity, Heading); Ride(dt); lastVel = velocity;
         }
 
         // One body meets the car. True when it is out of the way (dead or thrown).

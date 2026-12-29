@@ -9,7 +9,7 @@ namespace ZB.Play
         Voice low_, high_, road, squeal, siren; float revs, noisyAt, screechFor; int gear;
         static AudioClip Clip(string n) { return Resources.Load<AudioClip>("Drive/Sound/" + n); }
 
-        public void StartUp() { if (!Mixer.I) return; Mixer.I.Play("car_start", at, .8f, Group.Effects, 7, .04f, 0, 0, .3f); Loops(); }
+        public void StartUp() { Prepare(); if (!Mixer.I) return; Mixer.I.Play("car_start", at, .8f, Group.Effects, 7, .04f, 0, 0, .3f); Loops(); }
         void Loops()
         {
             if (low_ != null || !Mixer.I) return; low_ = Hold("engine_low"); high_ = Hold("engine_high"); road = Hold("road"); squeal = Hold("squeal"); if (kind.siren) siren = Hold("radio");

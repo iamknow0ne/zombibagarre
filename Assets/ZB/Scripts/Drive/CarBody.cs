@@ -163,7 +163,7 @@ namespace ZB.Play
                 if (slides) FxDust.Emit(Puff.Smoke, p, velocity * .2f + Vector3.up * .5f, Rng.Range(.4f, .8f), Rng.Range(.5f, 1.1f), new Color(.5f, .5f, .52f, damp ? .10f : .22f));
             }
         }
-        void Scrape(Vector3 way) { if (Time.time < markAt || velocity.sqrMagnitude < 6) return; markAt = Time.time + .05f; var p = at + Quaternion.Euler(0, yaw, 0) * Edgewise(-way) + Vector3.up * Rng.Range(.45f, .8f); Fx.Sparks(p, way - velocity.normalized * .6f, 4); Wear(.5f); Screech(); }
+        void Scrape(Vector3 way) { if (Time.time < markAt || velocity.sqrMagnitude < 6) return; markAt = Time.time + .05f; var p = at + Quaternion.Euler(0, yaw, 0) * Edgewise(-way) + Vector3.up * Rng.Range(.45f, .8f); Fx.Sparks(p, way - velocity.normalized * .6f, 4); Wear(.12f); Screech(); }
 
         // ---------- the end ----------
         void Trouble(float dt)

@@ -52,6 +52,8 @@ namespace ZB.Play
 
         void Shapes()
         {
+            // Moved by hand, but known to the physics as something that moves: otherwise every frame it rebuilds its picture of the whole town.
+            var rb = gameObject.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false; rb.interpolation = RigidbodyInterpolation.None;
             var h = Half; low = gameObject.AddComponent<BoxCollider>(); low.center = new Vector3(0, Lift + .26f, 0); low.size = new Vector3(h.x * 1.86f, .52f, h.z * 1.88f);     // a hand narrower than the bodywork: a scrape instead of a jam
             high = gameObject.AddComponent<BoxCollider>(); bool box = kind.id == "van" || kind.id == "lorry"; high.center = new Vector3(0, (.92f + h.y * 2) / 2, box ? -h.z * .1f : -h.z * .1f); high.size = new Vector3(h.x * 1.66f, h.y * 2 - .92f, h.z * (box ? 1.75f : 1.1f));
             // Bodies walk round it whether it stands or rolls; when it has stood a while it is cut out of the walking map.
@@ -148,9 +150,11 @@ namespace ZB.Play
         }
 
         // Bins, benches, crates and fences give way and cost some speed.
+        Thing leant; float leaning;
         bool Break(Collider c, Vector3 way)
         {
-            var t = c.GetComponentInParent<Thing>(); if (!t || !t.Alive) return false; float into = -Vector3.Dot(velocity, way); if (into < 2.2f) return false; if (struck.TryGetValue(t, out var last) && Time.time < last) return false; struck[t] = Time.time + .4f;
+            var t = c.GetComponentInParent<Thing>(); if (!t || !t.Alive) return false; float into = -Vector3.Dot(velocity, way); if (into < 2.2f) { if (Mathf.Abs(throttle) < .4f || t.name.StartsWith("car ")) return false; if (leant != t) { leant = t; leaning = 0; } if ((leaning += Time.deltaTime) < .45f) return false; leaning = 0; into = 7; }     // leaned on for a while, a fence gives way too
+            if (struck.TryGetValue(t, out var last) && Time.time < last) return false; struck[t] = Time.time + .4f;
             var b = c.bounds; float strong = into * into * 1.5f * Mathf.Sqrt(kind.mass), size = b.size.magnitude; if (t.name.StartsWith("car ")) strong *= .22f; var p = c.ClosestPoint(at + Vector3.up * .7f + velocity.normalized * Half.z); t.Hurt(new Hit { amount = strong, force = 900 * kind.mass, type = Dmg.Blunt, point = p, dir = velocity.normalized, normal = way, weapon = "", by = Hero.I ? Hero.I.body : null });
             if (t.Alive) return false; velocity *= 1 - Mathf.Clamp(size * .05f / Mathf.Sqrt(kind.mass), .03f, .28f); Dent(p, way, into * .5f); Wear(into * 1.1f); Cams.Bump(at, 1, .18f); return true;
         }
@@ -159,7 +163,7 @@ namespace ZB.Play
         {
             if (into < 2.5f) { if (into > .8f) Scrape(way); return; } if (Time.time < crashAt) return; crashAt = Time.time + .22f;
             var p = Physics.ClosestPoint(at + Vector3.up * .6f - way * .5f, low, at, Quaternion.Euler(0, yaw, 0)); p = at + Quaternion.Euler(0, yaw, 0) * Edgewise(-way) + Vector3.up * .55f; var surf = c.GetComponentInParent<IHurt>() is IHurt h ? h.Surface : Surf.Stone;
-            Dent(p, way, into); Wear(Mathf.Max(0, into - 4) * Mathf.Max(0, into - 4) * 1.5f + into); Fx.Sparks(p, way, (int)(into * 3)); Ev.Impact(p, way, -way, surf, Dmg.Blunt); Thump(p, into); if (driven) { Cams.Hit(-way, Mathf.Clamp01(into / 14)); Hero.I.rumble.Play(Mathf.Clamp01(into / 12), .4f, 160); } if (into > 9) Shatter(-way); Shake(way, into); Fling(into);
+            Dent(p, way, into); Wear(Mathf.Max(0, into - 5) * Mathf.Max(0, into - 5) * .75f + into * .7f); Fx.Sparks(p, way, (int)(into * 3)); Ev.Impact(p, way, -way, surf, Dmg.Blunt); Thump(p, into); if (driven) { Cams.Hit(-way, Mathf.Clamp01(into / 14)); Hero.I.rumble.Play(Mathf.Clamp01(into / 12), .4f, 160); } if (into > 9) Shatter(-way); Shake(way, into); Fling(into);
         }
         // The point of the bumper or flank that looks this way.
         Vector3 Edgewise(Vector3 world) { var d = Quaternion.Euler(0, -yaw, 0) * world; var h = Half; float k = Mathf.Min(h.x / Mathf.Max(.001f, Mathf.Abs(d.x)), h.z / Mathf.Max(.001f, Mathf.Abs(d.z))); return d * k; }

@@ -38,10 +38,13 @@ namespace ZB.Play
         void PaintNow()
         {
             if (wipeAt > 0 && Time.time > wipeAt) { wipeAt = -1; bloodied = 0; if (driven && !broken.Contains("glassF")) { var w = Screen_(0, 0); Add(glassWaiting, Mark_.Wipe, new Vector3(-Half.x * .55f, w.y, Half.x * .80f), Vector3.up, .46f); } }
-            if (waiting.Count + glassWaiting.Count == 0 || Time.time < paintAt || !detail) return; paintAt = Time.time + .1f; if (!brush) { var s = Resources.Load<Shader>("Drive/CarPaint"); if (!s || !s.isSupported) { waiting.Clear(); glassWaiting.Clear(); return; } brush = new Material(s); cb = new CommandBuffer { name = "car marks" }; }
+            if (waiting.Count + glassWaiting.Count == 0 || Time.time < paintAt || !detail) return; paintAt = Time.time + .1f; if (!Brush()) { waiting.Clear(); glassWaiting.Clear(); return; }
             if (waiting.Count > 0) { if (!colour) Own(); Splashes(waiting); Draw(colour, 0); Draw(mask, 1); waiting.Clear(); }
             if (glassWaiting.Count > 0) { if (!broken.Contains("glassF") && (pane || OwnPane())) { Splashes(glassWaiting); DrawPane(); } glassWaiting.Clear(); }
         }
+        // The copies are made while the engine is being started, not in the middle of the first blow.
+        void Prepare() { if (!Brush()) return; if (!colour) Own(); if (!pane) OwnPane(); }
+        static bool Brush() { if (brush) return true; var s = Resources.Load<Shader>("Drive/CarPaint"); if (!s || !s.isSupported) return false; brush = new Material(s); cb = new CommandBuffer { name = "car marks" }; return true; }
         static void Splashes(List<Splash> l) { for (int i = 0; i < l.Count; i++) { ats[i] = l[i].at; ways[i] = l[i].way; } brush.SetVectorArray(AtId, ats); brush.SetVectorArray(WayId, ways); brush.SetFloat(CountId, l.Count); }
 
         static RenderTexture Sheet_(int w, int h, bool srgb) { var t = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32, srgb ? RenderTextureReadWrite.sRGB : RenderTextureReadWrite.Linear) { useMipMap = true, autoGenerateMips = false, anisoLevel = 8, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; t.Create(); return t; }

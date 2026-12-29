@@ -43,7 +43,7 @@ namespace ZB.Play
         // Wedged between two walls: after two seconds of trying in vain the car finds itself a free spot nearby.
         bool Unstick(float dt, Vector2 v)
         {
-            if (v.magnitude < .4f || !car.Runs || Geo.FlatDistance(car.Pos, stuckAt) > 1.3f) { stuckIn = 0; stuckAt = car.Pos; return false; } if ((stuckIn += dt) < 2.6f) return false; stuckIn = 0; if (car.Riders > 0 || car.Pressed) return false; GameDev.Problem("car wedged at " + car.Pos); car.Free(); return false;
+            if (v.magnitude < .4f || !car.Runs || Geo.FlatDistance(car.Pos, stuckAt) > 1.3f) { stuckIn = 0; stuckAt = car.Pos; return false; } if ((stuckIn += dt) < 2.6f) return false; stuckIn = 0; if (car.Riders > 0 || car.Pressed) return false; GameDev.Problem("car wedged at " + car.Pos + " by " + (car.against ? car.against.name : "nothing")); car.Free(); return false;
         }
 
         // ---------- out ----------
