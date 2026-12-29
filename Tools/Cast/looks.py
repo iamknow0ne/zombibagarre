@@ -90,7 +90,7 @@ TOWN = {
  'botanist': (103, 'female_zed', 'rehmanpolanski_hair_bun_brown', dict(FEM, age=.78, muscle=.4, weight=.5, height=.60), [col('toigo_fisherman_sweater', 'c9c6b8', detail=D_POPLIN), col('toigo_wool_pants', '4a4438', detail=D_WOOL), shoe('shoes01')], dict(coat='b9b5a4', glasses='kwnet_at_optical_glasses', grow=.45)),
  'visitor':  (104, 'female_old', 'rehmanpolanski_hair_bun_brown', dict(FEM, age=.74, muscle=.4, weight=.48, height=.62), [col('toigo_shift_dress', '3c1f2c', detail=D_POPLIN), shoe('toigo_ballet_flats')], dict(skirt='3c1f2c', grow=.85)),
  'courier':  (105, 'male_afr', None, dict(MALE, age=.56, muscle=.55, weight=.48, height=.62, african=1, caucasian=0), [col('namuhekam_male_polo_shirt', '2f6f78', detail=D_JERSEY), man('Pants', 'own_man_down2_grey', col='2b2d33', detail=D_CANVAS), shoe('shoes05')], dict(hat=('toigo_maga_hat', '2a5f68'), satchel='8a4a22', grow=.35)),
- 'groundsman': (106, 'male_beard2', None, dict(MALE, age=.68, muscle=.65, weight=.6, height=.65), [man('Pants', 'own_man_down3_grey', col='34452f', kind=RUBBER, detail=D_CANVAS, girth=1.12), man('Shoes', 'own_man_down3_grey', col='1f2620', kind=RUBBER, detail=D_LEATHER, girth=1.08), man('Jacket', 'own_man_up1_grey', col='3f5636', kind=RUBBER, detail=D_CANVAS, girth=1.12)], dict(harbour=('souwester', '3a4d32'), belt=1, grow=.55)),
+ 'groundsman': (106, 'male_beard2', None, dict(MALE, age=.68, muscle=.65, weight=.6, height=.65), [man('Pants', 'own_canvas', col='34452f', kind=RUBBER, detail=D_CANVAS, girth=1.14), man('Shoes', 'own_man_down3_grey', col='1f2620', kind=RUBBER, detail=D_LEATHER, girth=1.08), man('Jacket', 'own_canvas', col='3f5636', kind=RUBBER, detail=D_CANVAS, girth=1.12)], dict(harbour=('souwester', '3a4d32'), belt=1, grow=.55)),
  'mildew':   (111, 'female_zed', None, dict(FEM, age=.74, muscle=.3, weight=.80, height=.58), [col('male_worksuit01', '55603a', detail=D_DENIM), shoe('shoes01')], dict(throat=1, parasol=1, grow=.45)),
  'puffball': (112, 'male_mid', None, dict(MALE, age=.7, muscle=.45, weight=.90, height=.58), [man('Pants', 'own_man_down2_grey', col='4a4a3a', detail=D_DENIM), man('Shoes', 'own_man_down2', kind=LEATHER, detail=D_LEATHER)], dict(tumour=1, puffs=1, grow=.30)),
  # the ones that run
@@ -170,7 +170,7 @@ def extras(c, x):
         if n[:, 2].mean() < 0: p.F = [f[::-1] for f in p.F]; p.FT = [f[::-1] for f in p.FT]
         p.col = wr.worn(p.V, p.F, lin(x['apron']), .2); W = sk.w(p.V, 12); t = np.clip((h - .02 - p.V[:, 1]) / .3, 0, 1)[:, None]; H_ = np.zeros_like(W); H_[:, IDX['hips']] = .5; H_[:, IDX['thighL']] = .25; H_[:, IDX['thighR']] = .25; p.W = W * (1 - t) + H_ * t; c.parts.append(p)
     if x.get('coat'): import garden; y = c.P[IDX['spine']][1] + .02; harbour_shell(c, lin(x['coat'])); garden.skirts(c, lin(x['coat']), y + .05, h - .46)
-    if x.get('skirt'): import garden; garden.skirts(c, lin(x['skirt']), h + .02, h - .70, detail=D_POPLIN, open_=-.05, ease=.018, flare=.10, name='gown')
+    if x.get('skirt'): import garden; garden.skirts(c, lin(x['skirt']), h + .02, h - .70, detail=D_POPLIN, open_=-.20, ease=.018, flare=.10, name='gown')
     if x.get('torch'): import garden; garden.torch(c, h + .07)
     if x.get('satchel'): import garden; garden.satchel(c, lin(x['satchel']))
     if x.get('bib'): import harbour; harbour.bib(c, lin(x['bib']))

@@ -116,7 +116,7 @@ namespace ZB.Cast.Ed
 
         static Texture2DArray Pack(string prefix, int size, TextureFormat f, bool srgb)
         {
-            var files = Directory.GetFiles(Tex, prefix + "*.png").OrderBy(x => x).ToArray(); if (files.Length == 0) throw new Exception("no slices " + prefix);
+            var files = Directory.GetFiles(Tex, prefix + "*.png").OrderBy(x => x.Length).ThenBy(x => x, StringComparer.Ordinal).ToArray(); if (files.Length == 0) throw new Exception("no slices " + prefix);
             var arr = new Texture2DArray(size, size, files.Length, f, true, !srgb) { name = prefix.Trim('_'), wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 6 };
             for (int i = 0; i < files.Length; i++)
             {

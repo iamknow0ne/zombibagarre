@@ -118,7 +118,7 @@ namespace ZB.Cast
         // Close day head "postman" 20
         public static IEnumerator Close(string light, string part, string who, float yaw = 0, float far = 1)
         {
-            Studio(light); Clear(); var b = Bring(who, 1, Vector3.zero, 0); if (part == "lamp") b.Act("open"); Run(part == "lamp" ? 1.2f : .5f); yield return null; var t = part == "head" ? b.head.position + Vector3.up * .07f : part == "hand" ? b.handR.position : part == "handL" ? b.handL.position : part == "heart" ? ((FoeBody)b).bloom.heart.position : part == "lamp" ? ((FoeBody)b).dredger.lamp.position : part == "feet" ? new Vector3(0, .15f, 0) : b.chest.position; Look("portrait", t, yaw, far); yield return Snap("close_" + part + "_" + who.Replace(':', '_'), 1200, 900);
+            Studio(light); Clear(); var b = Bring(who, 1, Vector3.zero, 0); if (part == "lamp") b.Act("open"); Run(part == "lamp" ? 1.2f : .5f); yield return null; var t = part == "head" ? b.head.position + Vector3.up * .07f : part == "hand" ? b.handR.position : part == "handL" ? b.handL.position : part == "heart" ? ((FoeBody)b).bloom.heart.position : part == "lamp" ? ((FoeBody)b).dredger.lamp.position : part == "feet" ? new Vector3(0, .15f, 0) : b.chest.position; Look("portrait", part == "face" ? b.head.position : t, yaw, far); if (part == "face") { var e = b.head.position; cam.transform.position = e + Quaternion.Euler(0, yaw, 0) * new Vector3(0, -1.5f, 1.9f) * far; cam.transform.LookAt(e); } yield return Snap("close_" + part + "_" + who.Replace(':', '_'), 1200, 900);
         }
 
         // Strip day side walker 3 attack 10
@@ -169,7 +169,7 @@ namespace ZB.Cast
                 Vector3 v = Vector3.zero; if (q[0] == "walk" || q[0] == "run") { v = Vector3.forward * (q[0] == "run" ? 3.6f : 1.7f); Run(t, _ => Go(b, v)); } else if (q[0] == "turn") { Run(t, _ => b.Drive(Vector3.zero, Vector3.back, Vector3.back * 9, 0)); } else if (q[0] == "die") { b.Die(new Hit { amount = 90, force = 120, dir = Vector3.back, normal = Vector3.forward, limb = Limb.Chest, point = b.chest.position }); Run(t); } else if (q[0] != "idle") { float len = b.Act(q[0]); Run(len * t); } else Run(t);
                 if (f.bloom != null && q[0] == "roots" && t > .45f && t < .8f) { var r = BloomMother.Erupt(new Vector3(.8f, 0, 4.7f)); r.Move(.45f); extra.Add(r.gameObject); }
                 if (f.bloom != null && q[0] == "seeds" && t >= .45f && t < .7f) for (int k = 0; k < 7; k++) { f.bloom.Seed(k, 7, 100, out var p0, out var way); var p = BloomMother.Pod(); p.transform.position = p0 + way * ((t - .45f) * 26 + .4f) - Vector3.up * (t - .45f) * 9; p.transform.rotation = Quaternion.LookRotation(Vector3.up, way); extra.Add(p); }
-                yield return null; var c = b.transform.position + Quaternion.Euler(0, yaw, 0) * Vector3.back * -1.6f; Look("top", c + Vector3.up * .9f, yaw, far / 15); var s = Take(W, H, 6); all.SetPixels((i % across) * W, (rows - 1 - i / across) * H, W, H, s.GetPixels()); Object.DestroyImmediate(s);
+                yield return null; var c = b.transform.position + Quaternion.Euler(0, yaw, 0) * Vector3.back * -(f && f.bloom != null ? 2.7f : 0); Look("top", c + Vector3.up * .9f, yaw, far / 15); var s = Take(W, H, 6); all.SetPixels((i % across) * W, (rows - 1 - i / across) * H, W, H, s.GetPixels()); Object.DestroyImmediate(s);
             }
             foreach (var g in extra) if (g) Object.DestroyImmediate(g); all.Apply(); yield return Save(all, "moments_" + who + "_" + l[0].Split(':')[0]);
         }
@@ -236,6 +236,14 @@ namespace ZB.Cast
             CastPool.theme = ""; h.Die(new Hit { force = 90, dir = Vector3.forward, point = h.chest.position, limb = Limb.Chest }); yield return new WaitForSeconds(2);
             Application.logMessageReceived -= note; smoke = sb + "; pooled spawn mean " + (sum / n).ToString("0.00") + " worst " + worst.ToString("0.00") + " ms; corpses " + CastPool.Corpses + "; errors " + errors; Debug.Log("cast smoke: " + smoke);
         }
+
+        // In play mode, in a town: the boss who stands there does this over and over ("" stops)
+        public static string Loop(string action = "")
+        {
+            foreach (var f in Object.FindObjectsByType<FoeBody>(FindObjectsSortMode.None)) if (f.bloom != null && !f.dead) { f.StopAllCoroutines(); f.bloom.Rage = action == "opening" ? 1 : f.bloom.Rage; if (action != "") f.StartCoroutine(Looping(f, action)); return f.name + " " + f.transform.position; }
+            return "nobody";
+        }
+        static IEnumerator Looping(FoeBody f, string action) { while (f && !f.dead) { if (!f.bloom.Busy) f.Act(action); yield return null; } }
 
         // Cost bloom roots: milliseconds one body takes per frame, and how far the soles of a boss stand from the ground
         public static string Cost(string who, string action = "")
