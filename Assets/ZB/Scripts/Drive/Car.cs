@@ -52,7 +52,7 @@ namespace ZB.Play
 
         void Shapes()
         {
-            var h = Half; low = gameObject.AddComponent<BoxCollider>(); low.center = new Vector3(0, Lift + .26f, 0); low.size = new Vector3(h.x * 1.94f, .52f, h.z * 1.96f);
+            var h = Half; low = gameObject.AddComponent<BoxCollider>(); low.center = new Vector3(0, Lift + .26f, 0); low.size = new Vector3(h.x * 1.86f, .52f, h.z * 1.88f);     // a hand narrower than the bodywork: a scrape instead of a jam
             high = gameObject.AddComponent<BoxCollider>(); bool box = kind.id == "van" || kind.id == "lorry"; high.center = new Vector3(0, (.92f + h.y * 2) / 2, box ? -h.z * .1f : -h.z * .1f); high.size = new Vector3(h.x * 1.66f, h.y * 2 - .92f, h.z * (box ? 1.75f : 1.1f));
             // Bodies walk round it whether it stands or rolls; when it has stood a while it is cut out of the walking map.
             block = gameObject.AddComponent<NavMeshObstacle>(); block.shape = NavMeshObstacleShape.Box; block.center = new Vector3(0, .8f, 0); block.size = new Vector3(h.x * 2, 1.6f, h.z * 2); block.carving = true; block.carveOnlyStationary = true; block.carvingTimeToStationary = .8f; block.carvingMoveThreshold = .3f;

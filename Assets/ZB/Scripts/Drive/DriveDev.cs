@@ -37,30 +37,43 @@ namespace ZB
         public static string Drive(float x, float y, float seconds, bool brake = false) { Host.StartCoroutine(Hold(x, y, seconds, brake)); return "ok"; }
         static IEnumerator Hold(float x, float y, float s, bool brake) { Controls.feed = feed; for (float t = 0; t < s; t += Time.deltaTime) { feed.Clear(); feed.move = new Vector2(x, y); feed.Hold(Do.Dodge, brake); yield return null; } feed.Clear(); Controls.feed = null; }
 
+        public static string Line(string kind = "walker", int n = 6, float ahead = 14) { var c = Hero.I.car; if (!c) return "on foot"; int made = 0; for (int i = 0; i < n; i++) if (Waves.Extra(kind, c.Pos + c.Heading * (ahead + i * 1.3f) + c.transform.right * ((i % 3 - 1) * .8f))) made++; return made + " made"; }
         public static string Still(string file) { Eye.file = file; return file; }
         public static string Film(string name, int n, float every) { Host.StartCoroutine(Rolling(name, n, every)); return "rolling"; }
         static IEnumerator Rolling(string name, int n, float every) { for (int i = 0; i < n; i++) { Eye.file = "Captures/" + name + i + ".jpg"; for (float t = 0; t < every; t += Time.deltaTime) yield return null; while (!string.IsNullOrEmpty(Eye.file)) yield return null; } }
 
         // ---------- the lap ----------
+        static string trail = ""; public static string Trail() { return trail; }
         public static string Report() { return report; }
         public static string Lap(string view = "top", float seconds = 40, string id = "", int crowd = 8) { if (lap != null) Host.StopCoroutine(lap); lap = Host.StartCoroutine(Round(view, seconds, id, crowd)); return "driving"; }
         static IEnumerator Round(string view, float seconds, string id, int crowd)
         {
-            report = "driving"; var h = Hero.I; Cmd.SwitchView(view); Controls.feed = feed; feed.Clear(); if (id != "") { Ride(id); yield return new WaitForSeconds(.8f); } else yield return Fetch(h); if (!h.Riding) { Controls.feed = null; report = "never got in"; yield break; }
+            report = "driving"; trail = ""; float trailAt = 0; var h = Hero.I; Cmd.SwitchView(view); Controls.feed = feed; feed.Clear(); if (id != "") { Ride(id); yield return new WaitForSeconds(.8f); } else yield return Fetch(h); if (!h.Riding) { Controls.feed = null; report = "never got in"; yield break; }
             float t = 0, far = 0, top = 0, worst = 0, stood = 0, longest = 0, sum = 0; int turns = 0, frames = 0, killed = Car.runOver; var goals = Goals(h.Pos); int g = 0; var last = h.Pos; NavPath(h.Pos, goals[0]); bool spawned = false; float reverse = 0, stuck = 0; var car = h.car; float full = car.health; int wedged = 0;
             while (t < seconds && h && h.Riding && h.Alive)
             {
                 float dt = Time.deltaTime; t += dt; frames++; sum += Time.unscaledDeltaTime; if (t > 1) worst = Mathf.Max(worst, Time.unscaledDeltaTime); far += Geo.FlatDistance(h.car.Pos, last); last = h.car.Pos; float v = Mathf.Abs(h.car.speed); top = Mathf.Max(top, v); if (v < .4f) { stood += dt; longest = Mathf.Max(longest, stood); } else stood = 0;
                 if (!spawned && t > seconds * .4f) { spawned = true; for (int i = 0; i < crowd; i++) GameDev.Spawn(i % 4 == 3 ? "runner" : "walker", 1, 14); }
-                while (at < path.Count && Geo.FlatDistance(path[at], h.car.Pos) < 4.5f + v * .25f) at++; if (at >= path.Count) { g = (g + 1) % goals.Count; turns++; NavPath(h.car.Pos, goals[g]); }
-                var to = at < path.Count ? Geo.FlatDir(h.car.Pos, path[at], h.car.Heading) : h.car.Heading; stuck = v < .6f ? stuck + dt : 0; if (stuck > 1.2f) { reverse = 1.1f; stuck = 0; wedged++; if (wedged % 3 == 0) { g = (g + 1) % goals.Count; NavPath(h.car.Pos, goals[g]); } } reverse -= dt;
-                feed.Clear(); if (Run.view == View.Top) { var f = Cams.Forward; feed.move = new Vector2(to.x * f.z - to.z * f.x, to.x * f.x + to.z * f.z) * (reverse > 0 ? -1 : 1); }
-                else { float a = Mathf.DeltaAngle(Geo.Yaw(h.car.Heading), Geo.Yaw(to)); float want = Mathf.Lerp(h.car.kind.top, 4, Mathf.Clamp01(Mathf.Abs(a) / 55)); feed.move = reverse > 0 ? new Vector2(-Mathf.Sign(a), -1) : new Vector2(Mathf.Clamp(a / 24, -1, 1), v > want + 1.5f ? -.8f : .95f); }
+                while (at < path.Count && Geo.FlatDistance(path[at], h.car.Pos) < 4.5f + v * .25f) at++; for (int i = path.Count - 1; i > at; i--) { var from = h.car.Pos + Vector3.up * 1.05f; var way = path[i] + Vector3.up * 1.05f - from; if (way.magnitude < 50 && !Physics.SphereCast(from, .85f, way.normalized, out _, way.magnitude, Layer.Solid & ~(1 << Layer.Ground), QueryTriggerInteraction.Ignore)) { at = i; break; } } if (at >= path.Count) { g = (g + 1) % goals.Count; turns++; NavPath(h.car.Pos, goals[g]); }
+                var to = at < path.Count ? Geo.FlatDir(h.car.Pos, path[at], h.car.Heading) : h.car.Heading; float gap = at < path.Count ? Geo.FlatDistance(path[at], h.car.Pos) : 9, bend = at + 1 < path.Count ? Vector3.Angle(to, Geo.FlatDir(path[at], path[at + 1], to)) : 60, easy = Mathf.Sqrt(Mathf.Max(0, gap - 5) * 18 + Mathf.Pow(Mathf.Lerp(16, 4.5f, bend / 80), 2)); if (reverse <= 0) to = Way(h.car, to, gap); stuck = v < .6f ? stuck + dt : 0; if (stuck > 1.2f) { reverse = 1.7f; stuck = 0; wedged++; if (wedged % 2 == 0) { g = (g + 1) % goals.Count; NavPath(h.car.Pos, goals[g]); } } reverse -= dt;
+                if (t > trailAt) { trailAt += 1; trail += t.ToString("0") + "s " + h.car.Pos.x.ToString("0") + "," + h.car.Pos.z.ToString("0") + " v" + h.car.speed.ToString("0") + " to " + (at < path.Count ? path[at].x.ToString("0") + "," + path[at].z.ToString("0") : "-") + (reverse > 0 ? " back" : "") + (h.car.Riders > 0 ? " riders " + h.car.Riders : "") + "; "; }
+                feed.Clear(); if (Run.view == View.Top) { var f = Cams.Forward; feed.move = new Vector2(to.x * f.z - to.z * f.x, to.x * f.x + to.z * f.z) * (reverse > 0 ? -1 : Mathf.Clamp(easy / h.car.kind.top, .3f, 1)); }
+                else { float a = Mathf.DeltaAngle(Geo.Yaw(h.car.Heading), Geo.Yaw(to)); float want = Mathf.Lerp(h.car.kind.top, 4, Mathf.Clamp01(Mathf.Abs(a) / 55)); want = Mathf.Min(want, easy); feed.move = reverse > 0 ? new Vector2(-Mathf.Sign(a), -1) : new Vector2(Mathf.Clamp(a / 24, -1, 1), v > want + 1.5f ? -.8f : .95f); }
                 yield return null;
             }
             bool blew = !h.Riding; feed.Clear(); if (h && h.Riding) { for (int i = 0; i < 90 && h.car && Mathf.Abs(h.car.speed) > .5f; i++) { feed.Hold(Do.Dodge, true); yield return null; } feed.Clear(); yield return null; feed.Hold(Do.Interact, true); yield return null; yield return null; feed.Clear(); yield return new WaitForSeconds(.3f); }
             Controls.feed = null; report = view + ": " + t.ToString("0") + " s, " + far.ToString("0") + " m, top " + top.ToString("0.0") + " m/s, goals " + turns + ", standing at most " + longest.ToString("0.0") + " s, backed out " + wedged + ", run over " + (Car.runOver - killed) + ", car " + (car ? (int)car.health + " of " + (int)full + " stage " + car.stage + " fuel " + (int)car.fuel : "gone") + ", hero " + (h ? (int)h.health : 0) + ", out " + (h && !h.Riding) + (blew ? " (thrown out)" : "") + ", frame " + (sum / Mathf.Max(1, frames) * 1000).ToString("0.0") + " ms, worst " + (worst * 1000).ToString("0") + " ms"; Directory.CreateDirectory("Captures"); File.AppendAllText("Captures/laps.txt", report + "\n");
         }
+        // What a driver's eyes do: of the ways near the one wanted, the one with the most room.
+        static Vector3 Way(Car c, Vector3 to, float gap)
+        {
+            float far = Mathf.Min(gap + 2, 5 + Mathf.Abs(c.speed) * 1.1f), best = -99, yaw = Geo.Yaw(to); var pick = to; foreach (float a in angles)
+            {
+                var d = Geo.FromYaw(yaw + a); float free = Physics.BoxCast(c.Pos + Vector3.up * .95f, new Vector3(1.02f, .3f, .2f), d, out var r, Quaternion.LookRotation(d), far, Layer.Solid & ~(1 << Layer.Ground), QueryTriggerInteraction.Ignore) ? r.distance : far; float score = free / far * 1.7f - Mathf.Abs(a) / 75 - Mathf.Abs(Mathf.DeltaAngle(Geo.Yaw(c.Heading), yaw + a)) / 400; if (score > best) { best = score; pick = d; }
+            }
+            return pick;
+        }
+        static readonly float[] angles = { 0, 12, -12, 25, -25, 40, -40, 60, -60, 85, -85 };
         // Walks to the nearest car with keys and presses the button, as a player would.
         static IEnumerator Fetch(Hero h)
         {
