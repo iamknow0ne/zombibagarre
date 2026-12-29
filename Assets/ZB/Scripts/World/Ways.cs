@@ -10,6 +10,8 @@ namespace ZB
     {
         public static int Small, Large;    // agent type ids: put them in NavMeshAgent.agentTypeID or NavMeshQueryFilter.agentTypeID
         static Ways I; readonly NavMeshData[] data = new NavMeshData[2]; readonly NavMeshDataInstance[] placed = new NavMeshDataInstance[2]; readonly NavMeshBuildSettings[] set = new NavMeshBuildSettings[2]; readonly AsyncOperation[] work = new AsyncOperation[2]; Bounds area; float due = -1; bool busy; Transform town;
+        // Asking the whole town for its colliders took a fifth of a second. It is asked by squares, one a frame, and only where something changed.
+        const int Squares = 6; readonly List<NavMeshBuildSource>[] square = new List<NavMeshBuildSource>[Squares * Squares]; readonly bool[] stale = new bool[Squares * Squares]; readonly List<Vector3> parked = new(); readonly HashSet<Component> taken = new(); bool first = true;
         readonly List<NavMeshBuildSource> sources = new(); readonly List<NavMeshBuildMarkup> marks = new();
 
         public static Ways Begin(Transform town, Bounds area)
@@ -22,14 +24,26 @@ namespace ZB
         void OnDestroy() { foreach (var p in placed) p.Remove(); }
 
         // Something moved or broke: catch up shortly, once for several changes.
-        public static void Changed(Bounds where) { if (I && I.due < 0) I.due = Time.time + .6f; Lamps.Redraw(where.center, where.extents.magnitude); }
+        public static void Changed(Bounds where) { if (I) I.Stale(where); if (I && I.due < 0) I.due = Time.time + .6f; Lamps.Redraw(where.center, where.extents.magnitude); }
+        void Stale(Bounds b)
+        {
+            float w = area.size.x / Squares, d = area.size.z / Squares; int x0 = Mathf.Clamp((int)((b.min.x - 1 - area.min.x) / w), 0, Squares - 1), x1 = Mathf.Clamp((int)((b.max.x + 1 - area.min.x) / w), 0, Squares - 1), z0 = Mathf.Clamp((int)((b.min.z - 1 - area.min.z) / d), 0, Squares - 1), z1 = Mathf.Clamp((int)((b.max.z + 1 - area.min.z) / d), 0, Squares - 1);
+            for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) stale[z * Squares + x] = true;
+        }
+        // Vehicles move without a word: where they stood and where they stand.
+        void Cars() { foreach (var p in parked) Stale(new Bounds(p, Vector3.one * 7)); parked.Clear(); foreach (var c in Play.Car.all) if (c) { parked.Add(c.transform.position); Stale(new Bounds(c.transform.position, Vector3.one * 7)); } }
         void Update() { if (due > 0 && Time.time > due && !busy) { due = -1; StartCoroutine(Rebuild()); } }
 
         public IEnumerator Rebuild()
         {
             busy = true; marks.Clear(); foreach (var h in town.GetComponentsInChildren<House>()) marks.Add(new NavMeshBuildMarkup { root = h.transform, overrideArea = true, area = 1, ignoreFromBuild = false });
             foreach (var h in town.GetComponentsInChildren<House>()) if (h.Fallen) marks.RemoveAll(m => m.root == h.transform); // rubble may be walked on
-            sources.Clear(); NavMeshBuilder.CollectSources(area, (1 << 0) | (1 << Layer.Ground) | (1 << Layer.Prop), NavMeshCollectGeometry.PhysicsColliders, 0, marks, sources); sources.RemoveAll(s => s.component is Collider c && (!c.enabled || c.isTrigger || c.name is "water" or "sea bed" or "glass" or "hall roof")); yield return null;
+            Cars(); var size = new Vector3(area.size.x / Squares, area.size.y, area.size.z / Squares); for (int k = 0; k < square.Length; k++)
+            {
+                if (!first && !stale[k]) continue; stale[k] = false; var l = square[k] ??= new List<NavMeshBuildSource>(); l.Clear(); var b = new Bounds(new Vector3(area.min.x + (k % Squares + .5f) * size.x, area.center.y, area.min.z + (k / Squares + .5f) * size.z), size + new Vector3(.4f, 0, .4f));
+                NavMeshBuilder.CollectSources(b, (1 << 0) | (1 << Layer.Ground) | (1 << Layer.Prop), NavMeshCollectGeometry.PhysicsColliders, 0, marks, l); l.RemoveAll(s => s.component is Collider c && (c.isTrigger || c.name is "water" or "sea bed" or "glass" or "hall roof")); if (!first || k % Squares == 0) yield return null;
+            }
+            first = false; sources.Clear(); taken.Clear(); foreach (var l in square) foreach (var s in l) { if (s.component is Collider c ? !c || !c.enabled || !c.gameObject.activeInHierarchy : !s.component && s.shape != NavMeshBuildSourceShape.Terrain) continue; if (taken.Add(s.component)) sources.Add(s); } yield return null;
             // Some of the big ones are wider than their radius on the map: round these spots (x, z, radius) only they keep away. Two crossed boxes make the ring.
             var wide = sources; if (Garden.I && Garden.I.plan.shun != null) { wide = new List<NavMeshBuildSource>(sources); foreach (var s in Garden.I.plan.shun) for (int k = 0; k < 2; k++) wide.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.ModifierBox, area = 1, size = new Vector3(s[2] * 1.85f, 6, s[2] * 1.85f), transform = Matrix4x4.TRS(new Vector3(s[0], 1, s[1]), Quaternion.Euler(0, k * 45, 0), Vector3.one) }); }
             for (int i = 0; i < 2; i++)

@@ -927,3 +927,8 @@
 .hooktag.aside { opacity: 0.8; }
 .hooktag.aside .hooktag-icon { width: 30px; height: 30px; padding: 4px; border-width: 1px; border-radius: 15px; }
 .masterbelow .night { opacity: 0.35; }
+
+/* how high he stands, from above */
+.level { position: absolute; left: 0; top: 0; flex-direction: row; align-items: center; padding: 1px 8px 1px 5px; background-color: rgba(10, 9, 8, 0.6); border-left-width: 2px; border-left-color: rgb(150, 190, 225); }
+.level-icon { width: 16px; height: 16px; margin-right: 4px; -unity-background-image-tint-color: rgb(150, 190, 225); }
+.level-word { font-size: 18px; color: rgb(214, 228, 240); }

@@ -20,16 +20,16 @@ namespace ZB.Play
             if (ladder == null || !Siege.ladders.Contains(ladder) || climbWait <= 0) { Quit(); ladder = Siege.For(pos, true); climbWait = 4; if (ladder != null) ladder.taken++; }
             if (ladder == null)
             {   // no wall anyone can walk to: after a while they come over an edge that is out of sight
-                aloftFor += .12f; if (aloftFor > 3 && !Waves.Seen(pos)) { ladder = Siege.For(pos, false); if (ladder != null && !Waves.Seen(ladder.edge)) { ladder.taken++; StartClimb(); return true; } ladder = null; aloftFor = 1.5f; } Go(Hero.I.Pos); return true;
+                aloftFor += .12f; if (aloftFor > 3 && !Waves.Seen(pos)) { ladder = Siege.For(pos, false); if (ladder != null && !Waves.Seen(ladder.edge) && StartClimb()) { ladder.taken++; return true; } ladder = null; aloftFor = 1.5f; } Go(Hero.I.Pos); return true;
             }
             if (Geo.FlatDistance(pos, ladder.foot) > 1.3f || Mathf.Abs(pos.y - ladder.foot.y) > 1.6f) { atFoot = 0; Go(ladder.foot); return true; }
-            climbWait = 4; if ((atFoot += .12f) > 5.5f || Siege.Go) StartClimb(); else { face = -ladder.way; if (Rng.Chance(.06f)) body.Act("attack", .8f); if (Rng.Chance(.03f)) Say("attack", 2); } return true;
+            climbWait = 4; if (!(((atFoot += .12f) > 5.5f || Siege.Go) && StartClimb())) { face = -ladder.way; if (Rng.Chance(.06f)) body.Act("attack", .8f); if (Rng.Chance(.03f)) Say("attack", 2); } return true;
         }
         void Quit() { atFoot = 0; if (ladder != null) ladder.taken = Mathf.Max(0, ladder.taken - 1); ladder = null; }
 
-        void StartClimb()
+        bool StartClimb()
         {
-            Drop(); high = 1; mind = Mind.Climb; agent.enabled = false; aloftFor = lostUp = climbGone = 0; climbAt = ladder.foot + Vector3.Cross(Vector3.up, ladder.way) * Rng.Range(-.55f, .55f); if (!ladder.street) { pos = climbAt; transform.position = pos; } Say("attack", 3);
+            if (!ladder.Room(ClimbSpeed * speedScale, out float side)) return false; Drop(); high = 1; mind = Mind.Climb; agent.enabled = false; aloftFor = lostUp = climbGone = 0; climbAt = ladder.foot + Vector3.Cross(Vector3.up, ladder.way) * side; if (!ladder.street) { pos = climbAt; transform.position = pos; } Say("attack", 3); return true;
         }
         void Climbing(float dt)
         {

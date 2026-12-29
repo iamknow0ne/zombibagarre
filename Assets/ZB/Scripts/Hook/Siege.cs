@@ -4,7 +4,10 @@ using UnityEngine;
 // The hero is on a roof: where the horde can go up after him, shared by everyone. Found by feeling outwards from him for the places where the roofs end.
 namespace ZB.Play
 {
-    public sealed class Ladder { public Vector3 foot, edge, land, way; public bool street; public int taken; public float height; }      // way: out of the wall. street: one can walk to its foot
+    public sealed class Ladder { public Vector3 foot, edge, land, way; public bool street; public int taken; public float height;
+        // Three abreast, and each waits until the one before is a body's length up: nobody climbs through anybody.
+        readonly float[] free = new float[3]; public bool Room(float speed, out float side) { int k = 0; for (int i = 1; i < 3; i++) if (free[i] < free[k]) k = i; side = (k - 1) * .85f; if (free[k] > Time.time) return false; free[k] = Time.time + 1.9f / Mathf.Max(.5f, speed); return true; }
+    }      // way: out of the wall. street: one can walk to its foot
 
     public static class Siege
     {

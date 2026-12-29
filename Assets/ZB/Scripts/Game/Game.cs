@@ -114,7 +114,7 @@ namespace ZB
 
         void LateUpdate()
         {
-            if (Hero.I && Run.phase != "menu") { Cams.Place(Time.deltaTime); if (Town.I) Town.I.SeeThrough(Hero.I.Pos, Run.view); } else if (Ready && Run.phase != "dead") Cams.Drift(Mathf.Min(.05f, Time.unscaledDeltaTime)); GameDev.LateMeasure(); GameDev.Lap("others and camera"); GameDev.Watched();
+            GameDev.Lap("others"); if (Hero.I && Run.phase != "menu") { Cams.Place(Time.deltaTime); if (Town.I) Town.I.SeeThrough(Hero.I.Pos, Run.view); } else if (Ready && Run.phase != "dead") Cams.Drift(Mathf.Min(.05f, Time.unscaledDeltaTime)); GameDev.LateMeasure(); GameDev.Lap("camera"); GameDev.Watched();
         }
 
         IEnumerator Mend() { repairing = true; yield return Nav.Repair(); repairing = false; }

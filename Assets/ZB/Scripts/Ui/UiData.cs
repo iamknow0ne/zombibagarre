@@ -78,6 +78,8 @@ namespace ZB.Ui
 
 // The grappling hook: 0 nothing to say, 1 there is something to bite, at HookAt.
         public static System.Func<int> Hook = () => 0; public static System.Func<Vector3> HookAt = () => Vector3.zero;
+        // How high above the street he stands when seen from above; 0 when there is nothing to say.
+        public static System.Func<float> Height = () => 0;
         static string DefaultKey(string act, string device)
         {
             if (device == "gamepad")

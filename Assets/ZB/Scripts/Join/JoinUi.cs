@@ -20,7 +20,7 @@ namespace ZB.Joined
             UiData.Settings = () => options ??= Options(); UiData.ResetSettings = () => { foreach (var g in Settings.Groups) Settings.Reset(g); };
             UiData.Difficulties = () => levels; UiData.SetDifficulty = d => { Run.difficulty = d; Settings.Set("difficulty", Array.IndexOf(levels, d)); };
             UiData.LastHero = () => Progress.P.hero; UiData.LastGun = () => Progress.P.weapon; UiData.Best = () => new Records { wave = Progress.P.bestWave, kills = Progress.P.kills };
-            UiData.Hook = () => Play.Rooftops.on && Hero.I && Hero.I.Alive && Hero.I.hookReady ? 1 : 0; UiData.HookAt = () => Hero.I.hookAt.land;
+            UiData.Hook = () => Play.Rooftops.on && Hero.I && Hero.I.Alive && Hero.I.hookReady ? 1 : 0; UiData.HookAt = () => Hero.I.hookAt.land; UiData.Height = () => Run.view == View.Top && Hero.I && Hero.I.Alive && Hero.I.OnRoof ? Play.Rooftops.Above(Hero.I.Pos) : 0;
             UiData.Lore = LoreList; UiData.Rerolls = () => Match.rerolls; UiData.Reroll = () => Match.Pick(-1); UiData.StreakLeft = () => Match.StreakLeft; UiData.BossPhases = () => 2;
             UiData.Spread = Spread; UiData.AimPoint = () => Hero.I && Run.view == View.Top && Run.device != "keyboard" ? Hero.I.aimPoint : (Vector3?)null;
             var usual = UiData.KeyName; UiData.KeyName = (act, device) => KeyName(act, device, usual);

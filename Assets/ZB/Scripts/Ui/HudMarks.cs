@@ -10,6 +10,13 @@ namespace ZB.Ui
     {
         Sight sight; readonly HurtMark[] hurts = new HurtMark[4]; readonly VisualElement[] edges = new VisualElement[8]; readonly Number[] nums = new Number[28]; int nextNum, nextHurt; float edgeAt; readonly float[] sector = new float[16];
 
+        VisualElement level; Label levelWord; float levelA; int levelM = -1;
+        // Seen from above a roof is flat: beside his feet stands how far down the street is.
+        void TickLevel(Camera cam)
+        {
+            float up = UiData.Height(); levelA = Mathf.MoveTowards(levelA, up > 2.2f ? 1 : 0, Time.unscaledDeltaTime * 4); level.Seen(levelA > .01f); if (levelA <= .01f) return; level.style.opacity = levelA * .9f; if (Run.heroBody) { var p = Point(cam, Run.heroBody.transform.position, out _); level.Move(p.x + 34, p.y + 6); }
+            int n = Mathf.RoundToInt(up); if (up > 2.2f && n != levelM) { levelM = n; levelWord.text = "+" + n + " m"; }
+        }
         VisualElement hookTag, hookKey; string hookFor;
         // A roof is often above the picture: then the sign sits at its rim.
         void TickHook(Camera cam)
@@ -26,7 +33,7 @@ namespace ZB.Ui
             var m = Kit.Div(host, "fill"); for (int i = 0; i < hurts.Length; i++) { hurts[i] = new HurtMark { e = Kit.Pic(m, "Art/hurt", "hurtmark") }; hurts[i].e.Seen(false); }
             for (int i = 0; i < edges.Length; i++) { edges[i] = new Wedge(m); edges[i].Seen(false); }
             for (int i = 0; i < nums.Length; i++) { nums[i] = new Number { l = Kit.Text(m, "", "number") }; nums[i].l.usageHints = UsageHints.DynamicTransform; nums[i].l.Seen(false); }
-            hookTag = Kit.Div(m, "hooktag"); Kit.Icon(hookTag, "hook", "hooktag-icon"); hookKey = Kit.Div(hookTag, "hooktag-key"); hookTag.Seen(false); sight = new Sight(m);
+            hookTag = Kit.Div(m, "hooktag"); Kit.Icon(hookTag, "hook", "hooktag-icon"); hookKey = Kit.Div(hookTag, "hooktag-key"); hookTag.Seen(false); level = Kit.Div(m, "level"); Kit.Icon(level, "hook", "level-icon"); levelWord = Kit.Text(level, "", "level-word"); level.Seen(false); sight = new Sight(m);
         }
 
         static Vector2 Point(Camera c, Vector3 world, out bool front)
@@ -46,7 +53,7 @@ namespace ZB.Ui
             var up = cam.transform.forward; up.y = 0; if (up.sqrMagnitude < .001f) up = cam.transform.up; float yaw = Mathf.Atan2(up.x, up.z) * Mathf.Rad2Deg; var hero = Run.heroBody ? Run.heroBody.transform.position : cam.transform.position;
             foreach (var h in hurts) { if (h.left <= 0) continue; h.left -= dt; if (h.left <= 0) { h.e.Seen(false); continue; } h.e.Turn(Mathf.Atan2(h.from.x, h.from.z) * Mathf.Rad2Deg - yaw); h.e.style.opacity = Mathf.Clamp01(h.left / .7f); }
             if (clock > edgeAt || edgeAt > clock + 1) { edgeAt = clock + .066f; TickEdges(cam, hero, yaw); }
-            foreach (var n in nums) TickNumber(n, cam, dt); TickHook(cam);
+            foreach (var n in nums) TickNumber(n, cam, dt); TickHook(cam); TickLevel(cam);
         }
 
         // ---------- foes out of view, gathered into sixteen directions so that a crowd is one mark ----------
