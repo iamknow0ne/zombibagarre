@@ -44,6 +44,14 @@ namespace ZB.Play
         }
         // The copies are made while the engine is being started, not in the middle of the first blow.
         void Prepare() { if (!Brush()) return; if (!colour) Own(); if (!pane) OwnPane(); }
+        // Shows itself in every state it can be in, a frame each. For the loading page only.
+        public System.Collections.IEnumerator Rehearse()
+        {
+            lights = hazards = driven = true; braking = hand = true; Prepare(); yield return null; var s = Soften(); while (s.MoveNext()) yield return null; var nose = at + Heading * Half.z + Vector3.up * .8f; speed = 1;
+            foreach (Mark_ m in System.Enum.GetValues(typeof(Mark_))) { Paint(m == Mark_.Crack || m == Mark_.Wipe ? Mark_.Blood : m, nose, -Heading, .3f); Add(glassWaiting, m, Screen_(0, .5f), Vector3.up, .4f); paintAt = 0; Pose(.016f); yield return null; }
+            Dent(nose, -Heading, 6); Fx.Sparks(nose, Vector3.up, 12); foreach (Puff p in System.Enum.GetValues(typeof(Puff))) FxDust.Emit(p, nose + Vector3.up, Vector3.up, .4f, .5f, Color.gray); stage = 3; fire = Fire(Nose, .75f); for (int i = 0; i < 4; i++) { smokeAt = 0; Pose(.016f); yield return null; }
+            Loops(); yield return null; Silence(); part["glassF"].gameObject.SetActive(false); Detail(false); yield return null; Dark(); driven = false;
+        }
         static bool Brush() { if (brush) return true; var s = Resources.Load<Shader>("Drive/CarPaint"); if (!s || !s.isSupported) return false; brush = new Material(s); cb = new CommandBuffer { name = "car marks" }; return true; }
         static void Splashes(List<Splash> l) { for (int i = 0; i < l.Count; i++) { ats[i] = l[i].at; ways[i] = l[i].way; } brush.SetVectorArray(AtId, ats); brush.SetVectorArray(WayId, ways); brush.SetFloat(CountId, l.Count); }
 

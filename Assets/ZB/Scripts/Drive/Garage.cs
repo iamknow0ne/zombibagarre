@@ -15,7 +15,18 @@ namespace ZB.Play
         static readonly (string town, string ours)[] same = { ("berline", "saloon"), ("fourgon", "van") };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Boot() { if (I) return; I = new GameObject("garage").AddComponent<Garage>(); DontDestroyOnLoad(I.gameObject); }
+        static void Boot() { if (on) Game.Loading.Add(Warm); if (I) return; I = new GameObject("garage").AddComponent<Garage>(); DontDestroyOnLoad(I.gameObject); }
+
+        // Whatever is drawn for the first time costs a pause, up to three quarters of a second for a first crash. So everything is shown once behind the loading page: each car near and far with its lamps,
+        // marks, dents and smoke, and the pieces that things break into.
+        static System.Collections.IEnumerator Warm()
+        {
+            var lens = Cams.cam.transform; foreach (var k in CarKind.All)
+            {
+                Cams.ForgetDrift(); Cams.Drift(.02f); var c = Car.Create(k.id, lens.position + Geo.Flat(lens.forward).normalized * 8 + Vector3.down * 1.4f, Geo.Yaw(lens.forward) + 150, Car.Paints[1]); if (!c) continue; yield return null; var show = c.Rehearse(); while (show.MoveNext()) { Cams.Drift(.005f); yield return null; } Destroy(c.gameObject); yield return null;
+            }
+            var b = new Bounds(lens.position + lens.forward * 7, Vector3.one); foreach (Surf s in System.Enum.GetValues(typeof(Surf))) { Rubble.Chunks(b, Vector3.up, s, 3); yield return null; } Rubble.Glass(b, Vector3.up, 6); for (int i = 0; i < 12; i++) { Cams.Drift(.005f); yield return null; } Fx.Clear();
+        }
 
         void Update()
         {
