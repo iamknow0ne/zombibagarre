@@ -50,6 +50,8 @@ namespace ZB
         public static string Stand(float x, float y, float z, float tx, float ty, float tz) { Cams.stand = new Vector3(x, y, z); Cams.standAt = new Vector3(tx, ty, tz); return "standing"; }
         public static string Unstand() { Cams.stand = null; return "back"; }
         public static string Put(float x, float y, float z) { Hero.I.Place(new Vector3(x, y, z)); return "put"; }
+        public static string Rewire() { AudioSettings.Reset(AudioSettings.GetConfiguration()); return "sound starts afresh"; }
+        public static string Silent() { string r = ""; int on = 0; foreach (var a in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None)) if (a.isPlaying) on++; else if (a.loop && a.clip && a.volume > .01f) r += a.clip.name + " "; return on + " play, silent loops: " + r; }
         public static string God(bool on = true) { god = on; return "god " + on; }
         public static string Freeze(bool on = true) { Horde.frozen = on; return "frozen " + on; }
         public static string Quiet() { Match.Forget(); Waves.Stop(); Horde.Clear(); Shots.Clear(); Tells.Clear(); Run.lull = 0; return "quiet"; }

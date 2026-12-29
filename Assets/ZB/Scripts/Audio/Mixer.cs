@@ -61,12 +61,15 @@ namespace ZB.Audio
 
         void Awake()
         {
-            I = this; Bank.Load(); var e = new GameObject("ears"); DontDestroyOnLoad(e); ears = e.transform; mine = e.AddComponent<AudioListener>(); master = e.AddComponent<Master>();
+            AudioSettings.OnAudioConfigurationChanged -= Rewired; AudioSettings.OnAudioConfigurationChanged += Rewired; I = this; Bank.Load(); var e = new GameObject("ears"); DontDestroyOnLoad(e); ears = e.transform; mine = e.AddComponent<AudioListener>(); master = e.AddComponent<Master>();
             for (int i = 0; i < Voices; i++) voices.Add(NewVoice()); for (int i = 0; i < 8; i++) walls[i] = 14; ReadLevels();
 #if !UNITY_WEBGL
             zone = e.AddComponent<AudioReverbZone>(); zone.minDistance = 400; zone.maxDistance = 500; zone.reverbPreset = AudioReverbPreset.User; zone.room = -900; zone.roomLF = 0;
 #endif
         }
+        // Headphones in or out: the engine starts its sound afresh and everything that was playing is silent. Loops and music begin again.
+        public static int rewired; static void Rewired(bool device) { rewired++; if (I) I.StartCoroutine(I.Again()); }
+        System.Collections.IEnumerator Again() { yield return null; foreach (var v in voices) if (v.own && v.s && v.s.clip && !v.s.isPlaying) v.s.Play(); }
         Voice NewVoice()
         {
             var g = new GameObject("voice"); g.transform.SetParent(transform, false); var s = g.AddComponent<AudioSource>(); s.playOnAwake = false; s.dopplerLevel = 0; s.rolloffMode = AudioRolloffMode.Custom; s.SetCustomCurve(AudioSourceCurveType.CustomRolloff, Rolloff);
