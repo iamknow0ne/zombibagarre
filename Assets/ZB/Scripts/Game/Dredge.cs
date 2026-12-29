@@ -12,7 +12,7 @@ namespace ZB.Play
     public sealed class Dredge : Boss
     {
         enum Step { Arrive, Stalk, Slam, Sweep, Wave, Ebb, Charge, Run, Summon, Rest, Crack }
-        Step step; int count, beat; bool again; float whole, dragIn; const float Ahead = 3, Bucket = 2.4f, Splash = 2.6f;
+        Step step; int count, beat; bool again; float whole, dragIn; Vector3 crest; float Ahead = 3; const float Bucket = 2.4f, Splash = 2.6f;
         ZB.Cast.Dredger Rig => (body as ZB.Cast.FoeBody)?.dredger;
 
         public override bool Untouchable => step == Step.Arrive || step == Step.Crack;
@@ -34,10 +34,10 @@ namespace ZB.Play
             {
                 case Step.Arrive: Look(to); if (t <= 0) Stalk(.7f); break;
                 case Step.Stalk: wantSpeed = d < 3.2f ? .4f : d > 11 ? kind.rush * 1.5f : kind.speed * (Raging ? 1.3f : 1); Look(to); if (t <= 0) Choose(d); break;
-                case Step.Slam: if (t > .32f) { Look(to); Tells.Aim(this, pos + face * Ahead, face); } if (t <= 0) Slammed(); break;
+                case Step.Slam: if (t > .32f) { Ahead = Mathf.Clamp(d, 2.2f, 3.8f); Look(to); Tells.Aim(this, pos + face * Ahead, face); } if (t <= 0) Slammed(); break;
                 case Step.Sweep: if (t > .3f) { Look(to); Tells.Aim(this, pos, face); } if (t <= 0) { Sweeps(5.4f, 108, "chain"); Rest(1.2f); } break;
                 case Step.Wave: if (t <= 0) Waved(); break;
-                case Step.Ebb: if (t <= 0) { if (soaked) Rest(.7f); else if (Raging && again) Wave(.95f, false); else Open(2.6f); } break;
+                case Step.Ebb: Crest(dt); if (t <= 0) { if (soaked) Rest(.7f); else if (Raging && again) Wave(.95f, false); else Open(2.6f); } break;
                 case Step.Charge: if (t > .35f) { Look(to); dir = face; Tells.Aim(this, pos, face); } if (t <= 0) { step = Step.Run; t = 3; hit = false; } break;
                 case Step.Run: Drag(dt); break;
                 case Step.Summon: if (beat < 3 && whole - t >= whole * (beat == 0 ? .22f : beat == 1 ? .45f : .70f)) Beat(); if (t <= 0) Stalk(.5f); break;
@@ -60,7 +60,7 @@ namespace ZB.Play
             count++;
             if (count % 6 == 4 && Horde.alive.Count < 6) { step = Step.Summon; beat = 0; Tell("summon", 1.17f, "roar"); t = whole = t / FoeKind.Contact; return; }
             if (d < 5.6f) { if (count % 3 == 1) Slam(1.05f, Raging); else if (count % 3 == 2) { step = Step.Sweep; Tell("sweep", Raging ? .92f : 1.08f); Tells.Fan(this, pos, face, 5.4f, 108, t); } else Wave(1.3f, Raging); return; }
-            if (d > 6.5f && sees && count % 2 == 0) { Charge(d, 1, Raging); return; }
+            if (d > 6.5f && sees && (d > 9 ? count % 3 != 0 : count % 2 == 0)) { Charge(d, 1, Raging); return; }
             if (d < 9) { Wave(1.3f, Raging); return; }
             Stalk(1); if (d > 15) count--;
         }
@@ -72,7 +72,7 @@ namespace ZB.Play
         }
 
         // ---------- the bucket ----------
-        void Slam(float seconds, bool twice) { step = Step.Slam; again = twice; Tell("slam", seconds); Tells.Disc(this, pos + face * Ahead, Bucket, t); }
+        void Slam(float seconds, bool twice) { step = Step.Slam; again = twice; Ahead = Mathf.Clamp(Geo.FlatDistance(pos, Hero.I.Pos), 2.2f, 3.8f); Tell("slam", seconds); Tells.Disc(this, pos + face * Ahead, Bucket, t); }
         void Slammed()
         {
             Tells.Cancel(this); var at = pos + face * Ahead; bool caught = Slam(at, Bucket, damage * 1.15f); Ev.Blast(at, 2, Dmg.Blunt); Ev.Impact(at, Vector3.up, Vector3.down, Surf.Metal, Dmg.Blunt); Ev.Impact(at, Vector3.up, Vector3.down, Surf.Water, Dmg.Blunt); Cams.Bump(at, 6, .7f);
@@ -83,8 +83,19 @@ namespace ZB.Play
         void Wave(float seconds, bool twice) { step = Step.Wave; again = twice; Tell("wave", seconds, "roar"); Tells.Disc(this, pos, Splash, t); }
         void Waved()
         {
-            Tells.Cancel(this); bool caught = Slam(pos, Splash, damage * .9f); Ringing(new Color(.45f, .78f, .95f), 11, 9.6f); for (int i = 0; i < 6; i++) Ev.Impact(pos + Geo.FromYaw(i * 60) * 1.6f, Vector3.up, Geo.FromYaw(i * 60), Surf.Water, Dmg.Blunt);
-            step = Step.Ebb; t = .85f; mind = Mind.Recover; soaked = caught;
+            Tells.Cancel(this); bool caught = Slam(pos, Splash, damage * .9f); Ringing(new Color(1.1f, 2.1f, 2.6f), 11, 9.6f); for (int i = 0; i < 6; i++) Ev.Impact(pos + Geo.FromYaw(i * 60) * 1.6f, Vector3.up, Geo.FromYaw(i * 60), Surf.Water, Dmg.Blunt);
+            step = Step.Ebb; t = .85f; crest = pos; mind = Mind.Recover; soaked = caught;
+        }
+
+        // The crest of the ring as it runs out: heavy spray, so that it can be read from any side.
+        void Crest(float dt)
+        {
+            float far = 1.2f + 11 * (.85f - t); if (far > 9.6f) return;
+            for (float n = dt * 900 * Mathf.Lerp(.4f, 1, far / 9.6f); n > 0; n--)
+            {
+                var o = Geo.FromYaw(Rng.Range(0f, 360f)); var p = crest + o * far; if (Rng.Value > n) continue;
+                FxDust.Emit(Puff.Water, p + Vector3.up * .1f, o * Rng.Range(3f, 7f) + Vector3.up * Rng.Range(2f, 5f), Rng.Range(.03f, .07f), Rng.Range(.35f, .7f), new Color(.75f, .84f, .88f, .9f)); if (Rng.Chance(.3f)) FxDust.Emit(Puff.Frost, p + Vector3.up * .25f, o * 4 + Vector3.up, Rng.Range(.5f, .9f), Rng.Range(.4f, .7f), new Color(.55f, .66f, .70f, .22f));
+            }
         }
 
         // ---------- the charge ----------

@@ -80,10 +80,10 @@ namespace ZB
         static IEnumerator Each()
         {
             GameDev.god = false;
-            foreach (var kind in new[] { "walker", "runner", "brute", "spitter", "armored", "volatile" })
+            foreach (var kind in new[] { "walker", "runner", "brute", "spitter", "armored", "volatile", Run.town == "port-des-cendres" ? "dredger" : "warden" })
             {
                 Fresh(); GameDev.Give("carbine"); GameDev.hitsTaken = 0; GameDev.Spawn(kind, 1, 9); foreach (var f in Horde.alive) f.Wake(); float t = 0, first = -1, hurt = Match.damageTaken; string moods = ""; Foe.Mind last = Foe.Mind.Rise;
-                while (t < 14) { t += Time.deltaTime; Hero.I.health = 100; foreach (var f in Horde.alive) if (f.mind != last) { last = f.mind; if (moods.Length < 160) moods += last + " "; } if (first < 0 && GameDev.hitsTaken > 0) first = t; yield return null; }
+                while (t < (FoeKind.Get(kind).boss ? 32 : 14)) { t += Time.deltaTime; Hero.I.health = 100; foreach (var f in Horde.alive) if (f.mind != last) { last = f.mind; if (moods.Length < 160) moods += last + " "; } if (first < 0 && GameDev.hitsTaken > 0) first = t; yield return null; }
                 Line(kind.PadRight(9) + " hits " + GameDev.hitsTaken + ", first after " + first.ToString("0.0") + " s, damage " + (Match.damageTaken - hurt).ToString("0") + "  " + moods);
             }
             GameDev.god = true;
