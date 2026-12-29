@@ -78,7 +78,7 @@ Material:
     - _Kind: 4
     - _MaterialID: 1
     - _MaterialTypeMask: 2
-    - _NStr: 0.9
+    - _NStr: 1.5
     - _OpaqueCullMode: 2
     - _PerPixelSorting: 0
     - _RayTracing: 0
@@ -100,7 +100,7 @@ Material:
     - _StencilWriteMaskMV: 41
     - _SupportDecals: 1
     - _SurfaceType: 0
-    - _Tile: 0.5
+    - _Tile: 0.58823526
     - _TransmissionEnable: 1
     - _TransparentBackfaceEnable: 0
     - _TransparentCullMode: 2
@@ -118,7 +118,7 @@ Material:
     - _DoubleSidedConstants: {r: 1, g: 1, b: -1, a: 0}
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
     - _Smo: {r: 0, g: 0.62, b: 1, a: 0}
-    - _Tint: {r: 0.45967367, g: 0.41388845, b: 0.32575217, a: 0.5}
+    - _Tint: {r: 0.45967367, g: 0.41388845, b: 0.32575217, a: 0.8}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &6998114608698240517

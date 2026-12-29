@@ -91,7 +91,7 @@ Material:
     - _EnableBlendModePreserveSpecularLighting: 1
     - _EnableFogOnTransparent: 1
     - _ExcludeFromTUAndAA: 0
-    - _Kind: 0
+    - _Kind: 10
     - _MaterialID: 1
     - _MaterialTypeMask: 2
     - _NStr: 0.6
@@ -134,9 +134,9 @@ Material:
     m_Colors:
     - _DoubleSidedConstants: {r: 1, g: 1, b: -1, a: 0}
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
-    - _Glow: {r: 1, g: 0.74, b: 0.42, a: 3.2}
+    - _Glow: {r: 1, g: 0.7, b: 0.38, a: 2.4}
     - _Smo: {r: 0.1, g: 0.45, b: 1, a: 0}
-    - _Tint: {r: 0.68668544, g: 0.6307572, b: 0.5149178, a: 0.4}
-    - _Wear: {r: 0, g: 0.7, b: 0.4, a: 0}
+    - _Tint: {r: 0.47932023, g: 0.4564111, b: 0.37123778, a: 0.3}
+    - _Wear: {r: 0, g: 0.3, b: 0.3, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

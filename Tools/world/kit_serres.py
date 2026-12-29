@@ -34,17 +34,17 @@ o = new('fougere'); [frond(o, 'feuille_serre', (0, .05, 0), i * 2.39996 + u(-.2,
 o = new('touffe'); [blade(o, 'feuille_serre', (u(-.25, .25), 0, u(-.25, .25)), (math.cos(a), u(1.2, 2.4), math.sin(a)), u(.6, 1.15), .035, .5, .3, A_([math.sin(a), .2, -math.cos(a)]), 2) for a in np.linspace(0, 6.28, 30)]
 def foliage(o, mat, pts, nor, size, n):
     """n small leaves standing off a surface."""
-    for k in R.randint(0, len(pts), int(n * 1.7)): d = unit(A_(nor[k]) + R.normal(0, .55, 3)); blade(o, mat, A_(pts[k]) + R.normal(0, .03, 3), d + up_ * .15, size * u(.7, 1.3), size * .38, .3, .35, unit(R.normal(0, 1, 3)), 0)
+    for k in R.randint(0, len(pts), int(n * 1.7)): d = unit(A_(nor[k]) + R.normal(0, .55, 3)); blade(o, mat, A_(pts[k]) + R.normal(0, .03, 3), d + up_ * .15, size * u(.7, 1.3), size * .38, .3, .35, unit(A_(nor[k]) + R.normal(0, .5, 3)), 0)
 def clipped(name, L, W, H, n, wild=.0, mat='feuille_haie'):
     """A length of clipped hedge along x: a dark lumpy core and a coat of leaves, with shoots that nobody cut."""
     o = new(name); xs = np.linspace(-L / 2, L / 2, max(3, int(L / .4) + 1)); sec = [(-W / 2, 0), (-W / 2 * 1.03, H * .5), (-W / 2 * .96, H * .93), (-W * .3, H), (W * .3, H), (W / 2 * .96, H * .93), (W / 2 * 1.03, H * .5), (W / 2, 0)]
     P = np.array([[(x, y + (.05 * math.sin(x * 2.1 + z) * (y > H * .8)), z + .045 * math.sin(x * 3.3 + y * 2)) for z, y in sec] for x in xs]); o.grid('haie_coeur', P); [o.raw('haie_coeur', [P[i][k] for k in range(8)], [(s, 0, 0)] * 8, [(0, 0)] * 8, [[0, k, k + 1] for k in range(1, 7)]) for i, s in ((0, -1), (-1, 1))]; pts, nor = [], []
     for _ in range(n * 3): i = R.randint(7); a, b = A_(sec[i]), A_(sec[i + 1]); t = R.rand(); q = a + (b - a) * t; e = b - a; m = unit(A_([0, -e[0], e[1]]) * (1 if True else 1)); m = A_([0, abs(m[1]) if q[1] > H * .9 else 0, np.sign(q[0]) * abs(m[2])]); pts.append((u(-L / 2, L / 2), q[1], q[0])); nor.append(m)
     for _ in range(int(n * 3 * W / (L + W))): s = R.choice([-1, 1]); pts.append((s * L / 2, u(.05, H), u(-W / 2, W / 2))); nor.append(A_([s, 0, 0]))   # the ends too
-    for k in R.randint(0, len(pts), int(n * 1.7)): m = A_(nor[k]); t_ = np.cross(m, R.normal(0, 1, 3)); d = unit(unit(t_) + m * u(.25, .9) - up_ * .15); blade(o, mat, A_(pts[k]) + m * u(-.01, .05), d, .145 * u(.7, 1.3), .054, .3, .35, unit(m + R.normal(0, .45, 3)), 0)   # laid like tiles, so that the core hardly shows
+    for k in R.randint(0, len(pts), int(n * 1.7)): m = A_(nor[k]); t_ = np.cross(m, R.normal(0, 1, 3)); d = unit(unit(t_) + m * u(.25, .9) - up_ * .15); blade(o, mat, A_(pts[k]) + m * u(-.01, .05), d, .082 * u(.7, 1.3), .030, .3, .35, unit(m + R.normal(0, .45, 3)), 0)   # laid like tiles, so that the core hardly shows
     for _ in range(int(wild * L * 3)): x, z = u(-L / 2, L / 2), u(-W * .35, W * .35); h = u(.25, .8); d = A_([u(-.3, .3), 1, u(-.3, .3)]); o.tube('tige', [(x, H - .05, z), A_([x, H, z]) + d * h], [.008, .004], 3); [blade(o, mat, A_([x, H, z]) + d * h * t, (u(-1, 1), .5, u(-1, 1)), .14, .05) for t in np.linspace(.2, 1, 6)]
 clipped('haie', 3., 1.1, 2.05, 760, .7); clipped('haie_basse', 2., .55, .62, 260, .6)
-def ball(o, mat, c, r, n, sq=1.): P = np.array([[(c[0] + r * math.sin(p) * math.cos(t), c[1] + r * sq * math.cos(p), c[2] + r * math.sin(p) * math.sin(t)) for t in np.linspace(0, 2 * pi, 11)] for p in np.linspace(0, pi, 7)]); o.grid('haie_coeur', P * 1., None, True, True); D = R.normal(0, 1, (n * 2, 3)); D /= np.linalg.norm(D, axis=1, keepdims=True); foliage(o, mat, D * (r, r * sq, r) + A_(c), D, .12, n)
+def ball(o, mat, c, r, n, sq=1.): P = np.array([[(c[0] + r * math.sin(p) * math.cos(t), c[1] + r * sq * math.cos(p), c[2] + r * math.sin(p) * math.sin(t)) for t in np.linspace(0, 2 * pi, 11)] for p in np.linspace(0, pi, 7)]); o.grid('haie_coeur', P * 1., None, True, True); D = R.normal(0, 1, (n * 2, 3)); D /= np.linalg.norm(D, axis=1, keepdims=True); foliage(o, mat, D * (r, r * sq, r) + A_(c), D, .085, int(n * 1.15))
 o = new('buis_boule'); ball(o, 'feuille_haie', (0, .62, 0), .68, 380); o = new('buis_cone')
 for y, r in ((.45, .62), (1.05, .48), (1.6, .34), (2.05, .2)): ball(o, 'feuille_haie', (0, y, 0), r, int(420 * r), .9)
 o = new('oranger'); [o.bx('boiserie0', 0, .12, s * .42, .9, .78, .06) for s in (-1, 1)]; [o.bx('boiserie0', s * .42, .12, 0, .06, .78, .84) for s in (-1, 1)]; [o.bx('fer', x * .43, 0, z * .43, .1, 1.0, .1) for x in (-1, 1) for z in (-1, 1)]; o.bx('terre', 0, .8, 0, .8, .02, .8); o.tube('ecorce_tilleul', [(0, .8, 0), (.03, 1.4, 0), (0, 1.9, .02)], [.05, .045, .04], 6); ball(o, 'feuille_haie', (0, 2.35, 0), .60, 420, .94)
@@ -72,16 +72,24 @@ for i in range(11):
     x, s = -1.9 + i * .38 + u(-.05, .05), 1 if i % 2 else -1; q = Part(); q.bx('dalle', 0, 0, 0, u(.42, .62), .07, u(.42, .6)); th = math.radians(s * u(14, 38)); yw = u(-18, 18); c, d = math.cos(th), math.sin(th)
     for k in q.d: V, N, U_, T = q.arrays(k); r_ = lambda a: np.stack([a[:, 0], a[:, 1] * c - a[:, 2] * d, a[:, 1] * d + a[:, 2] * c], 1); w = Part(); w.raw(k[2], r_(V), r_(N), U_, T); o.place(w, x, .10 + u(-.02, .05), s * u(.32, .62), yw)
 [o.bx('dalle', u(-2.2, 2.2), 0, u(-1.1, 1.1), u(.08, .2), u(.04, .09), u(.08, .18), '', u(0, 180)) for _ in range(16)]
+def mushroom(o, base, lean, H, Rr, r, seg=11):
+    """One mushroom of the pale kind: a wavy cap, gills under it, a bent stem. uv: x round it, y 0..1 cap, 1..2 gills, 2..3 stem."""
+    mat = 'excroissance'; b = A_(base); d = unit(A_([lean[0], 1.1, lean[1]])); top = b + A_([lean[0], 1, lean[1]]) * H; x = unit(np.cross(d, (0, .1, 1))); z = np.cross(d, x); th = np.linspace(0, 2 * pi, seg); ph, wv = r.uniform(0, 6), r.uniform(.05, .16); flat = r.uniform(.28, .62)
+    def ring(R_, y, w=1.): return [top + (x * math.cos(t) + z * math.sin(t)) * R_ * (1 + w * wv * math.sin(3 * t + ph)) + d * (y + w * wv * R_ * .6 * math.sin(2 * t + ph)) for t in th]
+    def sheet(rows, vs, out):
+        P = np.array(rows); P[:, -1] = P[:, 0]; U = np.array([[(t / (2 * pi), v) for t in th] for v in vs]); c = (len(rows) - 1) // 2; N = np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1))[c, 2]; o.grid(mat, P, U, bool(np.dot(N, out(P[c, 2])) < 0), True)
+    sheet([ring(max(.004, Rr * math.sin(a)), Rr * flat * math.cos(a), a / 1.75) for a in (.02, .5, .95, 1.35, 1.75)], (0, .3, .58, .82, .999), lambda p: p - top + d * Rr * .3)
+    sheet([ring(Rr * .985, Rr * flat * math.cos(1.75), 1), ring(Rr * .55, -Rr * .02, .5), ring(Rr * .16, -Rr * .10, 0)], (1.001, 1.5, 1.999), lambda p: -d)
+    k = [(b, .17), (b + A_([lean[0] * .25, .5, lean[1] * .25]) * H, .12), (top - d * Rr * .08, .15)]; sheet([[c_ + (x * math.cos(t) + z * math.sin(t)) * Rr * w for t in th] for c_, w in k[::-1]], (2.001, 2.5, 3), lambda p: p - (b + top) / 2)
 def growth(name, n, spread, seed, wall=False):
-    """Pale swellings, the bigger the closer to the middle, with threads that hold on to what is round them."""
+    """Pale mushrooms in tufts, the tallest in the middle, leaning outwards, with threads that hold on to what is round them."""
     o = new(name); r = np.random.RandomState(seed)
-    for i in range(n):
-        d = spread * math.sqrt(i / n); a = i * 2.4; s = (.34 * (1 - d / spread) + .08) * r.uniform(.7, 1.2); c = A_([d * math.cos(a), s * .5, d * math.sin(a)]); q = r.uniform(.7, 1.5); P = np.array([[(c[0] + s * math.sin(p) * math.cos(t) * (1 + .12 * math.sin(3 * t + i)), c[1] + s * q * math.cos(p), c[2] + s * math.sin(p) * math.sin(t) * (1 + .12 * math.cos(2 * t + i))) for t in np.linspace(0, 2 * pi, 10)] for p in np.linspace(0, pi, 6)]); P[:, -1] = P[:, 0]; o.grid('excroissance', P, None, True, True)
-    for i in range(9): a = r.uniform(0, 6.28); L = spread * r.uniform(.8, 1.7); o.tube('excroissance', [A_([math.cos(a + .3 * math.sin(t * 4)), 0, math.sin(a + .3 * math.sin(t * 4))]) * L * t + up_ * .03 for t in np.linspace(.15, 1, 6)], np.linspace(.05, .008, 6), 5)
+    for i in range(n): d = spread * math.sqrt(i / n); a = i * 2.4 + r.uniform(-.3, .3); k = 1 - d / spread; mushroom(o, (d * math.cos(a) * .8, -.02, d * math.sin(a) * .8), (math.cos(a) * (.15 + .5 * (1 - k)), math.sin(a) * (.15 + .5 * (1 - k))), (.16 + .62 * k) * r.uniform(.7, 1.25), (.09 + .19 * k) * r.uniform(.7, 1.3), r)
+    for i in range(7): a = r.uniform(0, 6.28); L = spread * r.uniform(.8, 1.7); o.tube('racine', [A_([math.cos(a + .3 * math.sin(t * 4)), 0, math.sin(a + .3 * math.sin(t * 4))]) * L * t + up_ * .02 for t in np.linspace(.15, 1, 6)], np.linspace(.035, .006, 6), 5)
     if wall:
         for k in list(o.d):
             L = o.d[k]; t = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); L[0] = [t(v) + (0, 0, .02) for v in L[0]]; L[1] = [t(v) for v in L[1]]
-growth('excroissance0', 22, .9, 3); growth('excroissance1', 40, 1.7, 4); growth('excroissance_mur', 30, 1.3, 5, True)
+growth('excroissance0', 13, .8, 3); growth('excroissance1', 26, 1.6, 4); growth('excroissance_mur', 20, 1.3, 5, True)
 
 # ---------------------------------------------------------------- the nurseries
 def bench(name, plants, mat='feuille_serre'):
@@ -125,7 +133,7 @@ def tent(name, mat):
     for s in (-1, 1): # the flaps, folded back
         F = np.array([[(s * (TW * (1 - t * (.34 + .10 * math.sin(h * 2.2))) + .03), h, -TD - .05 - .16 * abs(math.sin(t * 9 + h))) for h in (.02, .6, 1.2, 1.7)] for t in np.linspace(0, 1, 8)]); o.grid(mat, F); o.grid(mat, F + (0, 0, .01), None, True); T_ = [(s * TW, 1.62, -TD), (s * .1, 2.9, -TD), (s * TW * .62, 1.7, -TD - .12)]; [o.raw(mat, T_, [(0, 0, q)] * 3, [(p[0], p[1]) for p in T_], [[0, 1, 2]]) for q in (-1, 1)]
     [o.tube('bois', [(0, 0, z), (0, 2.95, z)], .035, 6) for z in (-TD + .06, 0, TD - .06)]; [(o.tube('jute', [(s * TW, 1.6, z), (s * (TW + 1.1), .02, z * 1.08)], .010, 3), o.bx('bois', s * (TW + 1.1), 0, z * 1.08, .05, .16, .05)) for s in (-1, 1) for z in (-TD, -1, 1, TD)]; o.bx('toile_kaki', 0, .005, 0, TW * 2, .012, TD * 2)
-tent('tente_soin', 'toile_blanche'); tent('tente_lueur', 'toile_lueur')
+tent('tente_soin', 'toile_soin'); tent('tente_lueur', 'toile_lueur')
 o = new('cheminee'); a_ = np.linspace(0, 1, 12); o.lathe('brique', [(1.6, 0), (1.6, 2.4), (1.45, 2.5)] + [(1.35 - .5 * t, 2.5 + 18 * t) for t in a_] + [(1.05, 20.7), (1.05, 21.3), (.62, 21.3), (.62, 20.6)], 16); [o.lathe('fer', [(1.36 - .5 * t, 2.5 + 18 * t), (1.40 - .5 * t, 2.5 + 18 * t), (1.40 - .5 * t, 2.62 + 18 * t), (1.36 - .5 * t, 2.62 + 18 * t)], 16) for t in (.2, .4, .6, .8)]
 o = new('chateau_eau'); [bar(o, 'grue', (x * 2.6, 0, z * 2.6), (x * 2.0, 8.2, z * 2.0), .26) for x in (-1, 1) for z in (-1, 1)]
 for y0, y1 in ((.6, 4.2), (4.2, 7.9)):

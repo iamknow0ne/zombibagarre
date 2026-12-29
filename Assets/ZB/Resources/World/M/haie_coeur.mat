@@ -33,15 +33,15 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _Alb:
-        m_Texture: {fileID: 2800000, guid: 91b91fc5277004a25a62a53ae9db17cb, type: 3}
+        m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Msk:
-        m_Texture: {fileID: 2800000, guid: 225a35941bd314265a13cd2bf34e52ee, type: 3}
+        m_Texture: {fileID: 2800000, guid: 00be80f8c7888460eaadb8f3ee940b8e, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Nor:
-        m_Texture: {fileID: 2800000, guid: 0cf983fad480c4910acfafa733028184, type: 3}
+        m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - unity_Lightmaps:
@@ -75,10 +75,10 @@ Material:
     - _EnableBlendModePreserveSpecularLighting: 1
     - _EnableFogOnTransparent: 1
     - _ExcludeFromTUAndAA: 0
-    - _Kind: 0
+    - _Kind: 9
     - _MaterialID: 1
     - _MaterialTypeMask: 2
-    - _NStr: 1.4
+    - _NStr: 0
     - _OpaqueCullMode: 2
     - _PerPixelSorting: 0
     - _RayTracing: 0
@@ -100,7 +100,7 @@ Material:
     - _StencilWriteMaskMV: 41
     - _SupportDecals: 1
     - _SurfaceType: 0
-    - _Tile: 1.1111112
+    - _Tile: 1
     - _TransmissionEnable: 1
     - _TransparentBackfaceEnable: 0
     - _TransparentCullMode: 2
@@ -119,9 +119,9 @@ Material:
     - _DoubleSidedConstants: {r: 1, g: 1, b: -1, a: 0}
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
     - _Glow: {r: 0, g: 0, b: 0, a: 0}
-    - _Smo: {r: 0, g: 0.06, b: 1, a: 0}
-    - _Tint: {r: 0.25415218, g: 0.32314324, b: 0.14412849, a: 0.8}
-    - _Wear: {r: 0, g: 0.3, b: 1, a: 0}
+    - _Smo: {r: 0, g: 0.3, b: 1, a: 0}
+    - _Tint: {r: 0.07618539, g: 0.11697067, b: 0.051269468, a: 1}
+    - _Wear: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &4763412914056822247
