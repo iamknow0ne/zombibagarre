@@ -56,3 +56,9 @@
 - For another town: words `town.<id>` and `rue.<street>`; contracts that fetch something use the streets `moulin`, `gare`, `tanneurs` and fall back to the farthest cache.
 - Checks: `gd.sh Trials.Loop`, `gd.sh Trials.Story`, `gd.sh 'Street.Force rescue'`, `pages.sh`, `moments.sh`, and `python3 Tools/webcheck.py` (does the browser project still compile?).
 - `Horde.Most` is a plain number now: a phone or a browser sets it.
+
+## Masters of the towns
+- `Boss.cs` holds what they share (entrance, rings, charge, half health, `Bite`); `Warden.cs` and `Dredge.cs` choose the moves. `Boss.Awaken` gives a body its mind by `FoeKind.id`: a third master is one class and one line there.
+- The Dredger: `gd.sh 'GameDev.Spawn dredger 1 8'`, then `gd.sh 'GameDev.Boss slam | sweep | wave | charge | summon | open'`; `boss.sh view move` takes three stills. `GameDev.Lamp` says what a shot meets first.
+- After a journey `Game.Newcomers` warms the people of the new town. Dyes moved to rows 55 to 57 of the cast's table: 52 is the Dredger's lamp.
+- `loops.sh` runs the whole road in both towns and the survivors' stories.

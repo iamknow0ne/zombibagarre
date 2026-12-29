@@ -94,7 +94,7 @@ namespace ZB.Play
             for (float n = dt * 900 * Mathf.Lerp(.4f, 1, far / 9.6f); n > 0; n--)
             {
                 var o = Geo.FromYaw(Rng.Range(0f, 360f)); var p = crest + o * far; if (Rng.Value > n) continue;
-                FxDust.Emit(Puff.Water, p + Vector3.up * .1f, o * Rng.Range(3f, 7f) + Vector3.up * Rng.Range(2f, 5f), Rng.Range(.03f, .07f), Rng.Range(.35f, .7f), new Color(.75f, .84f, .88f, .9f)); if (Rng.Chance(.3f)) FxDust.Emit(Puff.Frost, p + Vector3.up * .25f, o * 4 + Vector3.up, Rng.Range(.5f, .9f), Rng.Range(.4f, .7f), new Color(.55f, .66f, .70f, .22f));
+                FxDust.Emit(Puff.Water, p + Vector3.up * .1f, o * Rng.Range(3f, 7f) + Vector3.up * Rng.Range(2f, 5f), Rng.Range(.03f, .07f), Rng.Range(.35f, .7f), new Color(.75f, .84f, .88f, .9f)); if (Rng.Chance(.4f)) FxDust.Emit(Puff.Frost, p + Vector3.up * .35f, o * 4 + Vector3.up * 1.6f, Rng.Range(1.1f, 1.9f), Rng.Range(.5f, .9f), new Color(.80f, .90f, .95f, .5f));
             }
         }
 
