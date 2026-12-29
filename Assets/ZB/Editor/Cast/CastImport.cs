@@ -101,8 +101,8 @@ namespace ZB.Cast.Ed
         public static string Sheets(string set = "foe")
         {
             Directory.CreateDirectory(Res); string p = Res + "sheets_" + set + ".asset"; var s = AssetDatabase.LoadAssetAtPath<CastSheets>(p); bool fresh = !s; if (fresh) { s = ScriptableObject.CreateInstance<CastSheets>(); AssetDatabase.CreateAsset(s, p); }
-            int big = set == "foe" ? 1024 : 2048;
-            Put(ref s.colour, s, set + "_a_", big, TextureFormat.BC7, true); Put(ref s.normal, s, set + "_n_", set == "foe" ? 512 : big, TextureFormat.BC5, false); Put(ref s.mask, s, set + "_m_", big / 2, TextureFormat.BC7, false);
+            bool small = set == "foe" || set == "dredger"; int big = small ? 1024 : 2048;
+            Put(ref s.colour, s, set + "_a_", big, TextureFormat.BC7, true); Put(ref s.normal, s, set + "_n_", small ? 512 : big, TextureFormat.BC5, false); Put(ref s.mask, s, set + "_m_", big / 2, TextureFormat.BC7, false);
             string dp = Res + "detail.asset"; var det = AssetDatabase.LoadAssetAtPath<Texture2DArray>(dp); if (!det) { det = Pack("detail_", 512, TextureFormat.BC7, false); AssetDatabase.CreateAsset(det, dp); }
             s.detail = det; EditorUtility.SetDirty(s); AssetDatabase.SaveAssets(); Wardrobe.Forget(); return set + " sheets " + s.colour.depth;
         }

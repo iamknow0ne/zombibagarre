@@ -158,7 +158,11 @@ void CastSurf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV0, 
     if (kind == K_HAIR) { float s = frac(UV0.x * 90 + n3.r); alb *= .55 + .9 * s; sm = .30 + .22 * s; ao *= .6 + .4 * vao; }
 
     // ---- rain ----
-    float rain = saturate(_ZBWet * r2.y);
+    float own = saturate(r2.y - 1), rain = saturate(max(_ZBWet * min(r2.y, 1), own));   // some bring their own water
+    if (own > .01 && kind != K_EYE)
+    {   // rivulets running down him
+        float4 f = zbNoise(float3(rest.x * 6 + n2.r * .3, rest.y * .8 + _TimeParameters.x * .55, rest.z * 6)); float run = smoothstep(.55, .92, f.g) * own * saturate(1.2 - abs(N.y)); alb *= 1 - .35 * run; sm = lerp(sm, .93, run * .9); bump += (f.gbr - .5) * run * .9;
+    }
     if (rain > .01 && kind != K_EYE)
     {
         float up = saturate(N.y * .5 + .6), w = rain * saturate(up + .35 * n2.r), drink = kind == K_CLOTH ? .50 : kind == K_SKIN ? .12 : kind == K_HAIR ? .45 : .22;
@@ -171,6 +175,8 @@ void CastSurf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV0, 
         float4 gc = zbRow(Row, 51); float4 gn = zbNoise(rest * 2.1 + seed + (n2.rgb - .5) * .06); float cr = smoothstep(.86, 1.0, gn.g - (1 - n3.g) * .10) * smoothstep(.50, .70, n1.r + (n2.r - .5) * .4);
         if (kind == K_SKIN) { Emis += gc.rgb * cr * cr * r1.w * 9; alb = lerp(alb, float3(.06, .02, .01), smoothstep(.1, .6, cr) * .7); }
         else Emis += gc.rgb * cr * cr * r1.w * 1.6;
+        float4 lp = zbRow(Row, 52);   // a lamp inside the body lights what is around it
+        if (lp.w > .01) { float3 to = lp.xyz - rest; float q = dot(to, to); Emis += gc.rgb * alb * lp.w * 1.1 / (1 + q * 260) * saturate(1.15 - q * 6); }
     }
     // ---- charred, frozen, electrified ----
     if (r1.x > .01)

@@ -98,7 +98,7 @@ def write(c, slices, lookmeta=None):
     extra = getattr(c, 'extra', []); total = len(NAMES) + len(extra)
     for p in c.parts:
         if p.W.shape[1] < total: p.W = np.concatenate([p.W, np.zeros((len(p.V), total - p.W.shape[1]))], 1)
-    ao = shade(c.parts); ground = min(p.V[:, 1].min() for p in c.parts); M = np.array([-1., 1, 1])
+    ao = shade(c.parts); ground = getattr(c, 'ground', None); ground = min(p.V[:, 1].min() for p in c.parts) if ground is None else ground; M = np.array([-1., 1, 1])
     A = {k: [] for k in ('pos', 'nor', 'uv0', 'uv1', 'uv2', 'col', 'bi', 'bw')}; I = [[], []]; base = 0
     limb = np.array([limbof(i) for i in range(len(NAMES))] + [3 if n[:4] == 'tail' else 1 for n, _, _ in extra])
     for p, a in zip(c.parts, ao):

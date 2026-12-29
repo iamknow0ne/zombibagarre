@@ -28,7 +28,7 @@ def man_rig():
         tail['toe' + s] = P[IDX['toe' + s]] + [0, 0, .07]
     P[IDX['jaw']] = H['head'] + [0, .02, .03]; tail['head'] = H['head'] + [0, .2, 0]; return P, tail
 
-def man_item(name, c, grow=0., clear=.004, thick=None, **k):
+def man_item(name, c, grow=0., clear=.004, thick=None, girth=None, **k):
     """One piece of the Adventure outfit, moved bone by bone onto character c and pushed clear of its skin."""
     from build import Part
     d = man(); V = d[name + '_v'] @ Z2Y.T; F = [[int(v) for v in f if v >= 0] for f in d[name + '_f']]; t = d[name + '_t']; T, FT, o = [], [], 0
@@ -49,6 +49,7 @@ def man_item(name, c, grow=0., clear=.004, thick=None, **k):
         if ch is not None:   # stretch along the bone to the new length, keep the girth
             a = P0[ch] - P0[b]; L0 = np.linalg.norm(a); a /= L0; s = np.linalg.norm(P1[ch] - P1[b]) / L0; v = v + np.outer(v @ a, a) * (s - 1)
         if thick is not None: v = v * thick
+        if girth is not None: a_ = a if ch is not None else np.array([0, 1., 0]) if NAMES[b] in ('hips', 'spine', 'chest', 'upper') else None; v = v * girth if a_ is None else np.outer(v @ a_, a_) + (v - np.outer(v @ a_, a_)) * girth   # wider, not longer
         out += w * (v @ R.T + P1[b])
     N = mh.normals(out, F); out = out + N * grow
     if clear is not None: out = push(out, F, c.B, clear)
@@ -109,5 +110,9 @@ def paint(name, S):
         L = .5 * (.7 + .6 * a); a = .62 + .38 * a; return gray(np.stack([L] * 3, 2)), a, flat_, np.stack([o, one, o, one * .35], 2)
     if name == 'plait':  # strands running along a braid
         yy, xx = np.mgrid[0:S, 0:S] / S; L = .5 * (.75 + .35 * np.sin((xx * 26 + .8 * np.sin(yy * 60)) * 6.283) * .5 + .12 * noise(1.2, 3, S)); return gray(np.stack([L] * 3, 2)), one, nrm_of(L * 6, .7), np.stack([o, one, o, one * .42], 2)
+    if name == 'net':   # knotted twine, meshes of 9 cm on the giant, cut out by the alpha
+        yy, xx = np.mgrid[0:S, 0:S] / S; n_ = 22; w1, w2 = noise(40, 31, S) * .10, noise(40, 32, S) * .10; a_, b_ = (xx + yy) * n_ / 2 * 1. + w1, (xx - yy) * n_ / 2 + w2; d = np.minimum(np.abs((a_ + .5) % 1 - .5), np.abs((b_ + .5) % 1 - .5)); k = np.hypot((a_ + .5) % 1 - .5, (b_ + .5) % 1 - .5); al = np.clip(np.maximum((.085 - d) / .03 + .5, (.16 - k) / .03 + .5), 0, 1); L = .5 * (.62 + .5 * np.clip(1 - d / .085, 0, 1) + .10 * noise(3, 33, S)); return gray(np.stack([L] * 3, 2)), al, nrm_of(np.clip(1 - d / .085, 0, 1) * 4, .8), np.stack([o, one, o, one * .24], 2)
+    if name == 'glass':   # an old pressed lamp glass, bright in the middle, salt and soot at the rim
+        yy, xx = np.mgrid[0:S, 0:S] / S; L = .85 + .15 * np.sin(xx * 6.283 * 24) * .4 - .20 * soft(noise(30, 34, S), .6, 1.6); return np.clip(np.stack([L] * 3, 2), 0, 1), one, flat_, np.stack([o, one, o, one * .92], 2)
     if name == 'lens': yy, xx = np.mgrid[0:S, 0:S] / S; c = np.stack([.10 + .05 * yy, .085 + .04 * yy, .05 + .02 * yy], 2); return c, one, flat_, np.stack([o, one, o, one * .96], 2)
     raise KeyError(name)

@@ -16,7 +16,8 @@ namespace ZB.Cast
         internal Vector3 speed, facing = Vector3.forward, target; internal float aiming;
         readonly HashSet<Limb> lost = new HashSet<Limb>(); int wounds, cuts; readonly List<GameObject> stumps = new List<GameObject>();
         internal readonly List<Zone> zones = new List<Zone>();
-        internal class Zone { public Limb limb; public int bone; public Transform t; public CapsuleCollider c; public Rigidbody rb; public ConfigurableJoint joint; public Vector3 was, wasV; public Quaternion wasQ; }
+        internal readonly List<(Collider c, Limb l)> more = new List<(Collider, Limb)>();   // colliders of their own on somebody's kit: a lamp, a bucket
+        internal class Zone { public Limb limb, part; public int bone; public Transform t; public CapsuleCollider c; public Rigidbody rb; public ConfigurableJoint joint; public Vector3 was, wasV; public Quaternion wasQ; }
 
         // ---- building ----
         protected void Build(CastLook l)
@@ -47,7 +48,7 @@ namespace ZB.Cast
                 var t = bones[bone]; t.gameObject.layer = Layer.Limb; var c = t.gameObject.AddComponent<CapsuleCollider>(); var d = b - a; c.center = (a + b) / 2; c.radius = r; c.height = d.magnitude + 2 * r;
                 c.direction = Mathf.Abs(d.x) > Mathf.Abs(d.y) && Mathf.Abs(d.x) > Mathf.Abs(d.z) ? 0 : Mathf.Abs(d.y) > Mathf.Abs(d.z) ? 1 : 2;
                 var rb = t.gameObject.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.mass = mass; rb.interpolation = RigidbodyInterpolation.None; rb.angularDamping = 1.2f; rb.linearDamping = .35f; rb.maxAngularVelocity = 11; rb.excludeLayers = NotCorpses; rb.solverIterations = 10; rb.maxDepenetrationVelocity = 2.5f;
-                var z = new Zone { limb = limb, bone = bone, t = t, c = c, rb = rb }; zones.Add(z); Body.Zones[c] = limb; return z;
+                var z = new Zone { limb = limb, part = limb, bone = bone, t = t, c = c, rb = rb }; zones.Add(z); Body.Zones[c] = limb; return z;
             }
             float w = Mathf.Abs(o[Rig.L + Rig.Arm].x + o[Rig.L + Rig.Clav].x);
             var hips = Z(Limb.Belly, Rig.Hips, new Vector3(-.055f, .02f, 0) * k, new Vector3(.055f, .02f, 0) * k, .135f * k, 14);
@@ -104,7 +105,7 @@ namespace ZB.Cast
         {
             if (h.type == Dmg.Frost || h.type == Dmg.Shock || h.type == Dmg.Fire) return;
             int zone = ZoneOf(h.limb, h.point); if (zone < 0) return; int b = zones[zone].bone; var t = bones[b];
-            Vector3 p = Rest(b, t.InverseTransformPoint(h.point)), d = look.bind[b] * t.InverseTransformDirection(h.dir); p = look.Surface(p, d, zones[zone].limb);
+            Vector3 p = Rest(b, t.InverseTransformPoint(h.point)), d = look.bind[b] * t.InverseTransformDirection(h.dir); p = look.Surface(p, d, zones[zone].part);
             bool cut = h.type == Dmg.Blade; float r = cut ? Mathf.Lerp(.09f, .17f, Mathf.Clamp01(h.amount / 80)) : h.type == Dmg.Pellet ? .020f : h.type == Dmg.Blunt ? .045f : h.type == Dmg.Blast ? .07f : Mathf.Lerp(.022f, .045f, Mathf.Clamp01(h.amount / 90));
             Vector3 along = Vector3.zero; if (cut) { along = Vector3.Cross(d, h.normal.sqrMagnitude > .1f ? look.bind[b] * t.InverseTransformDirection(h.normal) : Vector3.up); if (along.sqrMagnitude < .05f) along = Vector3.Cross(d, Vector3.up); along = (along.normalized + Vector3.up * .35f * (UnityEngine.Random.value - .5f)).normalized; }
             int i = wounds % Rows.Wounds; wounds++; Rows.Set(row, 9 + i, new Vector4(p.x, p.y, p.z, r)); Rows.Set(row, 21 + i, new Vector4(along.x, along.y, along.z, cut ? 1 : 0)); Counts();
@@ -113,7 +114,7 @@ namespace ZB.Cast
         internal Vector3 Rest(int b, Vector3 inBone) { return look.joints[b] + look.bind[b] * inBone; }
         int ZoneOf(Limb l, Vector3 at)
         {
-            int best = -1; float bd = 9e9f; for (int i = 0; i < zones.Count; i++) { if (zones[i].limb == l) return i; float d = (zones[i].t.TransformPoint(zones[i].c.center) - at).sqrMagnitude; if (d < bd) { bd = d; best = i; } }
+            int best = -1; float bd = 9e9f; for (int i = 0; i < zones.Count; i++) { float d = (zones[i].t.TransformPoint(zones[i].c.center) - at).sqrMagnitude; if (zones[i].limb == l) d -= 1e6f; if (d < bd) { bd = d; best = i; } }
             return best;
         }
 
@@ -158,8 +159,9 @@ namespace ZB.Cast
                 z.rb.isKinematic = false; z.rb.excludeLayers = NotCorpses; z.rb.maxLinearVelocity = cap; z.rb.linearVelocity = Vector3.ClampMagnitude(z.wasV, cap); z.rb.angularVelocity = Vector3.zero;
                 if (z.joint) { z.joint.slerpDrive = Drive(muscle); z.joint.targetRotation = Hold(z); }
             }
+            foreach (var (c, _) in more) { Body.Zones.Remove(c); c.gameObject.layer = Layer.Debris; }
             if (hit >= 0 && zones[hit].c.enabled) zones[hit].rb.AddForceAtPosition(Vector3.ClampMagnitude(push * .55f, zones[hit].rb.mass * cap * 1.6f), h.point, ForceMode.Impulse);
-            foreach (var z in zones) if (z.c.enabled && (z.limb == Limb.Chest || z.limb == Limb.Belly)) z.rb.AddForce(push * .32f + Vector3.up * push.magnitude * .05f, ForceMode.Impulse);
+            foreach (var z in zones) if (z.c.enabled && (z.part == Limb.Chest || z.part == Limb.Belly)) z.rb.AddForce(push * .32f + Vector3.up * push.magnitude * .05f, ForceMode.Impulse);
             CastPool.Fell(this); Fell();
         }
         protected virtual void Fell() { }
@@ -218,10 +220,11 @@ namespace ZB.Cast
             foreach (var s in stumps) Gore.Return(s); stumps.Clear();
             for (int i = 0; i < bones.Length; i++) { bones[i].localPosition = look.offsets[i]; bones[i].localRotation = Quaternion.identity; }
             foreach (var z in zones) { z.rb.isKinematic = true; z.c.enabled = true; z.t.gameObject.layer = Layer.Limb; Body.Zones[z.c] = z.limb; z.wasV = Vector3.zero; z.was = z.t.position; }
+            foreach (var (c, l) in more) { c.gameObject.layer = Layer.Limb; Body.Zones[c] = l; }
         }
         protected virtual void OnDestroy()
         {
-            CastSystem.Leave(this); foreach (var z in zones) if (z.c) Body.Zones.Remove(z.c); if (row >= 0) Rows.Give(row); if (mats != null) foreach (var m in mats) DestroyImmediate(m);
+            CastSystem.Leave(this); foreach (var (c, _) in more) if (c) Body.Zones.Remove(c); foreach (var z in zones) if (z.c) Body.Zones.Remove(z.c); if (row >= 0) Rows.Give(row); if (mats != null) foreach (var m in mats) DestroyImmediate(m);
         }
     }
 }

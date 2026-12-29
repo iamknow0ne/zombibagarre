@@ -19,10 +19,10 @@ namespace ZB.Cast
 
         public static FoeBody Make(CastLook look, int lookIndex)
         {
-            var g = new GameObject(look.id); var b = g.AddComponent<FoeBody>(); b.lookIndex = lookIndex; b.Build(look); b.sways = Sway.Find(b); g.SetActive(false); return b;
+            var g = new GameObject(look.id); var b = g.AddComponent<FoeBody>(); b.lookIndex = lookIndex; b.Build(look); b.sways = Sway.Find(b); if (look.id == "dredger") b.dredger = new Dredger(b); g.SetActive(false); return b;
         }
 
-        Sway[] sways; public override void After(float dt) { base.After(dt); if (sways != null && !Settled) foreach (var s in sways) s.Move(this, dt); }
+        public Dredger dredger; Sway[] sways; public override void After(float dt) { base.After(dt); if (dredger != null && (!dead || !Settled)) dredger.After(dt); if (sways != null && !Settled) foreach (var s in sways) s.Move(this, dt); }
 
         // a new life for this body
         public void Rise(string k, int s, Kind d)
@@ -33,7 +33,7 @@ namespace ZB.Cast
             idleAt = R(0, 9); walkAt = R(0, 9); runAt = R(0, 9); crawlAt = R(0, 9); pace = R(.92f, 1.1f); gone = down = wWalk = wFast = wRun = 0; act = stagger = -1; actW = staggerW = 0; wait = 0;
             lean = new Vector3(R(-2, 20), R(-14, 14), R(-9, 9)) * d.crooked; shoulders = new Vector3(R(-10, 14), R(-10, 14), r.NextDouble() < .45 ? R(.45f, .95f) : R(0, .3f)); if (d.reach) shoulders.z = 0;
             neck = new Vector3(R(-16, 22), R(-22, 22), R(-26, 26)) * d.crooked; jaw = R(6, 24); claw = R(.75f, 1); twitch = R(.3f, 1.2f) * d.nerves; sway = R(1.5f, 6);
-            Colours(d, r); slot = slot < 0 ? CastSystem.Join(this) : slot; posing = true; facing = transform.forward;
+            Colours(d, r); slot = slot < 0 ? CastSystem.Join(this) : slot; posing = true; facing = transform.forward; if (dredger != null) dredger.Rise();
         }
 
         void Colours(Kind d, System.Random r)
@@ -69,14 +69,14 @@ namespace ZB.Cast
             }
             p.layers = n; float calm = 1 - down, busy = 1 - .75f * actW; p.spine = lean * calm * busy; p.neck = neck * (1 - .5f * actW) * (1 - .6f * down); p.side = new Vector3(shoulders.x, shoulders.y, shoulders.z * busy * calm * (1 - .8f * wRun));
             p.hitBack = backPush; p.hitHead = headPush; p.jaw = jaw + actW * 14; p.claw = claw; p.twitch = twitch; p.sway = sway; p.seed = oddity; p.lockFeet = 1 - down;
-            var d = transform.InverseTransformPoint(target) - new Vector3(0, height * .88f / transform.localScale.x, 0); p.look = d; p.lookW = aiming > 0 || (target - transform.position).sqrMagnitude < 400 ? .55f * busy : 0;
+            var d = transform.InverseTransformPoint(target) - new Vector3(0, height * .88f / transform.localScale.x, 0); p.look = d; p.lookW = aiming > 0 || (target - transform.position).sqrMagnitude < 400 ? .55f * busy : 0; if (dredger != null) { dredger.Prepare(dt, v, ref p); p.lookW *= dredger.Busy ? .3f : 1; }
         }
         static float Rate(float v, float own) { return Mathf.Clamp(v / own, .45f, 1.7f); }
 
         // "attack" "attack2" "roar" "rise" "leap" "spit" "burst"
         public override float Act(string a, float rate = 1)
         {
-            int c = Choose(a); if (c < 0 || dead) return .5f; act = c; acting = a; actAt = 0; actRate = rate * (kind == "runner" && a.StartsWith("attack") ? 1.25f : 1); actMask = Mask.All; actW = a == "rise" ? 1 : 0; CastSystem.ForgetFeet(slot); return Motions.clips[c].Length / actRate;
+            if (dredger != null) return dead ? .5f : dredger.Act(a, rate); int c = Choose(a); if (c < 0 || dead) return .5f; act = c; acting = a; actAt = 0; actRate = rate * (kind == "runner" && a.StartsWith("attack") ? 1.25f : 1); actMask = Mask.All; actW = a == "rise" ? 1 : 0; CastSystem.ForgetFeet(slot); return Motions.clips[c].Length / actRate;
         }
         int Choose(string a)
         {
@@ -88,15 +88,16 @@ namespace ZB.Cast
             }
         }
         // when the blow of the action now playing lands, in seconds from its start
-        public float ContactTime(string a) { return act >= 0 && acting == a ? Motions.clips[act].hit / actRate : .4f; }
+        public float ContactTime(string a) { if (dredger != null) return dredger.Hit; return act >= 0 && acting == a ? Motions.clips[act].hit / actRate : .4f; }
 
         public override void Flinch(in Hit h)
         {
-            base.Flinch(h); if (dead || down > .3f) return; float need = kind == "warden" ? 1e9f : kind == "brute" || kind == "armored" ? 90 : 26;
+            base.Flinch(h); if (dead || down > .3f) return; float need = kind == "warden" || dredger != null ? 1e9f : kind == "brute" || kind == "armored" ? 90 : 26;
             if (h.force < need || stagger >= 0 && staggerAt < .35f) return; var z = F("zhit"); if (z.Length < 5) return;
             var d = transform.InverseTransformDirection(h.dir); stagger = h.limb == Limb.Head ? z[1] : h.limb >= Limb.ThighL ? z[4] : Mathf.Abs(d.x) < .4f && h.limb <= Limb.Belly ? z[0] : h.limb == Limb.ArmL || h.limb == Limb.ForearmL || d.x > .4f ? z[2] : z[3]; staggerAt = 0; CastSystem.ForgetFeet(slot);
             if (act >= 0 && actAt < .5f) { act = -1; actW = 0; }
         }
+        public override bool Sever(Limb limb, in Hit h) { return dredger == null && base.Sever(limb, h); }   // steel, and too much of him
         protected override void OnLost(Limb l) { if (l >= Limb.ThighL && !dead) { act = stagger = -1; actW = staggerW = 0; } }
         protected override void Fell() { act = stagger = -1; }
     }

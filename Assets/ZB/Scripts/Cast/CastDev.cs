@@ -103,12 +103,13 @@ namespace ZB.Cast
         }
         static void Run(float seconds, System.Action<float> each = null) { for (float t = 0; t < seconds; t += 1 / 60f) { each?.Invoke(t); CastSystem.Step(1 / 60f); } }
 
+        static bool Big(string names) { return names.Contains("warden") || names.Contains("dredger"); }
         // LineUp night front "postman suit:runner rook"
         public static IEnumerator LineUp(string light, string view, string names)
         {
-            Studio(light); Clear(); var l = names.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries); float gap = names.Contains("warden") ? 2.6f : view == "top" ? 1.5f : .95f;
+            Studio(light); Clear(); var l = names.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries); float gap = Big(names) ? 2.6f : view == "top" ? 1.5f : .95f;
             for (int i = 0; i < l.Length; i++) { var t = l[i].Split('@'); Bring(t[0], i + 1, new Vector3((i - (l.Length - 1) / 2f) * gap, 0, 0), t.Length > 1 ? float.Parse(t[1]) : 0); }   // name@degrees turns someone round
-            Run(.6f); yield return null; Look(view, names.Contains("warden") ? Vector3.up : Vector3.zero, 0, view == "top" ? 1 : l.Length > 6 ? l.Length / 6.3f : Mathf.Max(names.Contains("warden") ? 2.4f : 1, l.Length / 3.6f)); yield return l.Length > 6 && view != "top" ? Snap("lineup_" + light + "_" + view, 1600, 520) : Snap("lineup_" + light + "_" + view);
+            Run(.6f); yield return null; Look(view, Big(names) ? Vector3.up : Vector3.zero, 0, view == "top" ? 1 : l.Length > 6 ? l.Length / 6.3f : Mathf.Max(Big(names) ? 3 : 1, l.Length / 3.6f)); yield return l.Length > 6 && view != "top" ? Snap("lineup_" + light + "_" + view, 1600, 520) : Snap("lineup_" + light + "_" + view);
         }
         // Close day head "postman" 20
         public static IEnumerator Close(string light, string part, string who, float yaw = 0, float far = 1)
@@ -125,11 +126,11 @@ namespace ZB.Cast
             else if (action == "die") { Go(b, v = Vector3.forward * 1.2f); Run(.8f, _ => Go(b, v)); hit.point = b.chest.position; hit.force = 90; b.Die(hit); dies = true; len = 1.8f; }
             else if (action == "flinch") { hit.point = b.chest.position; hit.limb = Limb.ArmL; b.Flinch(hit); len = 1; }
             else len = b.Act(action);
-            const int W = 300, H = 400; var all = new Texture2D(W * frames, H, TextureFormat.RGB24, false); float at = 0;
+            int W = Big(who) ? 420 : 300, H = 400; var all = new Texture2D(W * frames, H, TextureFormat.RGB24, false); float at = 0;
             for (int i = 0; i < frames; i++)
             {
                 float until = len * i / (frames - 1); while (at < until) { Go(b, v); if (dies) Simulate(1 / 60f); CastSystem.Step(1 / 60f); at += 1 / 60f; }
-                yield return null; Look(view, dies ? new Vector3(b.chest.position.x, 0, b.chest.position.z) : b.transform.position, 0, .82f); cam.fieldOfView *= 1.1f; var t = Take(W, H, 5); all.SetPixels(i * W, 0, W, H, t.GetPixels()); Object.DestroyImmediate(t);
+                yield return null; Look(view, dies ? new Vector3(b.chest.position.x, 0, b.chest.position.z) : b.transform.position + (Big(who) ? Vector3.up * .9f : Vector3.zero), 0, .82f * (Big(who) ? 3.4f : 1)); cam.fieldOfView *= 1.1f; var t = Take(W, H, 5); all.SetPixels(i * W, 0, W, H, t.GetPixels()); Object.DestroyImmediate(t);
             }
             all.Apply(); yield return Save(all, "strip_" + who.Replace(':', '_') + "_" + action + "_" + view) + "  " + len.ToString("0.00") + " s";
         }
