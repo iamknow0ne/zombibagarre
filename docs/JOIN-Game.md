@@ -73,6 +73,8 @@
 - `Siege.cs` (shared): while he is up there it feels for the places where the roof ends (`ladders`), hands them out so that nobody queues, and opens the assault (`Go`) when enough of them stand at the walls. The longer he sits, the more they choose the edges behind his back. `FoeHeights.cs` (partial `Foe`): climbs, walks on tiles, leaps gaps, comes down again; spitters look for a place or lob over the eaves (`Shots.AcidTime`); brutes and masters ram the wall (`House.Struck`, `Hero.Shaken`, `Hero.Unseat`).
 - New virtuals in `HeroBody`/`FoeBody` contracts: `Hang(from)` each frame on the line, `Land(force)`, `Cling(wayOutOfTheWall)` each frame on a wall. `Geo.Near(a, b, r)` is distance that counts height: use it for anything he can reach or take, or he takes it through a roof.
 - Interface: `UiData.Hook()` (1: something to bite) and `UiData.HookAt()`; sign `HudMarks.TickHook`, touch button `hook` in `TouchPad`.
+- `Launcher.cs`: owned (`Progress` count `launcher`; `Launcher.lent` for trials), from the first crate or from Mara; `Launcher.Spot` finds a roof for a crate or a call (`Street`, never while the bot plays); `Snatch`/`Foe.Yank` pull an infected when no roof is in reach.
+- With the vehicles: on a pad Interact drives before it throws; `Trials.Wheels x z` checks that hook and wheel exclude each other.
 - Checks: `Trials.Edges x z` (walk, dodge, run over the edge, let go, blocked, house falls), `Trials.Sit` through `Tools/sit.sh town roofs wave` in the built app, stills `roof.sh x z`, `climb.sh x z yaw wave`, `siege.sh`.
 
 ## Wanted from the interface and sound builder
