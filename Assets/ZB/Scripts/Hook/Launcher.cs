@@ -12,7 +12,12 @@ namespace ZB.Play
 
         public static void Give()
         {
-            if (!Rooftops.on || Progress.CountOf("launcher") > 0) return; Progress.AddCount("launcher", 1); Ev.Note("hook.found", "hook.found.t"); Ev.Ui("level");
+            if (!Rooftops.on || Progress.CountOf("launcher") > 0) return; Progress.AddCount("launcher", 1); Ev.Ui("level"); Teach();
+        }
+        public static void Teach()
+        {
+            string key = Controls.Prompt(Run.device == "gamepad" ? Do.Interact : Do.Hook); bool touch = Run.device == "touch";
+            Ev.Note("hook.found", touch ? "Turn to a roof. When the gold mark shows, tap the hook. Tap again to let go.||Tournez-vous vers un toit. Quand la marque dorée paraît, touchez le grappin. Touchez encore pour lâcher." : "Turn to a roof. When the gold mark shows, " + key + " takes you up. Again to let go.||Tournez-vous vers un toit. Quand la marque dorée paraît, " + key + " vous y hisse. Encore pour lâcher.");
         }
         // A roof one can reach from around here: gentle enough to stand on, high enough to be one, with room around it.
         public static bool Spot(Vector3 around, out Vector3 at)

@@ -9,8 +9,12 @@ namespace ZB.Play
 
     public static class Rooftops
     {
-        // The whole of the hook and the roofs hangs on this. Off in everything that is published until it is good. "-zbhook" turns it on in a built app.
-        public static bool on = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-zbhook") >= 0;
+        // The whole of the hook and the roofs hangs on this. On for the Mac ("-zbnohook" leaves it out), off in the browser until it has been tried there.
+#if ZB_WEB
+        public static bool on = false;
+#else
+        public static bool on = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-zbnohook") < 0;
+#endif
         public const float Range = 23, Steep = .64f, Slippery = .75f;                // how far the line goes; the steepest slope the feet hold on (50 degrees); from 41 on one slides down when standing still
 
         // The highest solid thing above this spot. Invisible walls do not count.

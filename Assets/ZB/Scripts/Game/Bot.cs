@@ -55,7 +55,7 @@ namespace ZB
 
         static void End(string how)
         {
-            runsLeft--; int hits = GameDev.hitsTaken; lastLine = "{\"end\":\"" + how + "\",\"view\":\"" + view + "\",\"weapon\":\"" + weapon + "\",\"skill\":" + skill + ",\"difficulty\":\"" + Run.difficulty + "\",\"wave\":" + Run.wave + ",\"seconds\":" + Mathf.RoundToInt(Run.time) + ",\"kills\":" + Run.kills + ",\"hits\":" + hits + ",\"hurt\":" + Mathf.RoundToInt(Match.damageTaken) + ",\"shots\":" + GameDev.shots + ",\"score\":" + Run.score + ",\"errors\":" + errors + ",\"horde_ms\":" + GameDev.worstHorde.ToString("0.00") + ",\"hurt_by_wave\":\"" + string.Join(" ", System.Array.ConvertAll(GameDev.perWave, x => x.ToString("0"))) + "\",\"spawn_ms\":" + Horde.spawnWorst.ToString("0.00") + "}";
+            runsLeft--; int hits = GameDev.hitsTaken; lastLine = "{\"end\":\"" + how + "\",\"view\":\"" + view + "\",\"weapon\":\"" + weapon + "\",\"skill\":" + skill + ",\"difficulty\":\"" + Run.difficulty + "\",\"wave\":" + Run.wave + ",\"seconds\":" + Mathf.RoundToInt(Run.time) + ",\"kills\":" + Run.kills + ",\"hits\":" + hits + ",\"hurt\":" + Mathf.RoundToInt(Match.damageTaken) + ",\"rides\":" + rides + ",\"climbs\":" + climbs + ",\"shots\":" + GameDev.shots + ",\"score\":" + Run.score + ",\"errors\":" + errors + ",\"horde_ms\":" + GameDev.worstHorde.ToString("0.00") + ",\"hurt_by_wave\":\"" + string.Join(" ", System.Array.ConvertAll(GameDev.perWave, x => x.ToString("0"))) + "\",\"spawn_ms\":" + Horde.spawnWorst.ToString("0.00") + "}";
             string folder = Application.isEditor ? "Captures" : Application.persistentDataPath + "/bot"; Directory.CreateDirectory(folder); File.AppendAllText(folder + "/bot.jsonl", lastLine + "\n"); if (bothViews) view = view == View.Top ? View.Shoulder : View.Top; if (runsLeft <= 0) { Stop(); } Cmd.Quit();
         }
 
@@ -64,7 +64,25 @@ namespace ZB
         {
             var h = Hero.I; if (dt <= 0) return; if (bothViews && (switchIn -= dt) <= 0) { switchIn = Rng.Range(8f, 20f); Cmd.SwitchView(""); }
             if ((thinkIn -= dt) <= 0) { thinkIn = Mathf.Lerp(.55f, .16f, skill); Pick(h); Plan(h); } if ((wanderTo -= dt) <= 0) { wanderTo = .5f; wander = Rng.Bell * (1 - skill) * 7; }
-            Point(h, dt); Escape(h); Fight(h); Steer(h, dt);
+            if (!sit && Asked && Stunt(h, dt)) return; Point(h, dt); Escape(h); Fight(h); Steer(h, dt); if (!sit && Asked) Up(h, dt);
+        }
+        // Now and then what a player would try as well: a car that stands near, for a quarter of a minute, and a roof when they press.
+        static float carFor, carIn = 40, roofIn = 25, roofFor; static int carWave = -1; public static int rides, climbs; static bool seated; static Vector3 roofWay;
+        static bool Stunt(Hero h, float dt)
+        {
+            if (h.Riding && !seated) rides++; seated = h.Riding;
+            if (carFor > 0) { carFor -= dt; if (carFor > 0 && Waves.Fighting && DriveTrials.Turn(h, feed, 30)) return true; if (h.Riding) { feed.Clear(); feed.Hold(Do.Interact, Time.frameCount % 8 < 3); carFor = Mathf.Max(carFor, .01f); return true; } carFor = 0; }
+            if ((carIn -= dt) > 0 || !Garage.on || !Waves.Fighting || Run.boss || carWave == Run.wave || h.OnRoof || h.Hooking) return false; carIn = 3; if (!DriveTrials.Turn(h, feed, 22)) return false; carWave = Run.wave; carFor = 18; return true;
+        }
+        static void Up(Hero h, float dt)
+        {
+            if (h.Hooking) { feed.Hold(Do.Hook, false); return; }
+            if (h.OnRoof && Rooftops.Above(h.Pos) > 1.9f)
+            {   // shoots from there for a while, then runs over the edge
+                if (roofFor == 0) { climbs++; roofWay = -h.hookAt.dir; } roofFor += dt; feed.Hold(Do.Dodge, false); feed.move = Vector2.zero; if (roofFor > 9 && roofWay != Vector3.zero) { if (roofFor > 14) roofWay = Geo.FromYaw((int)(roofFor / 4) * 77); feed.move = ToStick(roofWay.normalized); feed.Hold(Do.Sprint, true); feed.Hold(Do.Fire, false); feed.Hold(Do.Aim, false); } return;
+            }
+            if (roofFor > 0) { feed.Hold(Do.Dodge, Time.frameCount % 6 < 3); roofFor += dt; if (roofFor > 1 && Rooftops.Above(h.Pos) < .3f) { roofFor = 0; roofIn = 40; } return; }        // a roll takes most of the fall
+            if ((roofIn -= dt) > 0 || !Waves.Fighting || Run.boss || !h.hookReady || !target || Geo.FlatDistance(target.Pos, h.Pos) > 9) return; roofIn = 5; feed.Hold(Do.Hook, true);
         }
 
         static void Pick(Hero h)

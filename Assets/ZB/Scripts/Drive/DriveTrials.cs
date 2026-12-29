@@ -13,7 +13,7 @@ namespace ZB
     public sealed class DriveTrials : MonoBehaviour
     {
         static string Plan { get { var a = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(a, "-zbtrial"); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; } }
-        public static readonly bool Asked = Plan != null; static readonly Feed feed = new Feed { alone = true, device = "gamepad" };
+        public static readonly bool Asked = Plan != null; static Feed feed = new Feed { alone = true, device = "gamepad" };
         static string Dir => Application.isEditor ? "Captures/trials/" : Application.persistentDataPath + "/bot/"; static string plan;
         // The same from the tool bridge of an editor, where words are told apart by blanks: DriveTrials.Try("circle_saint-roch_3,boss_saint-roch_saloon").
         public static string Try(string what) { plan = what.Replace(',', ';').Replace('_', ' '); new GameObject("drive trials").AddComponent<DriveTrials>(); return plan; }
@@ -58,6 +58,8 @@ namespace ZB
             }
             feed.Clear(); Say("circle " + town + " wave " + wave + ": " + how + " after " + t.ToString("0") + " s, " + driven.ToString("0") + " of them at the wheel, " + cars + " cars, run over " + (Car.runOver - over0) + ", killed " + (Run.kills - kills0) + " of " + total + ", left " + Run.foesLeft + ", hero " + (Hero.I ? (int)Hero.I.health : 0) + " of " + (Hero.I ? (int)Hero.I.stats.maxHealth : 0) + ", last car " + (last ? (int)last.health + " of " + (int)last.kind.health + ", fuel " + (int)last.fuel : "gone") + (Hero.I && Hero.I.Riding ? ", died in the seat" : ""));
         }
+        // The ordinary bot at the wheel for a while: walks to the nearest car, then hunts with it. False when there is none.
+        public static bool Turn(Hero h, Feed with, float reach) { feed = with; if (h.Riding) { if (h.car.Fuse >= 0 && h.car.Fuse < 1.6f || h.car.fuel <= 0 || h.car.stage >= 3) return false; Hunt(h); return true; } var c = Next(h); if (!c || Geo.FlatDistance(c.Pos, h.Pos) > reach) return false; Walk(h, c); return true; }
         static Car Next(Hero h) { Car best = null; float d = 1e9f; foreach (var c in Car.all) if (c.Runs && !c.driven && c.stage < 3) { float x = Geo.FlatDistance(c.Pos, h.Pos); if (x < d) { d = x; best = c; } } return best; }
         static UnityEngine.AI.NavMeshPath nav; static readonly Vector3[] corners = new Vector3[64]; static float seek; static int count, at;
         static Vector3 Along(Vector3 from, Vector3 to, float radius)

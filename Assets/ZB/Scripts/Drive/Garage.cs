@@ -8,8 +8,12 @@ namespace ZB.Play
     [DefaultExecutionOrder(50)]
     public sealed class Garage : MonoBehaviour
     {
-        // The whole of the driving hangs on this, like the roofs on Rooftops.on. Off in everything that is published until it is good. "-zbdrive" turns it on in a built app.
-        public static bool on = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-zbdrive") >= 0;
+        // The whole of the driving hangs on this, like the roofs on Rooftops.on. On for the Mac ("-zbnodrive" leaves it out), off in the browser until it has been tried there.
+#if ZB_WEB
+        public static bool on = false;
+#else
+        public static bool on = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-zbnodrive") < 0;
+#endif
         public static Garage I; Hero seen; Town dressed; Car near; float nearFor, checkAt, tipped; readonly List<GameObject> hidden = new List<GameObject>(); static readonly Dictionary<string, (Mesh mesh, Material[] mats)> still = new Dictionary<string, (Mesh, Material[])>();
         // the town's own models and what stands in for them
         static readonly (string town, string ours)[] same = { ("berline", "saloon"), ("fourgon", "van") };
@@ -44,9 +48,16 @@ namespace ZB.Play
         {
             var h = Hero.I; if (!on || !I || !h || !h.Alive || h.Hooking || h.OnRoof) return false; if (h.Riding) { I.nearFor += dt; Run.hint = I.nearFor < 5 || Run.device == "touch" || h.car.stage >= 3 ? Key("getout") + " Get out||Descendre" : ""; return true; }
             I.near = null; float best = 1.25f; foreach (var c in Car.all) { if (!c.Runs || c.driven) continue; var o = c.transform.InverseTransformPoint(h.Pos); var half = c.Half; float dx = Mathf.Max(0, Mathf.Abs(o.x) - half.x), dz = Mathf.Max(0, Mathf.Abs(o.z) - half.z), d = Mathf.Sqrt(dx * dx + dz * dz); if (d < best && Mathf.Abs(o.y) < 1.3f) { best = d; I.near = c; } }
-            if (!I.near) return false; I.nearFor = 0; Run.hint = Key("car") + " Drive||Conduire"; if (Controls.Take(Do.Interact, .2f)) { h.Board(I.near); Run.hint = ""; } return true;
+            if (!I.near) return false; Teach(); I.nearFor = 0; Run.hint = Key("car") + " Drive||Conduire"; if (Controls.Take(Do.Interact, .2f)) { h.Board(I.near); Run.hint = ""; } return true;
         }
 
+        // The first time he stands beside a car that runs: what one has to know, once and never again.
+        static void Teach() { if (Bot.on || Progress.CountOf("tip.car") > 0) return; Progress.AddCount("tip.car", 1); Lesson(); }
+        public static void Lesson()
+        {
+            bool touch = Run.device == "touch"; string go = Controls.Prompt(Do.Interact), brake = Controls.Prompt(Do.Dodge);
+            Ev.Note("The keys are in it||Les clés sont dessus", touch ? "Tap the car to drive. Run them down, but fuel is short.||Touchez la voiture pour conduire. Foncez dedans, mais l’essence est rare." : go + " to drive and to get out, " + brake + " for the handbrake. Run them down, but fuel is short.||" + go + " pour conduire et pour descendre, " + brake + " pour le frein à main. Foncez dedans, mais l’essence est rare.");
+        }
         // On touch the prompt is the button, so it carries a picture; elsewhere the key that does it.
         static string Key(string picture) { return Run.device == "touch" ? "{" + picture + "}" : "{use}"; }
 
