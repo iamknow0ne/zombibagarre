@@ -164,6 +164,7 @@ namespace ZB
                 int k = rng.Next(8); float s = s0 + i * .74f; if (s > L - .5f) break; float w = .62f, t = .88f, y = y0 + R(1.15f, 1.35f), tilt = R(-.03f, .03f); if (shop) y = y0 + gf + .2f; var c = V(Q(s, .056f), y); Vector3 x = (dd + Vector3.up * tilt) * w / 2, up = (Vector3.up - dd * tilt) * t; float u = k % 4 * .25f, v = k < 4 ? .5f : 0;
                 wall.Quad("affiche", c - x, c + x, c + x + up, c - x + up, nn, new Vector2(u, v), new Vector2(u + .25f, v), new Vector2(u + .25f, v + .5f), new Vector2(u, v + .5f));
             }
+            if (p.ivy > 0 && L > 3) for (int i = 0; i < p.ivy + 1; i++) Part("lierre" + rng.Next(3), Q(R(.8f, L - .8f), .02f), y0, yaw, R(1, 1.4f), R(1, 1.5f));   // it goes when the wall goes
             if (L > 4 && Chance(.22f)) Part("exterior_aircon_unit", Q(R(1, L - 1), .28f), y0 + gf + R(.1f, .3f), yaw, 1, 1, 1, 30);
             wall.tint = keep;
         }
