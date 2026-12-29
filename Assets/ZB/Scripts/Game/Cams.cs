@@ -91,9 +91,9 @@ namespace ZB.Play
             follow = Vector3.SmoothDamp(follow, h.Pos, ref followSpeed, .13f, 99, Mathf.Max(real, 1e-4f));
             var to = Geo.Flat(h.aimPoint - h.Pos); float reach = Run.aiming ? 4.2f : 2.3f; var want = Vector3.ClampMagnitude(to * (Run.aiming ? .42f : .24f), reach) + Vector3.ClampMagnitude(h.velocity * .12f, .9f);
             int near = 0; foreach (var f in Horde.alive) if (Geo.FlatDistance(f.Pos, h.Pos) < 15) near++; float far = Mathf.Lerp(13, 17, near / 22f);
-            var boss = Run.boss; if (boss) { var gap = Geo.Flat(boss.transform.position - h.Pos); if (gap.magnitude < 26) { want = want * .4f + gap * .4f; far = Mathf.Clamp(14.5f + gap.magnitude * .38f, 15.5f, 23); } }
+            var boss = Run.boss; if (boss) { var gap = Geo.Flat(boss.transform.position - h.Pos); if (gap.magnitude < 26) { want = want * .4f + gap * .4f; far = Mathf.Clamp(15.5f + gap.magnitude * .48f, 16.5f, 25); } }
             // However far the lead goes, the hero stays well inside the picture: less room up and down than sideways.
-            var fwd = Geo.FromYaw(topYaw); var right = new Vector3(fwd.z, 0, -fwd.x); float along = Vector3.Dot(want, fwd), across = Vector3.Dot(want, right), tall = distance * .13f, broad = distance * .24f; want = fwd * Mathf.Clamp(along, -tall, tall) + right * Mathf.Clamp(across, -broad, broad);
+            var fwd = Geo.FromYaw(topYaw); var right = new Vector3(fwd.z, 0, -fwd.x); float along = Vector3.Dot(want, fwd), across = Vector3.Dot(want, right), tall = distance * .13f, broad = distance * .24f; want = fwd * Mathf.Clamp(along, -tall, boss ? tall * 1.6f : tall) + right * Mathf.Clamp(across, -broad, broad);
             if (finishFor > 0) { far = 9.5f; want = finishOn ? Geo.Flat(finishOn.Pos - h.Pos) * .5f : Vector3.zero; }
             lead = Vector3.SmoothDamp(lead, want, ref leadSpeed, finishFor > 0 ? .12f : .38f, 60, Mathf.Max(real, 1e-4f)); distance = Mathf.SmoothDamp(distance, far * Settings.Get("zoom"), ref distanceSpeed, finishFor > 0 ? .16f : .9f, 60, Mathf.Max(real, 1e-4f));
             return new Shot { focus = follow + lead + Vector3.up * .9f, yaw = topYaw, pitch = 54, back = distance, lens = 35 };

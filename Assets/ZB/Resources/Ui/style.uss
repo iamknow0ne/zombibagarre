@@ -358,6 +358,7 @@
 .banner-sub { font-size: 24px; }
 .gone { opacity: 0; transition-property: opacity; transition-duration: 200ms; }
 .warden { position: absolute; top: 122px; left: 50%; width: 820px; translate: -50% 0; }
+.warden.under { top: auto; bottom: 54px; }
 .warden-head { flex-direction: row; justify-content: space-between; align-items: flex-end; }
 .warden-name { -unity-font-definition: resource("Ui/Fonts/affiche"); font-size: 44px; }
 .warden-phase { font-size: 20px; -unity-font-definition: resource("Ui/Fonts/textbold"); margin-bottom: 3px; }
@@ -718,6 +719,8 @@
 .phone .dial-letter { font-size: 16px; }
 .phone .banner-text { font-size: 62px; letter-spacing: 1px; }
 .phone .warden { top: 50px; width: 330px; }
+.phone .warden.under { top: auto; bottom: 10px; }
+.phone .masterbelow .prompt-row { bottom: 62px; }
 .phone .warden-name { font-size: 24px; }
 .phone .warden-phase { font-size: 16px; margin-bottom: 2px; }
 .phone .warden-paint { height: 10px; margin-top: 1px; }
@@ -879,6 +882,8 @@
 .tall .picks { top: 138px; }
 .tall .slips { top: 176px; }
 .tall .warden { top: 104px; width: 340px; }
+.tall .warden.under { top: auto; bottom: 238px; }
+.tall .masterbelow .prompt-row { bottom: 292px; }
 .tall .combo { top: 108px; }
 .tall .banner { top: 24%; }
 .tall .prompt-row { bottom: 236px; }

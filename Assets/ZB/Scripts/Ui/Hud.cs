@@ -155,7 +155,7 @@ namespace ZB.Ui
             if (left != seenLeft) { seenLeft = left; leftText.Say(lull ? Txt.T("hud.next") + "  " + Txt.Clock(Run.lull) : left == 1 ? Txt.T("hud.left.1") : Txt.T("hud.left", left)); leftText.On("hot", lull && Run.lull <= 5.01f); if (lull || left <= 5) night.Wake(clock); }
             var cam = Eye(); dial.Tick(Run.view == View.Shoulder, cam ? cam.transform.eulerAngles.y : 0, lull ? 1 - Run.lull / 20f : Run.foesTotal > 0 ? 1 - (float)Run.foesLeft / Run.foesTotal : 0, Run.heroBody ? Run.heroBody.transform.position : Vector3.zero, markers);
             night.Tick(clock, dt, Run.wave > 0); if (bannerUntil > 0 && clock > bannerUntil) { bannerUntil = 0; bannerBox.AddToClassList("gone"); }
-            warden.Tick(clock, dt, boss); if (!boss) return;
+            warden.Tick(clock, dt, boss); bool under = boss && Run.view == View.Top; warden.e.parent.On("masterbelow", under); if (!boss) return; warden.e.On("under", under);            // seen from above, the top of the picture is where he stands
             wardenName.Say(Txt.Any(Txt.Has("boss." + Run.bossName) ? "boss." + Run.bossName : Run.bossName)); wardenPaint.Set(Run.bossHealth / Run.bossMax);
             if (Run.bossPhase != seenPhase) { seenPhase = Run.bossPhase; wardenPhase.Say(Txt.T("hud.phase", Run.bossPhase)); wardenNotches.Clear(); int n = UiData.BossPhases(); for (int i = 1; i < n; i++) { var k = Kit.Div(wardenNotches, "notch"); k.style.left = Length.Percent(100f * i / n); } if (seenPhase > 1) Kit.Play(wardenPhase, 200, t => wardenPhase.Size(1.8f - .8f * t)); }
         }
