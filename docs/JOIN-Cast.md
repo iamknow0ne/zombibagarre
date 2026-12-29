@@ -39,6 +39,12 @@ Nothing from `Assets/ThirdParty` is needed at run time. `Tools/out` and `Tools/d
 ## Whose streets
 `CastPool.theme` ("" = `Run.town`) chooses who walks. `port-des-cendres` has six people of its own, `oilskin waders sailor stevedore hivis customs`, mixed with some of the town's. Set it before `CastPool.Warm()`. More towns go into `CastPool.Local`.
 
+`les-serres` has eight: `gardener watchman botanist visitor groundsman` walk, `courier` runs, and two of the usual kinds wear a new body there:
+- **`mildew`, the spitter**: a sulphur-yellow cap as wide as her arms, with a lit green sac under the jaw. During `spit` the cap folds back and the sac swells and brightens. `ContactTime("spit")` is when it leaves.
+- **`puffball`, the volatile**: grey fungus balls on back and shoulders, split and glowing. During `burst` they swell by about half and shake. When he bursts, let spores out where you now make the blast; the pale dust is the game's.
+Skeleton, motions, kinds and numbers are the same as everywhere: `Make.Foe("spitter", seed)` gives the mildew by itself in this town. Her tells are in `Garden.cs`.
+The boss of Les Serres has a page of its own, `docs/JOIN-Bloom.md`. By hand for this town: `Looks/` `gardener watchman botanist visitor courier groundsman mildew puffball` and the new `sheets_foe.asset`, with .meta files. **All foe looks and `sheets_foe` belong together**: take the whole set, not the sheet alone.
+
 ## Changed on 29 December
 - Coats of rook, saint and vesper: cloth laid out at its real size, fine ripples ironed out, turned hems, skirts that bend between the legs.
 - **Blows land when they look like it.** The contact times of many recorded strikes were wrong (the brute's and Warden's `attack2` said .30 s and lands at 1.15 s; the hammer never swung). They were read again by eye, `ContactTime` follows, and hero blows always land at 34 % (29 % with two blades). A new `motion.bytes` goes with this.

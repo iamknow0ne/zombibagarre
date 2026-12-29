@@ -1,0 +1,48 @@
+# The Bloom Mother (boss of Les Serres)
+
+`Make.Foe("bloom", seed)` gives a `FoeBody`; its `bloom` field is `BloomMother.cs`, which poses her in code. She stands about 5.5 m to the hat and 7 m to the branches, `radius` 1.24 m, on six roots that step by themselves. She is pooled, and warmed instead of the Warden when the town is `les-serres`. Everything here is looks and timing: damage, sound, camera shake and the brain are the game's.
+
+## Move her
+As any foe: move `transform.position`, call `Drive` every frame. She walks well up to about 2.4 m/s. She turns 74 degrees a second, 46 while she warns, and not at all just before a blow: step aside late and she misses. `Busy` is true and `Doing` names the action while one plays.
+
+## Attacks
+`Act(name)` returns the length. Read `((FoeBody)body).ContactTime(name)` right after it rather than copying these numbers.
+
+| `Act` | Length | Lands at | Warning | What to hit |
+|---|---|---|---|---|
+| `roots` | 2.8 s | 1.26 s | petals flare, right arm goes up and back | the arm reaches 2.9 m ahead; the roots come up wherever you call `Erupt` |
+| `seeds` | 2.6 s | 1.17 s | petals close and tremble | pods leave along `Seed(i, count, spread, out from, out way)` |
+| `brood` | 3.6 s | .90 s hands in the soil, then heaves at 1.62, 2.16, 2.70 s | bends down, both hands in the ground | bring one infected out of the ground at each heave |
+| `sweep` (also `attack`, `attack2`) | 2.6 s | 1.17 s | arm drawn round behind her | an arc from behind her left, through the front, to 128 degrees on her right; reach 5 m |
+
+Others: `arrive` 5.6 s (comes out of the soil; beats at .78, 2.24 and 4.48 s, the second is both hands slamming down), `roar` 2.6 s, `stagger` 2.2 s, `reel` (or `open`) 3.4 s, `opening` 4.4 s (the cage bursts at 1.98 s). `Die` plays 4.8 s, she hits the ground at 3.36 s and is at rest at about 5.4 s.
+
+A blow keeps running if you start another `Act`, so wait for `Busy` to end, or use `stagger` and `reel` to break it on purpose.
+
+## Events on `bloom`
+- `Beat(name, index, position)`: every moment above when something lands. Hang sound, shake and damage on it.
+- `Footfall(position)`: a root sets down.
+
+## Roots and pods
+- `BloomMother.Erupt(at, seconds, size)`: roots break the ground at `at`, stand for `seconds`, and sink. Up in .15 s, down in .55 s. Mark the spot on the ground yourself at the start of `roots`, 1.26 s before.
+- `BloomMother.Pod()`: a new seed pod to throw; it is yours to move and to destroy.
+
+## The heart
+- `bloom.heart` is its Transform (bone `heart`; `body.chest` is the same).
+- **`Limb.Chest` is the heart alone**, a capsule of .46 m radius. The vessel behind it is `Belly`; `Head`, `ArmL/R`, `ForearmL/R` and the six roots (`ThighL/R`, `ShinL/R`) answer for themselves. She cannot be severed.
+- `bloom.Bare`, 0 to 1: how far the cage gapes. Suggested damage to the heart: a quarter through the ribs at 0, full from .5 up. It gapes in `reel` (about .6) and stays open in phase two.
+
+## Second phase: the heart opens
+Play `opening` and set `Run.bossPhase = 2` in the same frame, with `Run.boss` this body. She then stays open, petals wider, faster beat, more light. Without `Run`, set `bloom.Rage` 0 to 1; -1 follows `Run`.
+
+## Seen from above
+When she stands between the top camera and the hero, what is above the hero thins out round them. It uses `Run.heroBody` and `Run.view`; nothing to call.
+
+## Change her look
+The table `LOOK` at the top of `Tools/Cast/bloom.py`: length and spread of branches and twigs, blossoms, colours of hat, ribbon, apron, sleeve, glove, petals, how torn they are, how much moss. Then `build.py bloom`, `tex.py bloom`, and in the editor `CastImport.Looks bloom bloomroot bloompod` and `CastImport.Sheets bloom`.
+
+## Take
+In git: the Cast folders and `Tools/Cast`. By hand, with their .meta files, from `Assets/ZB/Resources/Cast/`: `Looks/bloom`, `Looks/bloomroot`, `Looks/bloompod`, `sheets_bloom.asset`.
+
+## On a phone
+Her sheet has 15 pictures of 1024 (the Dredger's has 10). The last two, 13 weathered wood and 14 iron, are only on the tool handles and the hoops and can stay behind: ship pictures 0 to 12 and let index 13 read 2 (pale root) and 14 read 10 (leather). The colours are in the vertices, so nothing else changes. At 512 the whole sheet is then about 7 MB, against 31 on the Mac. Fall back to her second mesh level (about a quarter of 165,000 triangles) and at most four erupted roots at once.

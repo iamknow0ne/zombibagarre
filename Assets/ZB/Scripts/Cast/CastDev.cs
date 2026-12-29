@@ -167,7 +167,7 @@ namespace ZB.Cast
             {
                 Clear(); foreach (var g in extra) if (g) Object.DestroyImmediate(g); extra.Clear(); var q = l[i].Split(':'); float t = float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture); var b = Bring(who, 1, Vector3.zero, 0); var f = b as FoeBody; Run(1.2f); if (q.Length > 2 && f.bloom != null) { f.bloom.Rage = 1; Run(1.5f); }
                 Vector3 v = Vector3.zero; if (q[0] == "walk" || q[0] == "run") { v = Vector3.forward * (q[0] == "run" ? 3.6f : 1.7f); Run(t, _ => Go(b, v)); } else if (q[0] == "turn") { Run(t, _ => b.Drive(Vector3.zero, Vector3.back, Vector3.back * 9, 0)); } else if (q[0] == "die") { b.Die(new Hit { amount = 90, force = 120, dir = Vector3.back, normal = Vector3.forward, limb = Limb.Chest, point = b.chest.position }); Run(t); } else if (q[0] != "idle") { float len = b.Act(q[0]); Run(len * t); } else Run(t);
-                if (f.bloom != null && q[0] == "roots" && t > .45f && t < .8f) { var r = BloomMother.Erupt(new Vector3(.6f, 0, 6.2f)); r.Move(.45f); extra.Add(r.gameObject); }
+                if (f.bloom != null && q[0] == "roots" && t > .45f && t < .8f) { var r = BloomMother.Erupt(new Vector3(.8f, 0, 4.7f)); r.Move(.45f); extra.Add(r.gameObject); }
                 if (f.bloom != null && q[0] == "seeds" && t >= .45f && t < .7f) for (int k = 0; k < 7; k++) { f.bloom.Seed(k, 7, 100, out var p0, out var way); var p = BloomMother.Pod(); p.transform.position = p0 + way * ((t - .45f) * 26 + .4f) - Vector3.up * (t - .45f) * 9; p.transform.rotation = Quaternion.LookRotation(Vector3.up, way); extra.Add(p); }
                 yield return null; var c = b.transform.position + Quaternion.Euler(0, yaw, 0) * Vector3.back * -1.6f; Look("top", c + Vector3.up * .9f, yaw, far / 15); var s = Take(W, H, 6); all.SetPixels((i % across) * W, (rows - 1 - i / across) * H, W, H, s.GetPixels()); Object.DestroyImmediate(s);
             }
@@ -204,7 +204,7 @@ namespace ZB.Cast
         }
         // In play mode, through the same doors the game uses: warm up, a wave of every kind, wounds, limbs, deaths, pool, and a survivor's every action.
         public static string smoke = "not run";
-        public static string Smoke(string hero = "rook") { if (!Application.isPlaying) return "enter play mode first"; smoke = "running"; CastPool.theme = "port-des-cendres"; Clear(); CastSystem.Ready(); Object.FindAnyObjectByType<CastSystem>().StartCoroutine(Smoking(hero)); return "started"; }
+        public static string Smoke(string hero = "rook", string town = "port-des-cendres") { if (!Application.isPlaying) return "enter play mode first"; smoke = "running"; CastPool.theme = town; Clear(); CastSystem.Ready(); Object.FindAnyObjectByType<CastSystem>().StartCoroutine(Smoking(hero)); return "started"; }
         public static string SmokeResult() { return smoke; }
         static IEnumerator Smoking(string heroId)
         {
@@ -223,18 +223,25 @@ namespace ZB.Cast
                 }
                 for (int i = 0; i < foes.Count; i++) { var f = foes[i]; var hit = new Hit { amount = 50, force = 70, type = (Dmg)(i % 8), dir = f.transform.position.normalized, normal = -f.transform.position.normalized, point = f.chest.position, limb = Limb.Chest }; f.Flinch(hit); if (i % 5 == 0) f.Sever((Limb)(i % 11 + 1), hit); if (i % 3 == 0) f.Sever(Limb.Head, hit); f.Die(hit); if (i % 7 == 0) yield return null; } foes.Clear(); yield return new WaitForSeconds(3);
             }
-            foreach (var who in new[] { "warden", "dredger" })
+            bool garden = CastPool.theme == "les-serres"; if (garden) { h.transform.position = new Vector3(0, 0, -1); } foreach (var who in garden ? new[] { "bloom", "bloom" } : new[] { "warden", "dredger" })
             {
                 w.Restart(); var boss = Make.Foe(who, 1); sb.Append("; " + who + " " + w.Elapsed.TotalMilliseconds.ToString("0.0") + " ms"); boss.transform.position = new Vector3(0, 0, 7); ZB.Run.boss = boss; ZB.Run.bossPhase = 1; float low = 9;
-                foreach (var x in who == "warden" ? new[] { "roar", "attack", "attack2" } : new[] { "slam", "sweep", "charge", "wave", "summon", "open", "slam" })
+                foreach (var x in who == "bloom" ? new[] { "arrive", "roots", "seeds", "brood", "sweep", "stagger", "reel", "opening", "roots", "sweep" } : who == "warden" ? new[] { "roar", "attack", "attack2" } : new[] { "slam", "sweep", "charge", "wave", "summon", "open", "slam" })
                 {
-                    float end = Time.time + boss.Act(x), hitAt = Time.time + ((FoeBody)boss).ContactTime(x); if (x == "open") ZB.Run.bossPhase = 2; while (Time.time < end) { boss.Drive(x == "charge" && Time.time > hitAt ? boss.transform.forward * 6 : Vector3.zero, -boss.transform.position, Vector3.up, 0); if (x == "charge" && Time.time > hitAt) boss.transform.position += boss.transform.forward * 6 * Time.deltaTime; low = Mathf.Min(low, boss.chest.position.y); yield return null; }
+                    float end = Time.time + boss.Act(x), hitAt = Time.time + ((FoeBody)boss).ContactTime(x); if (x == "open" || x == "opening") ZB.Run.bossPhase = 2; if (x == "roots") for (int i = 0; i < 6; i++) BloomMother.Erupt(new Vector3(i - 3, 0, 1 + i % 3), 1.6f); if (x == "seeds") { ((FoeBody)boss).bloom.Seed(1, 7, 100, out var p0, out _); var pod = BloomMother.Pod(); pod.transform.position = p0; Object.Destroy(pod, 2); } while (Time.time < end) { boss.Drive(x == "charge" && Time.time > hitAt ? boss.transform.forward * 6 : Vector3.zero, -boss.transform.position, Vector3.up, 0); if (x == "charge" && Time.time > hitAt) boss.transform.position += boss.transform.forward * 6 * Time.deltaTime; low = Mathf.Min(low, boss.chest.position.y); yield return null; }
                 }
                 int parts = 0; foreach (var kv in Body.Zones) if (kv.Key && kv.Key.transform.IsChildOf(boss.transform) && kv.Value == Limb.Chest) parts++; sb.Append(" chest zones " + parts + " lowest chest " + low.ToString("0.0"));
                 boss.Flinch(new Hit { amount = 60, force = 40, dir = Vector3.back, normal = Vector3.forward, point = boss.chest.position, limb = Limb.Chest }); boss.Die(new Hit { force = 300, dir = Vector3.forward, point = boss.chest.position, limb = Limb.Chest }); float t1 = Time.time; while (Time.time < t1 + 9 && !((Person)boss).Settled) yield return null; sb.Append(" at rest after " + (Time.time - t1).ToString("0.0") + " s, gap " + ((Person)boss).Gap().ToString("0.00")); ZB.Run.boss = null;
             }
             CastPool.theme = ""; h.Die(new Hit { force = 90, dir = Vector3.forward, point = h.chest.position, limb = Limb.Chest }); yield return new WaitForSeconds(2);
             Application.logMessageReceived -= note; smoke = sb + "; pooled spawn mean " + (sum / n).ToString("0.00") + " worst " + worst.ToString("0.00") + " ms; corpses " + CastPool.Corpses + "; errors " + errors; Debug.Log("cast smoke: " + smoke);
+        }
+
+        // Cost bloom roots: milliseconds one body takes per frame, and how far the soles of a boss stand from the ground
+        public static string Cost(string who, string action = "")
+        {
+            Studio("day"); Clear(); var b = Bring(who, 1, Vector3.zero, 0); Run(1); if (action == "walk") Run(1, _ => Go(b, Vector3.forward * 1.7f)); else if (action != "") b.Act(action);
+            var w = System.Diagnostics.Stopwatch.StartNew(); Run(2, _ => Go(b, action == "walk" ? Vector3.forward * 1.7f : Vector3.zero)); double ms = w.Elapsed.TotalMilliseconds / 120; Clear(); w.Restart(); Run(2); return who + " " + action + " " + (ms - w.Elapsed.TotalMilliseconds / 120).ToString("0.000") + " ms per frame";
         }
 
         // how far a planted foot slips, for many seeds: centimetres per second of contact
