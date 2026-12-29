@@ -86,6 +86,7 @@ namespace ZB
                 foreach (var f in Horde.alive) { if (!f.Alive) continue; float d = Geo.FlatDistance(f.Pos, p) - f.kind.radius; if (blade && f == target) { s -= Mathf.Abs(d - ideal) * 1.5f; continue; } float room = f.kind.boss ? 7 : blade ? 1.6f : 4.6f; if (d < room) s -= (room - d) * (f.Winding ? 2.4f : 1.2f); }
                 if (Shots.Hot(p, .4f)) s -= 6; foreach (var t in Tells.live) if (t.live && !t.moving && t.Covers(p, .5f)) s -= 7; if (want != Vector3.zero) s += Vector3.Dot(dir, Geo.FlatDir(h.Pos, corner, dir)) * 2.6f; s += Vector3.Dot(dir, h.velocity) * .06f + Rng.Bell * (1 - skill) * 3.5f; if (s > top) { top = s; go = dir; }
             }
+            if (go == Vector3.zero && want != Vector3.zero && Geo.FlatDistance(want, h.Pos) > 2) go = Geo.FlatDir(h.Pos, corner, h.facing);      // hemmed in: push
             if (!target && want != Vector3.zero && Geo.FlatDistance(want, h.Pos) < 1.6f) go = errand != "" || Street.Now != "" ? Vector3.zero : Supplies.Nearest(h.Pos, 1.9f, out _, out bool crate) && crate || Match.extracting ? Vector3.zero : Geo.FlatDir(h.Pos, want, Vector3.zero);
         }
 
