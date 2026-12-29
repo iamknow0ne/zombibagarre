@@ -20,7 +20,7 @@ To make the files again: `Tools/.venv/bin/python Tools/world/kit_serres.py`, the
 
 ## For the game
 - `Campaign.Districts`: give `les-serres` its `built = true`. Until then the game quietly plays Saint-Roch instead. In the workshop only (batch mode), `WorldRemote` sets it when `Temp/town.txt` names the town.
-- **The Bloom Mother**: `Garden.I.bossGate` is the dry basin on the central walk (0, -13.6). `Waves.Boss` asks `Harbour.I ? Harbour.I.bossGate : Gate(18, 40)`; it should ask `Garden.I` too. `Garden.I` is null in every other town. Her open ground: the two lawns, x -35..35, z -66..3.
+- **The Bloom Mother**: `Garden.I.bossGate` is on the central walk between the lawns (0, -6). Within 14 m of it (`Garden.I.plan.arena`) nothing stops or hides a body; the root heap in the dry basin stands 16 m south as a backdrop. `Waves.Boss` asks `Harbour.I ? Harbour.I.bossGate : Gate(18, 40)`; it should ask `Garden.I` too. `Garden.I` is null in every other town. Her open ground: the two lawns, x -35..35, z -66..3.
 - `Harbour.Roofed(at)` now also answers for the glasshouses, so the lamp rule in `Match` needs no change.
 - Counters: Mara in the gardeners' row, Lenoir beside her, the night pedlar on the tram avenue (`plan.folk`).
 - **Glass** breaks by the pane: a bullet cracks it, a second one or a body's weight takes it out, a blast runs through a house as a wave (at most 16 panes a frame). It raises `Ev.Broke` / `Ev.Impact` with `Surf.Glass`. Low walls of 0.6 to 0.7 m stay, so an empty lower pane can be climbed through. Panes are not part of the walking map: the dead use the doors.

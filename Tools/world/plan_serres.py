@@ -118,7 +118,7 @@ def stairs(x, z, d, top, wide=1.3, mat='tole_larmee'):
     s = A_([-d[1], d[0]]) * wide / 2; e = A_([x, z]) + d * r * n
     for k in (-1, 1): p, q = A_([x, z]) + s * k, e + s * k; KP.bar(f, IRON, (p[0], -.1, p[1]), (q[0], top - .15, q[1]), .06, .22); KP.rail(f, IRON, [(p[0], .1, p[1]), (q[0], top, q[1])], .95, 1.5)
     stamp(f, 0, 0, 0, 0, (x, 0, z), True); return e
-stairs(-58.5, oz1 + .95, (1, 0), OH + .3); bx('tole_larmee', -50.0 + .1, OH + .24, oz1 + .95, 2.6, .06, 1.3)
+stairs(-58.5, oz1 + 1.3, (1, 0), OH + .3, 1.7); bx('tole_larmee', -50.0 + .1, OH + .24, oz1 + 1.2, 2.6, .06, 1.9)
 # the boiler house
 bx0, bz0, bx1, bz1 = BOIL.bounds; BH = 5.1
 def brickbox(x0, z0, x1, z1, h, holes, mat='brique', roof='beton', inner='enduit_b'):
@@ -190,6 +190,7 @@ for i, nb in enumerate(NURS):
     [under(n, (x0 + x1) / 2 + a, z0 + b, rnd(0, 360), .5) for n, a, b in ((['engrais', 'pots', 'brouette', 'gaz'][i], 1.9, 13.2), (['pots', 'fane', 'engrais', 'pots'][i], -2.2, 13.0))]
     under('excroissance0', x0 + 1.6, z1 - 1.4, 0, .5); under('racines2', (x0 + x1) / 2, z0 + 20, 0, .2)
 # orangery, boiler house, pump room, lodge, sheds
+taken.append(box(-60.5, oz1 + .3, -48.4, oz1 + 2.4)) # the foot of the stairs
 for i in range(12): x, z = ox0 + 2.4 + (i % 6) * 4.6 + rnd(-.4, .4), oz0 + (2.6 if i < 6 else 7.4) + rnd(-.3, .3); under('oranger', x, z, rnd(0, 360), .7, rnd(.9, 1.1))
 [under(*q) for q in (('gothic_statue', -70, 19, 140, .6), ('gothic_statue', -46, 19, 220, .6), ('table_vide', -58, 18.6, 0, .8), ('pots', -55.4, 18.8, 0), ('wooden_crate_01', -63, 18.8, 10), ('excroissance1', -48.6, 13.4, 0, .9), ('racines1', -50, 15, 160, .3), ('old_military_crate', -66.6, 12.8, 30))]; lights.append(['lampe', -58, 4.2, 15.4, 'steady']); lights.append(['lampe', -49, 4.2, 15.4, 'tired'])
 put('chaudiere', 50, 30.2, 0); put('chaudiere', 56, 30.2, 0); taken += [box(48.6, 27.8, 51.4, 32.6), box(54.6, 27.8, 57.4, 32.6)]; lights += [['feu', 50, 1.0, 27.9, .3], ['feu', 56, 1.0, 27.9, .3], ['lampe', 53, 4.3, 25, 'steady']]
@@ -302,6 +303,9 @@ papers = [[round(rnd(-90, 90), 2), round(rnd(-98, 88), 2)] for _ in range(520)];
 probes = [[0, 33, 24, 24], [24, 33, 27, 14], [-24, 33, 27, 14], [-18, -22, 44, 90], [20, -22, 40, 90], [58, -28, 34, 50], [-60, -28, 38, 60], [32, 60, 44, 32], [-46, 52, 66, 24], [-58, 15.5, 28, 10], [53, 28, 14, 13], [62, 40, 34, 48], [0, -90, 200, 18], [0, 70, 24, 40], [0, 12, 160, 20], [0, 88, 180, 12]]
 streets = dict(avenue=dict(p=[[-98, -91], [98, -91]], w=7), axe=dict(p=[[0, -82], [0, 21]], w=3), ceinture=dict(p=[[-80, -62], [-69, -73], [69, -73], [80, -62], [80, 76], [69, 87], [-69, 87], [-80, 76], [-80, -62]], w=3), palmiers=dict(p=[[-37, 33], [37, 33]], w=5), semis=dict(p=[[10, 60], [56, 60]], w=8), labyrinthe=dict(p=[[58, -52], [58, -7]], w=12), kiosque=dict(p=[[-58, -54], [-58, -2]], w=10), jardiniers=dict(p=[[-76, 57], [-22, 57]], w=4), chaufferie=dict(p=[[44, 19], [76, 19], [76, 44]], w=5), orangerie=dict(p=[[-74, 7.5], [-42, 7.5]], w=3))
 
+# the Bloom Mother's ground: nothing that stops a body or hides one within fourteen metres; the root heap stays, sixteen metres south, as her backdrop
+ARENA = [0, -6]; FLAT = {'fane', 'dalles_brisees', 'touffe', 'ruban', 'weed_plant_02', 'racines2'}; away = lambda x, z, m=14.: math.hypot(x - ARENA[0], z - ARENA[1]) > m
+props[:] = [p for p in props if away(p[1], p[3], 14.6 if p[0].startswith(('racines', 'banc')) else 14) or p[0] in FLAT and p[0] != 'ruban']; lamps[:] = [l for l in lamps if away(l[1], l[2])] + [['lanterne', x, z, 0] for x, z in ((-14.3, -9), (14.3, -9), (-4.6, 8.4), (4.6, 8.4))]; trees = [t for t in trees if away(t[0], t[1], 17)]; props[:] = [p for p in props if not p[0].startswith('tilleul') or away(p[1], p[3], 17)]
 # ---------------------------------------------------------------- control map
 def track(*p): # a vehicle's way through points, with its heading at every step
     p = A_(p, float); t = np.linspace(0, len(p) - 1.001, 40 * len(p)); i = t.astype(int); f = (t - i)[:, None]; q0, q1, q2, q3 = p[np.maximum(i - 1, 0)], p[i], p[i + 1], p[np.minimum(i + 2, len(p) - 1)]; c = .5 * (2 * q1 + (q2 - q0) * f + (2 * q0 - 5 * q1 + 4 * q2 - q3) * f ** 2 + (3 * q1 - q0 - 3 * q2 + q3) * f ** 3); g = np.gradient(c, axis=0); return list(zip(c, np.arctan2(g[:, 1], g[:, 0])))
@@ -321,7 +325,7 @@ for off in (-1.1, 1.1): [d.line([px(q) for q in A_(r.coords)], fill=108, width=4
 ton = np.asarray(tone.filter(ImageFilter.GaussianBlur(.9))).astype(np.float32) / 255 + .18 * (n1 - .5) + .12 * (n4 - .5) - .10 * inh; img = np.clip(np.dstack([pud, dirt, litter, ton]), 0, 1); img = (np.round(img * 42) / 42 * 255).astype(np.uint8); Image.fromarray(img[::-1], 'RGBA').save(OUT + 'ctl.png', compress_level=9)
 deep = np.asarray(Image.fromarray(np.clip(pud, 0, 1).astype(np.float32)).resize((M, M), Image.BILINEAR)); SF[(deep > .62) & (SF < 2)] = 7; SF[R_(unary_union([LAWN, U_('grass2')]).difference(built.buffer(.6)).buffer(-.5))] |= 16; SF.tofile(OUT + 'surface.raw'); H.astype('<f4').tofile(OUT + 'height.raw'); print('solid', S.save(OUT + 'solid.bin'))
 wide = lambda k: [k[0], k[1]]; json.dump(dict(size=E, buildings=H_, props=props, lamps=lamps, cars=cars, walls=walls, ends=ends, gates=[[round(float(v), 2) for v in g] for g in gates], caches=caches, start=[[0, -62]], probes=probes, papers=papers, blood=blood, streets=streets, folk=dict(mara=[-46, 64], lenoir=[-62, 64], nocturne=[12, -99]),
-               garden=dict(glass=[dict(mat=g.mat, f=g.f) for g in glass], halls=[[round(v, 2) for v in h] for h in halls], lights=lights, boss=[0, -13.6], roofs=roofs, vehicles=VEHICLES, meadow=[[round(v, 1) for v in q.bounds] for q in polys(LAWN)] + [[-74, -58, -42, 0]])), open(OUT + 'plan.json', 'w'), separators=(',', ':'), default=float)
+               garden=dict(glass=[dict(mat=g.mat, f=g.f) for g in glass], halls=[[round(v, 2) for v in h] for h in halls], lights=lights, boss=ARENA, arena=14, roofs=roofs, vehicles=VEHICLES, meadow=[[round(v, 1) for v in q.bounds] for q in polys(LAWN)] + [[-74, -58, -42, 0]])), open(OUT + 'plan.json', 'w'), separators=(',', ':'), default=float)
 
 # ---------------------------------------------------------------- a picture of the plan
 im = Image.new('RGB', (1200, 1200), (34, 44, 34)); d = ImageDraw.Draw(im); q = lambda c: [((x + 120) * 5, (120 - y) * 5) for x, y in c]

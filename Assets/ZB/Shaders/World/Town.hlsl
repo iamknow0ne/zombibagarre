@@ -449,7 +449,7 @@ void SurfGround_float(float3 POS, float3 NRM, float4 UV, UnityTexture2D Alb, Uni
     {
         // wheel marks and scuffed gravel: the slope of the dirt map, and of a slow noise
         float e = .13; float2 rut = float2(SAMPLE_TEXTURE2D_LOD(_ZBCtl, CLA, zmap(P + float2(e, 0)), 0).g, SAMPLE_TEXTURE2D_LOD(_ZBCtl, CLA, zmap(P + float2(0, e)), 0).g) - float2(SAMPLE_TEXTURE2D_LOD(_ZBCtl, CLA, zmap(P - float2(e, 0)), 0).g, SAMPLE_TEXTURE2D_LOD(_ZBCtl, CLA, zmap(P - float2(0, e)), 0).g);
-        float loose = Kind > 3.5 && Kind < 4.5 ? 1 : .25; float2 q9 = P * 3.1; float h9 = znoise(q9), rl = znoise(q9 * 2.7); s.xy += (rut * 2.6 * loose - (float2(znoise(q9 + float2(.3, 0)), znoise(q9 + float2(0, .3))) - h9) * .6 * loose - (float2(znoise(q9 * 2.7 + float2(.3, 0)), znoise(q9 * 2.7 + float2(0, .3))) - rl) * .35 * loose) * (1 - pool); Smooth *= lerp(1, .74, loose * (1 - pool)); c *= lerp(1, lerp(.72, 1.16, h9 * .6 + rl * .4), loose * (1 - pool) * .8);
+        float loose = Kind > 3.5 && Kind < 4.5 ? 1 : .25; float2 q9 = P * 3.1; float h9 = znoise(q9), rl = znoise(q9 * 2.7); s.xy += (rut * 2.6 * loose - (float2(znoise(q9 + float2(.3, 0)), znoise(q9 + float2(0, .3))) - h9) * .6 * loose - (float2(znoise(q9 * 2.7 + float2(.3, 0)), znoise(q9 * 2.7 + float2(0, .3))) - rl) * .35 * loose) * (1 - pool); Smooth *= lerp(1, .74, max(loose, Kind > 2.5 && Kind < 3.5 ? 1 : 0) * (1 - pool)); c *= lerp(1, lerp(.72, 1.16, h9 * .6 + rl * .4), loose * (1 - pool) * .8);
         float brim = smoothstep(-.14, 0, level - hgt * .55 - .17) * (1 - pool); c *= 1 - .45 * brim; Smooth = lerp(Smooth, .80, brim * .7); // the soaked rim round a pool
     }
     [branch] if (_ZBGarden > .5 && pool > .02 && _ZBHero.w > .5 && _ZBHero.w < 1.5)
