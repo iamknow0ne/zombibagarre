@@ -42,7 +42,7 @@ namespace ZB
             } if (!on) return; feed.Clear();
             switch (Run.phase)
             {
-                case "menu": if (Game.Ready && runsLeft > 0) { Settings.Find("view").value = view == View.Shoulder ? 1 : 0; Cmd.Start(hero, weapon); target = null; lastPos = Hero.I.Pos; switchIn = 12; } break;
+                case "menu": if (Game.Ready && runsLeft > 0) { Settings.Find("view").value = view == View.Shoulder ? 1 : 0; Cmd.Start(hero, weapon); target = null; if (Hero.I) lastPos = Hero.I.Pos; switchIn = 12; } break;
                 case "page": Trade(); break;
                 case "cards": if ((cardsFor += Clock.real) > .3f) { cardsFor = 0; Run.Pick(Choose()); } break;
                 case "dead": End("dead"); break;

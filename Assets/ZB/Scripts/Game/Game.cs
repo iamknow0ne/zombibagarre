@@ -100,7 +100,7 @@ namespace ZB
         // ---------- one frame, always in this order ----------
         void Update()
         {
-            GameDev.Watch(); bool play = Run.phase == "play"; phaseFor += Time.unscaledDeltaTime; Clock.Tick(Run.phase == "pause" || Run.phase == "cards" || Run.phase == "won" || Run.phase == "page"); Bot.Drive(); Controls.Read(Run.aiming); GameDev.Keys();
+            GameDev.Watch(); bool play = Run.phase == "play"; phaseFor += Time.unscaledDeltaTime; Clock.Tick(Run.phase == "pause" || Run.phase == "cards" || Run.phase == "won" || Run.phase == "page"); Bot.Drive(); Controls.Read(Run.aiming); GameDev.Keys(); GameDev.Lap("start");
             if (ownsPause && Controls.Down(Do.Pause)) { if (play) Pause(); else if (Run.phase == "pause" && phaseFor > .1f) Resume(); } if (Controls.Down(Do.Map) && play) OpenPage("map"); if (Controls.Down(Do.View) && play) SwitchView(""); if (Controls.Down(Do.Side) && play) Cams.SwapSide();
             play = Run.phase == "play"; if (play && Hero.I) Play(Time.deltaTime); else if (play) Enter("dead"); else if (Run.phase == "dead" && Hero.I) { Horde.Tick(Time.deltaTime); Shots.Tick(Time.deltaTime); Tells.Tick(Time.deltaTime); }
             rumble.Tick(!play); Progress.Tick(); if (Nav.WantsRepair && !repairing && (Run.lull > 0 || Horde.alive.Count < 6)) StartCoroutine(Mend());
@@ -109,12 +109,12 @@ namespace ZB
         void Play(float dt)
         {
             Focus.Tick(Clock.real * Clock.pace); Cams.Look(Clock.real); if (dt <= 0) return; Physics.SyncTransforms();
-            Hero.I.Tick(dt); if (!Hero.I) return; Horde.Tick(dt); Shots.Tick(dt); Match.Tick(dt); Tells.Tick(dt); GameDev.Measure(dt);
+            GameDev.Lap("look"); Hero.I.Tick(dt); if (!Hero.I) return; GameDev.Lap("hero"); Horde.Tick(dt); GameDev.Lap("horde"); Shots.Tick(dt); GameDev.Lap("shots"); Match.Tick(dt); GameDev.Lap("match"); Tells.Tick(dt); GameDev.Lap("tells"); GameDev.Measure(dt);
         }
 
         void LateUpdate()
         {
-            if (Hero.I && Run.phase != "menu") { Cams.Place(Time.deltaTime); if (Town.I) Town.I.SeeThrough(Hero.I.Pos, Run.view); } else if (Ready && Run.phase != "dead") Cams.Drift(Mathf.Min(.05f, Time.unscaledDeltaTime)); GameDev.LateMeasure(); GameDev.Watched();
+            if (Hero.I && Run.phase != "menu") { Cams.Place(Time.deltaTime); if (Town.I) Town.I.SeeThrough(Hero.I.Pos, Run.view); } else if (Ready && Run.phase != "dead") Cams.Drift(Mathf.Min(.05f, Time.unscaledDeltaTime)); GameDev.LateMeasure(); GameDev.Lap("others and camera"); GameDev.Watched();
         }
 
         IEnumerator Mend() { repairing = true; yield return Nav.Repair(); repairing = false; }
