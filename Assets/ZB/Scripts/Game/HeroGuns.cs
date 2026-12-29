@@ -6,7 +6,7 @@ namespace ZB.Play
 {
     public sealed class Gun
     {
-        public WeaponDef def; public WeaponModel model; public int ammo, shots; public float timer, reload = -1, reloadTotal = 1, bloom; public bool dry;
+        public WeaponDef def; public WeaponModel model; public int ammo, shots; public float timer, reload = -1, reloadTotal = 1, bloom; public bool dry, eager;
     }
 
     public sealed partial class Hero
@@ -157,8 +157,8 @@ namespace ZB.Play
         void Fire(Gun g, int hand, Do trigger, bool askReload, float dt)
         {
             if (g.def.melee) return; g.timer -= dt; g.bloom = Mathf.Max(0, g.bloom - dt * .11f); int size = Magazine(g.def);
-            if (g.reload > 0) { Reloading(g, dt, size); if (g.reload > 0 && !(g.ammo > 0 && Controls.Down(trigger) && g.reload > g.reloadTotal * .45f)) return; StopReload(g); }
-            bool pulled = Controls.Held(trigger) || Controls.Wants(trigger, move == Move.Dodge ? .45f : .16f) || AutoFire(g); if (!pulled) g.dry = false;
+            if (g.reload > 0) { Reloading(g, dt, size); if (g.reload > 0 && !(g.ammo > 0 && Controls.Down(trigger) && g.reload > g.reloadTotal * .45f)) { if (Controls.Down(trigger)) g.eager = true; return; } StopReload(g); }
+            bool pulled = Controls.Held(trigger) || Controls.Wants(trigger, move == Move.Dodge ? .45f : .16f) || AutoFire(g) || g.eager; g.eager = false; if (!pulled) g.dry = false;
             bool hindered = busy > 0 || staggerFor > 0 || throwing || move == Move.Vault || move == Move.Finish || move == Move.Dodge && !dive && moveT < moveLength * dodgeFireAt;
             if ((askReload && g.ammo < size || g.ammo <= 0 && (pulled || Settings.On("autoreload")) && g.timer < -.12f) && !hindered) { if (g.ammo <= 0 && pulled && !g.dry) { g.dry = true; Ev.Weapon(g.def.id, "empty"); } StartReload(g); return; }
             if (!pulled || hindered || g.timer > 0 || g.ammo <= 0) return;
