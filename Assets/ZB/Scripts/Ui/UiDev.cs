@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
-using UnityEngine;
+using UnityEngine; using UnityEngine.UIElements;
 
 // Workbench for the interface: made-up fights, stills at any size, and photographs of the real models for portraits and icons.
 // Nothing here runs unless it is called (UiDev.Start() from Tools/zb.py cs).
@@ -20,6 +20,12 @@ namespace ZB.Ui
         IEnumerator Wait(System.Action a, float s) { yield return new WaitForSecondsRealtime(s); a(); }
         // opens the dossier ("group") or the settings ("settings") at a given tab
         public static void Open(string what, string tab) { if (what == "group") DossierPage.group = tab; else SettingsPage.group = tab; }
+
+        // What stands in the corner for messages: size, place, visibility.
+        public static string Slips()
+        {
+            string r = ""; foreach (var d in FindObjectsByType<UIDocument>(FindObjectsSortMode.None)) d.rootVisualElement?.Query(className: "slips").ForEach(e => { r += e.worldBound + " " + e.resolvedStyle.opacity + " " + e.resolvedStyle.display + " " + e.childCount; foreach (var c in e.Children()) { r += "\n  clip " + c.worldBound + " h " + c.resolvedStyle.height + " o " + c.resolvedStyle.opacity; foreach (var k in c.Children()) r += "\n    " + k.worldBound + " " + string.Join(",", k.GetClasses()) + " pic " + k.resolvedStyle.backgroundImage.texture; } }); return r;
+        }
 
         // ---------- made-up night ----------
         public static void Fight(View view = View.Top, string right = "carbine", string left = null)

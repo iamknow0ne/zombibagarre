@@ -14,7 +14,7 @@ namespace ZB.Ui
         // A roof is often above the picture: then the sign sits at its rim.
         void TickHook(Camera cam)
         {
-            bool on = UiData.Hook() == 1; if (on) { var p = Point(cam, UiData.HookAt() + Vector3.up * 1.1f, out bool front); on = front; if (on) hookTag.Move(Mathf.Clamp(p.x - 19, 60, UiRoot.Size.x - 130), Mathf.Clamp(p.y - 19, 150, UiRoot.Size.y - 220)); } hookTag.Seen(on);
+            bool on = UiData.Hook() == 1; if (on) { var p = Point(cam, UiData.HookAt() + Vector3.up * 1.1f, out bool front); on = front; bool aside = Run.view == View.Shoulder; hookTag.On("aside", aside); if (aside) { var mid = UiRoot.Size / 2; if (Mathf.Abs(p.x - mid.x) < 110 && Mathf.Abs(p.y - mid.y) < 90) p = new Vector2(mid.x + 90, mid.y - 90); } if (on) hookTag.Move(Mathf.Clamp(p.x - 19, 60, UiRoot.Size.x - 130), Mathf.Clamp(p.y - 19, 150, UiRoot.Size.y - 220)); } hookTag.Seen(on);
             if (on && hookFor != Nav.Device) { hookFor = Nav.Device; hookKey.Clear(); if (Nav.Device != "touch") Kit.Key(hookKey, Nav.Device == "gamepad" ? "use" : "hook"); }
         }
 

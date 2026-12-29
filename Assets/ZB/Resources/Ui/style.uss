@@ -759,6 +759,7 @@
 .phone .prompt-text { font-size: 16px; }
 .phone .slips { left: 50%; translate: -50% 0; top: 60px; width: 280px; }
 .phone .slip { position: absolute; left: 0; right: 0; top: 0; padding: 23px 24px 28px 26px; -unity-slice-scale: 0.26px; }
+.phone .slip.out { position: relative; }
 .phone .hurtmark { width: 320px; height: 320px; }
 .phone .number { font-size: 27px; }
 .phone .number.crit { font-size: 38px; }
@@ -922,4 +923,7 @@
 .hooktag { position: absolute; left: 0; top: 0; flex-direction: row; align-items: center; }
 .hooktag-icon { width: 46px; height: 46px; padding: 7px; -unity-background-scale-mode: scale-to-fit; background-color: rgba(10, 9, 8, 0.72); border-width: 2px; border-color: rgb(240, 205, 120); border-radius: 23px; -unity-background-image-tint-color: rgb(240, 205, 120); }
 .hooktag-key { margin-left: 4px; }
+/* over the shoulder one aims with the same eye: small, beside the sight */
+.hooktag.aside { opacity: 0.8; }
+.hooktag.aside .hooktag-icon { width: 30px; height: 30px; padding: 4px; border-width: 1px; border-radius: 15px; }
 .masterbelow .night { opacity: 0.35; }
