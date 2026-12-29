@@ -198,11 +198,11 @@ foe.armored	Riot guard	Garde mobile
 foe.armored.t	Died in uniform. The plates still do their work; aim for the head or the knees.	Mort en uniforme. Les plaques font encore leur travail ; visez la tête ou les genoux.
 foe.volatile	Volatile	Instable
 foe.volatile.t	Swollen with gas. Do not be close when it falls. Make sure the others are.	Gonflé de gaz. Ne soyez pas près de lui quand il tombe. Arrangez-vous pour que les autres le soient.
-boss.warden	The Bell Warden	Le Gardien de la cloche
+boss.warden	The Bell Warden	Le Sonneur
 boss.warden.t	They cast the bell to warn the town of a flood. It now rings inside the thing that walks beneath the tower. Watch the marked ground before the shield lands; the second phase adds a second beat. Keep one dodge for it.	On a fondu la cloche pour annoncer les crues. Elle sonne maintenant dans la chose qui marche sous la tour. Surveillez le sol avant que le bouclier ne retombe ; la deuxième phase ajoute un deuxième temps. Gardez-lui une esquive.
 boss.dredger	The Dredger	La Drague
 boss.dredger.t	A diving cage went down beside the lock. Only its cable returned. The crane now walks on four rusted supports, hauling its own prison across the quay. Break sideways from the harpoon.	Une cage de plongée est descendue près de l’écluse. Seul le câble est remonté. La grue marche à présent sur quatre pieds rouillés et traîne sa propre prison le long du quai. Écartez-vous de l’axe du harpon.
-boss.bloom	The Bloom Mother	La Mère des floraisons
+boss.bloom	The Bloom Mother	La Mère-Fleur
 boss.bloom.t	The municipal garden stayed green through the quarantine. Nobody asked what fed it. A pale heart beats inside a cage of roots. Clear its brood before the garden closes around you.	Le jardin municipal est resté vert pendant toute la quarantaine. Personne n’a demandé ce qui le nourrissait. Un cœur pâle bat dans une cage de racines. Éliminez sa portée avant que le jardin ne se referme.
 boss.cinder	The Cinder King	Le Roi de cendre
 boss.cinder.t	The foundry workers sealed the furnace before they fled. Something inside kept feeding it. Follow the glowing lanes before each stamp and move while it recovers.	Les fondeurs ont scellé le four avant de fuir. Quelque chose, dedans, a continué de le nourrir. Suivez les sillons rougeoyants avant chaque coup et bougez pendant qu’il souffle.

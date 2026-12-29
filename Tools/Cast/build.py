@@ -89,6 +89,11 @@ def shade(parts):
         out.append(np.clip(1 - ao / K * 1.15, .05, 1))
     return out
 
+class District(dict):
+    """The pictures only one district needs. They are counted on from the shared ones, so its people use both and nobody else carries them."""
+    def __init__(s, shared, own): dict.__init__(s, own); s.shared = shared
+    def setdefault(s, k, _=None): return s.shared[k] if k in s.shared else dict.setdefault(s, k, len(s.shared) + len(s))
+
 def write(c, slices, lookmeta=None):
     """Split vertices at uv seams, mirror x for Unity, save."""
     for p in c.parts:
@@ -100,7 +105,7 @@ def write(c, slices, lookmeta=None):
         if p.W.shape[1] < total: p.W = np.concatenate([p.W, np.zeros((len(p.V), total - p.W.shape[1]))], 1)
     ao = shade(c.parts); ground = getattr(c, 'ground', None); ground = min(p.V[:, 1].min() for p in c.parts) if ground is None else ground; M = np.array([-1., 1, 1])
     A = {k: [] for k in ('pos', 'nor', 'uv0', 'uv1', 'uv2', 'col', 'bi', 'bw')}; I = [[], []]; base = 0
-    limb = np.array([limbof(i) for i in range(len(NAMES))] + [3 if n[:4] == 'tail' else 1 for n, _, _ in extra])
+    limb = np.array([limbof(i) for i in range(len(NAMES))] + [getattr(c, 'limbs', {}).get(n.rstrip('0123456789'), 3 if n[:4] == 'tail' else 1) for n, _, _ in extra])
     for p, a in zip(c.parts, ao):
         N = mh.normals(p.V, p.F); key = {}; vi, ti = [], []; F = []
         for f, t in zip(p.F, p.FT):
@@ -146,11 +151,16 @@ if __name__ == '__main__':
     sf = OUT + 'slices.json'; slices = json.load(open(sf)) if os.path.exists(sf) and '--fresh' not in sys.argv else {}
     want = [a for a in sys.argv[1:] if a[0] != '-']; import heroes
     for n in [w for w in want if w in heroes.HEROES]:   # each survivor has sheets of their own
-        want.remove(n); hs = {}; write(heroes.HEROES[n](), hs); json.dump(hs, open(OUT + f'slices_{n}.json', 'w'), indent=0); print(n, len(hs), 'slices')
+        want.remove(n); hs = {t: i for i, t in enumerate(heroes.ORDER.get(n, []))}; write(heroes.HEROES[n](), hs); [write(f(), hs) for f in heroes.ALSO.get(n, [])]; json.dump(hs, open(OUT + f'slices_{n}.json', 'w'), indent=0); print(n, len(hs), 'slices')
     if not want: sys.exit()
-    import traceback
+    import traceback; dists = {}
+    def dist(d):
+        p = OUT + f'slices_{d}.json'
+        if d not in dists: dists[d] = District(slices, json.load(open(p)) if os.path.exists(p) and '--fresh' not in sys.argv else {})
+        return dists[d]
     for n, f in looks.LOOKS.items():
         if want != ['all'] and n not in want: continue
-        try: write(f(), slices)
+        try: c = f(); d = c.meta.get('district'); write(c, slices if not d else dist(d))
         except Exception: print('FAILED', n); traceback.print_exc(limit=-3)
     json.dump(slices, open(sf, 'w'), indent=0); print(len(slices), 'slices')
+    for d, x in dists.items(): json.dump(dict(x), open(OUT + f'slices_{d}.json', 'w'), indent=0); print(d, len(x), 'more, from', len(slices))

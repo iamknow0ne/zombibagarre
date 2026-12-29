@@ -49,11 +49,11 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _Alb:
-        m_Texture: {fileID: 2800000, guid: 9a201f4a570d941c086343657a46369a, type: 3}
+        m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Msk:
-        m_Texture: {fileID: 2800000, guid: 107e5383bdb9a48cd9c61c96008a57a3, type: 3}
+        m_Texture: {fileID: 2800000, guid: 00be80f8c7888460eaadb8f3ee940b8e, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Nor:
@@ -91,10 +91,10 @@ Material:
     - _EnableBlendModePreserveSpecularLighting: 1
     - _EnableFogOnTransparent: 1
     - _ExcludeFromTUAndAA: 0
-    - _Kind: 0
+    - _Kind: 3
     - _MaterialID: 1
     - _MaterialTypeMask: 2
-    - _NStr: 1.1
+    - _NStr: 1.5
     - _OpaqueCullMode: 2
     - _PerPixelSorting: 0
     - _RayTracing: 0
@@ -135,8 +135,8 @@ Material:
     - _DoubleSidedConstants: {r: 1, g: 1, b: -1, a: 0}
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
     - _Glow: {r: 0, g: 0, b: 0, a: 0}
-    - _Smo: {r: 0, g: 1, b: 1, a: 0}
-    - _Tint: {r: 0.82, g: 0.82, b: 0.82, a: 1}
-    - _Wear: {r: 0, g: 0.5, b: 0.6, a: 0}
+    - _Smo: {r: 0.08, g: 0.34, b: 1, a: 0}
+    - _Tint: {r: 0.2, g: 0.195, b: 0.165, a: 1}
+    - _Wear: {r: 0, g: 1, b: 0.9, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -6,6 +6,7 @@ namespace ZB.Cast
     [PreferBinarySerialization] public class CastLook : ScriptableObject
     {
         public string id, set;          // set = which texture sheets it uses: "foe" or the hero's name
+        public string district;         // whose own pictures it needs behind the shared ones; empty for most
         public Mesh mesh;               // submesh 0 solid, submesh 1 hair and other see-through cards
         public Vector3[] joints;        // where our bones sit in the modelled pose, metres
         public Quaternion[] bind;       // how they are turned there, away from the T-pose

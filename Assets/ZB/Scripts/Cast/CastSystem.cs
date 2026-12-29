@@ -62,6 +62,7 @@ namespace ZB.Cast
             if (!ready || p.slot < 0 || who[p.slot] != p) return; int s = p.slot; who[s] = null; poses[s] = default; for (int i = 0; i < Rig.Count; i++) bones[s * Rig.Count + i] = null;
             while (top > 0 && !who[top - 1]) top--; p.slot = -1;
         }
+        public static bool Planted(int s, int foot) { return s >= 0 && feet[s * 2 + foot].on != 0; }   // 0 left, 1 right
         public static void ForgetFeet(int s) { if (s < 0) return; feet[s * 2] = feet[s * 2 + 1] = default; }
 
         void LateUpdate() { if (me == this && Time.deltaTime > 0) Step(Time.deltaTime); }

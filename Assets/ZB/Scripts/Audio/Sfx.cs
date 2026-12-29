@@ -127,12 +127,12 @@ namespace ZB.Audio
         // At most ten throats at once. A new cry from the same body replaces the old; deaths and attacks come before idle talk; the near before the far.
         void Voice_(Body b, string mood)
         {
-            if (!b) return; string who = Bank.Has(b.id + "_idle") ? b.id : kin.TryGetValue(b.id, out var k) ? k : "walker"; bool boss = who == "warden"; string n = who + "_" + mood; if (!Bank.Has(n)) n = who + "_" + (mood == "roar" ? "alert" : "attack"); var at = b.head ? b.head.position : b.transform.position + Vector3.up * b.height;
+            if (!b) return; string who = Bank.Has(b.id + "_idle") ? b.id : kin.TryGetValue(b.id, out var k) ? k : "walker"; bool boss = who == "warden" || who == "dredger" || who == "bloom"; string n = who + "_" + mood; if (!Bank.Has(n)) n = who + "_" + (mood == "roar" ? "alert" : "attack"); var at = b.head ? b.head.position : b.transform.position + Vector3.up * b.height;
             float far = (at - Mixer.Ears.position).magnitude; if (!boss) { if (mood == "idle" && (far > 32 || mix.Named("_idle") >= 3)) return; if (mood == "alert" && mix.Named("_alert") >= 3) return; if (mix.Playing(Group.Voices) >= 10 && mood != "death" && mood != "attack") return; }
             int p = boss ? 9 : mood == "death" || mood == "attack" ? 6 : mood == "pain" ? 5 : mood == "idle" ? 2 : 4; var old = mix.Of(b); if (old != null) { if (old.priority > p && mood != "death") return; old.Out(.06f); }
             float own = 1 + (((b.seed * 7919) & 255) / 255f - .5f) * .22f; mix.Play(n, at, boss ? 1 : mood == "idle" ? .8f : 1, Group.Voices, p, .025f, mood == "pain" ? .07f : .05f, 0, boss ? .25f : 0, boss ? 1 : own, b); if (boss && mood == "roar") mix.Duck(.55f, .7f);
         }
-        void BossStart(Body b) { mix.Play("warden_bell", b ? b.transform.position : Mixer.Ears.position, 1, Group.Voices, 9, .01f, 1, 0, .6f); mix.Duck(.5f, 1.2f); bossWas = b ? b.transform.position : Vector3.zero; }
+        void BossStart(Body b) { string own = !b ? "" : Bank.Has(b.id + "_arrive") ? b.id + "_arrive" : b.id + "_rise"; mix.Play(Bank.Has(own) ? own : "warden_bell", b ? b.transform.position : Mixer.Ears.position, 1, Group.Voices, 9, .01f, 1, 0, .6f); mix.Duck(.5f, 1.2f); bossWas = b ? b.transform.position : Vector3.zero; }
 
         // ---------- the rest ----------
         void Pickup(string id, Vector3 p) { mix.Play(id == "health" ? "pick_health" : id == "ammo" || id == "overdrive" ? "pick_ammo" : id == "grenade" ? "pin" : "pick", p, 1, Group.Effects, 7, .04f, .05f, 0, .5f); }
@@ -162,7 +162,7 @@ namespace ZB.Audio
             Drones(dt, play); if (!play) return;
             if (Run.dodge < dodgeWas - .3f) { var at = Hand(); mix.Play("dodge", at + Vector3.down, .9f, Group.Effects, 6, .05f, .1f, 0, .3f); if (Random.value < .5f) mix.Play(Hero("effort"), at, .7f, Group.Voices, 5, .04f, .8f, 0, .4f); } dodgeWas = Run.dodge;
             float h = Run.healthMax > 0 ? Run.health / Run.healthMax : 1; if (h < .35f && h > 0 && Time.unscaledTime > heartAt) { heartAt = Time.unscaledTime + Mathf.Lerp(.62f, 1.0f, h / .35f); mix.Flat("heart", Mathf.Lerp(1, .45f, h / .35f), Group.Effects, 8, .02f); if (Random.value < .22f) mix.Play("breath_low", Hand(), .8f, Group.Voices, 5, .04f, 2.5f, 0, .5f, She() ? 1.18f : .95f); }
-            var b = Run.boss; if (b) { var p = b.transform.position; bossWalk += (p - bossWas).magnitude; if (dt > 0) bossSpeed = Mathf.Lerp(bossSpeed, (p - bossWas).magnitude / dt, 6 * dt); bossWas = p; if (bossWalk > 2.3f) { bossWalk = 0; mix.Play(Bank.Has(b.id + "_step") ? b.id + "_step" : "warden_step", p, 1, Group.Effects, 7, .05f, .2f, 0, .2f); } }
+            var b = Run.boss; if (b) { var p = b.transform.position; bossWalk += (p - bossWas).magnitude; if (dt > 0) bossSpeed = Mathf.Lerp(bossSpeed, (p - bossWas).magnitude / dt, 6 * dt); bossWas = p; if (bossWalk > 2.3f) { bossWalk = 0; if (b.id != "bloom" || !Bank.Has("bloom_step")) mix.Play(Bank.Has(b.id + "_step") ? b.id + "_step" : "warden_step", p, 1, Group.Effects, 7, .05f, .2f, 0, .2f); } }
         }
     }
 }

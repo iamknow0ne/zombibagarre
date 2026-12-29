@@ -13,6 +13,9 @@ namespace ZB
         static void D(string names, Surf surf, Way way, float health, float mass, bool ghost = false, bool shape = false, float scale = 1, string only = null) { foreach (var n in names.Split(' ')) defs[n] = new Def { part = n, surf = surf, way = way, health = health, mass = mass, ghost = ghost, shape = shape, scale = scale, only = only }; }
         static Thing()
         {
+            // Les Serres
+            D("palmier0 palmier1", Surf.Wood, Way.Fixed, 0, 0); defs["palmier0"].post = defs["palmier1"].post = true; D("tente_soin tente_lueur", Surf.Cloth, Way.Fixed, 0, 0, false, true); D("charbon", Surf.Stone, Way.Fixed, 0, 0, false, true); D("ruban dalles_brisees palmier2 bananier fougere touffe fane racines0 racines1 racines2 lierre0 lierre1 lierre2 lampe_violette lampe_eteinte lampe_sodium poteau_tram", Surf.Dirt, Way.Fixed, 0, 0, true); D("haie haie_basse haie_coin buis_boule buis_cone", Surf.Dirt, Way.Fixed, 0, 0); D("oranger table_semis0 table_semis1 table_semis2 table_vide", Surf.Wood, Way.Smash, 60, 40); D("pots", Surf.Stone, Way.Smash, 20, 20); D("chassis_froid", Surf.Glass, Way.Smash, 30, 40); D("brouette", Surf.Metal, Way.Knock, 40, 25);
+            D("excroissance0 excroissance1", Surf.Flesh, Way.Smash, 45, 60); D("excroissance_mur", Surf.Flesh, Way.Smash, 40, 40, true); D("gaz engrais", Surf.Metal, Way.Burst, 45, 120); defs["gaz"].blast = 5.5f; defs["engrais"].blast = 6; defs["engrais"].surf = Surf.Cloth; D("chaudiere", Surf.Metal, Way.Burst, 420, 5000, false, true); defs["chaudiere"].blast = 7.5f; defs["chaudiere"].wreck = "-"; D("cheminee chateau_eau abri_tram tram grille_g grille_d pilier bassin_coeur pergola compost panneau_jardin", Surf.Metal, Way.Fixed, 0, 0, false, true);
             D("portique chalutier barge canot0 canot1 canot_ber vedette chaland phare chassis tunnel0 tunnel1 wagon_plat heurtoir tapis cabane0 cabane1 cabane2 cuve_morte ancre lateral_sea_marker ocean_buoy boulder_01", Surf.Metal, Way.Fixed, 0, 0, false, true); D("conteneur0 conteneur1 conteneur2 conteneur3 conteneur4 conteneur5 long0 long1 long2 long3 long4 long5", Surf.Metal, Way.Fixed, 0, 0); D("horizon echelle_quai horloge_criee suspension industrial_wall_lamp", Surf.Metal, Way.Fixed, 0, 0, true);
             D("mat_quai mat_signaux candelabre_zb lanterne", Surf.Metal, Way.Fixed, 0, 0); foreach (var n in new[] { "mat_quai", "mat_signaux", "candelabre_zb", "lanterne" }) defs[n].post = true; D("bitte chaine", Surf.Metal, Way.Fixed, 0, 0); D("table_criee chariot industrial_storage_cart worn_metal_rack", Surf.Metal, Way.Smash, 110, 60); D("caisses0 caisses1 caisses2 caisses3 palettes sechoir bobine casiers0 casiers1", Surf.Wood, Way.Smash, 55, 40); D("caisse_seule bac plastic_container wicker_basket_01 lifebuoy life_jacket cordage", Surf.Wood, Way.Knock, 25, 8); D("filet_tas0 filet_tas1 filet_tas2", Surf.Cloth, Way.Smash, 200, 200); D("poissons", Surf.Flesh, Way.Knock, 20, 6);
             D("cuve wagon_citerne camion_citerne", Surf.Metal, Way.Burst, 260, 5000, false, true); defs["cuve"].wreck = "cuve_morte"; defs["wagon_citerne"].wreck = defs["camion_citerne"].wreck = "-"; defs["cuve"].blast = 9.5f; defs["wagon_citerne"].blast = defs["camion_citerne"].blast = 7;
@@ -25,12 +28,13 @@ namespace ZB
         }
 
         Def def; float health; bool gone; Renderer[] rs; public Surf Surface => def.surf; public bool Alive => !gone; public float burning; Color paint;
+        static readonly HashSet<string> Small = new() { "lierre0", "lierre1", "lierre2", "fougere", "touffe", "fane", "racines2", "weed_plant_02", "grass_bermuda_01", "grass_medium_01", "lampe_eteinte", "dalles_brisees", "lampe_violette", "ruban" };    // nobody misses their shadow, and every lamp is spared drawing them
         public static readonly List<Thing> All = new();
 
         public static Thing Make(string name, Transform parent, Vector3 at, float yaw, float scale)
         {
             if (!defs.TryGetValue(name, out var d)) { defs[name] = d = new Def { part = name, way = Way.Fixed, ghost = false }; }
-            var part = Kit.Get(d.part, (int)(at.x * 7 + at.z * 13)); if (part == null) return null; var g = Kit.Put(part, parent, at, Quaternion.Euler(0, yaw, 0), Vector3.one * scale * d.scale); g.name = name; if (d.ghost) return null; g.layer = Layer.Prop; var b = part.mesh.bounds;
+            var part = Kit.Get(d.part, (int)(at.x * 7 + at.z * 13)); if (part == null) return null; var g = Kit.Put(part, parent, at, Quaternion.Euler(0, yaw, 0), Vector3.one * scale * d.scale, !Small.Contains(name)); g.name = name; if (Garden.I && Small.Contains(name)) { var lod = g.AddComponent<LODGroup>(); lod.SetLODs(new[] { new LOD(.024f * QualitySettings.lodBias, new[] { g.GetComponent<Renderer>() }) }); lod.RecalculateBounds(); } /* tufts and ferns need not be drawn across the whole garden */ if (d.ghost) return null; g.layer = Layer.Prop; var b = part.mesh.bounds;
             if (d.post) { var c = g.AddComponent<CapsuleCollider>(); c.radius = .2f; c.height = b.size.y; c.center = Vector3.up * b.size.y / 2; } else if (d.shape) { var c = g.AddComponent<MeshCollider>(); c.sharedMesh = part.mesh; } else { var c = g.AddComponent<BoxCollider>(); c.center = b.center; c.size = Vector3.Max(b.size - new Vector3(.04f, 0, .04f), Vector3.one * .08f); }
             var t = g.AddComponent<Thing>(); t.def = d; t.health = d.health; t.rs = new[] { g.GetComponent<Renderer>() }; All.Add(t); return t;
         }
@@ -63,7 +67,7 @@ namespace ZB
                 case Way.Burst: StartCoroutine(Burst(.12f)); return;
                 case Way.Car: StartCoroutine(Burst(.9f)); return;
                 case Way.Knock: Ev.Broke(b.center, def.surf, b.size.magnitude); Rubble.Throw(rs[0], push, def.mass); Leave(b); return;
-                default: Ev.Broke(b.center, def.surf, b.size.magnitude); Rubble.Chunks(b, push, def.surf, Mathf.Clamp(Mathf.RoundToInt(b.size.magnitude * 2.6f), 3, 12)); Leave(b); return;
+                default: Ev.Broke(b.center, def.surf, b.size.magnitude); if (def.surf != Surf.Flesh) Rubble.Chunks(b, push, def.surf, Mathf.Clamp(Mathf.RoundToInt(b.size.magnitude * 2.6f), 3, 12)); Leave(b); return;
             }
         }
         void Leave(Bounds b) { gameObject.SetActive(false); Ways.Changed(b); }

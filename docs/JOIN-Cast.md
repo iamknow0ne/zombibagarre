@@ -39,6 +39,16 @@ Nothing from `Assets/ThirdParty` is needed at run time. `Tools/out` and `Tools/d
 ## Whose streets
 `CastPool.theme` ("" = `Run.town`) chooses who walks. `port-des-cendres` has six people of its own, `oilskin waders sailor stevedore hivis customs`, mixed with some of the town's. Set it before `CastPool.Warm()`. More towns go into `CastPool.Local`.
 
+`les-serres` has eight: `gardener watchman botanist visitor groundsman` walk, `courier` runs, and two of the usual kinds wear a new body there:
+- **`mildew`, the spitter**: a gardener whom the plants have taken, with her face and hair whole. Her throat and upper chest are one taut sac of sap, dimly lit; nettle stems come out along collarbones and forearms. On `spit` she comes up and leans back while the sac fills and brightens, then snaps forward and it is empty for about three seconds. This wind-up is added before the recorded motion, so ask `ContactTime("spit")` and do not copy the town spitter's number. She leaves small wet puddles as she walks (`SapDrop`, looks only).
+- **`puffball`, the volatile**: grey fungus balls on back and shoulders, split and faintly glowing, in a thin haze of spores that shows him from above; let him walk slowly. During `burst` they swell by about half and shake. When he bursts, let spores out where you now make the blast; the pale dust is the game's.
+Skeleton, motions, kinds and numbers are the same as everywhere: `Make.Foe("spitter", seed)` gives the mildew by itself in this town. The tells are in `Cast/Garden.cs`.
+The boss of Les Serres has a page of its own, `docs/JOIN-Bloom.md`. By hand for this town: `Looks/` `gardener watchman botanist visitor courier groundsman mildew puffball sap` and `sheets_garden.asset`, with .meta files. `sheets_foe.asset` is again the 94 pictures it was before Les Serres.
+
+## A district's own pictures
+Most of what the garden's people wear is in the shared sheet already. The six pictures only they need (straw, moss, leaves, fungus, iron, flesh) are in `sheets_garden.asset`. `CastPool.Warm()` stacks them behind the shared 94 when the town is `les-serres`, and takes them away, with the other towns' bosses and people, when the next town is warmed. Call `Warm` on every change of town. For another district: a name in `Wardrobe.Of`, `c.meta['district']` in `looks.py`, then `build.py`, `tex.py <district>`, `CastImport.Sheets <district>`.
+**Browser**: it cannot copy pictures between stacks. Give `Wardrobe.Both` a function that gets `"garden"` and returns a `CastSheets` with the pictures of `sheets_foe` followed by those of `sheets_garden`, unpacked at the same size (treat `sheets_garden` like `sheets_foe` in `CastShrink`). Without it the garden's people get wrong pictures there. Not tried in a browser.
+
 ## Changed on 29 December
 - Coats of rook, saint and vesper: cloth laid out at its real size, fine ripples ironed out, turned hems, skirts that bend between the legs.
 - **Blows land when they look like it.** The contact times of many recorded strikes were wrong (the brute's and Warden's `attack2` said .30 s and lands at 1.15 s; the hammer never swung). They were read again by eye, `ContactTime` follows, and hero blows always land at 34 % (29 % with two blades). A new `motion.bytes` goes with this.

@@ -251,7 +251,7 @@ q.ronin-enforcer	The first name	Le premier nom
 q.ronin-enforcer.t	Bring down the marked one of the night watch. The uniform is familiar.	Abattez le marqué de la garde de nuit. L’uniforme rappelle quelqu’un.
 q.ronin-enforcer.end	She crosses out a name without celebrating.	Elle raye un nom, sans fêter ça.
 q.ronin-confessor	Bells do not confess	Les cloches n’avouent pas
-q.ronin-confessor.t	Bring down the Bell Warden, then come back to Nocturne.	Abattez le Gardien de la cloche, puis revenez voir Nocturne.
+q.ronin-confessor.t	Bring down the Bell Warden, then come back to Nocturne.	Abattez le Sonneur, puis revenez voir Nocturne.
 q.ronin-confessor.end	The square is silent. She keeps the list but turns it over: there is room for the names of the living.	La place se tait. Elle garde la liste mais la retourne : il y a de la place pour les noms des vivants.
 q.ronin-covenant	The names we keep	Les noms que l’on garde
 q.ronin-covenant.t	Bring two people home from behind their shutters.	Ramenez chez eux deux de ceux qui attendent derrière leurs volets.
@@ -295,7 +295,7 @@ q.atlas.t	Walk four streets to their heart. I am writing down who lived there.	A
 q.survey	Beyond the barricades	Au-delà des barricades
 q.survey.t	Nine streets. I will need more paper.	Neuf rues. Il me faudra plus de papier.
 q.bell	The bell goes quiet	La cloche se tait
-q.bell.t	Bring down the Bell Warden. I have a blade that has been waiting for that.	Abattez le Gardien de la cloche. J’ai une lame qui n’attend que ça.
+q.bell.t	Bring down the Bell Warden. I have a blade that has been waiting for that.	Abattez le Sonneur. J’ai une lame qui n’attend que ça.
 q.night-atlas	Where the streetlights end	Là où s’arrêtent les lampadaires
 q.night-atlas.t	Visit three streets after the fifth wave. They are not the same streets, that late.	Visitez trois rues après la cinquième vague. À cette heure, ce ne sont plus les mêmes rues.
 q.covenant	Keep the lights on	Garder la lumière
@@ -330,6 +330,19 @@ q.port-lamp.t	Two people are still waiting with their luggage. Bring them to me.
 q.port-dredger	The cable in the water	Le câble dans l’eau
 q.port-dredger.t	Something went down in a cage and came back up wearing it. Bring down the Dredger.	Quelque chose est descendu dans une cage et l’a remontée sur son dos. Abattez la Drague.
 end.won.line.port-des-cendres	The water has closed again. Whoever still has a boat may leave.	L’eau s’est refermée. Ceux qui ont encore un bateau peuvent partir.
+town.les-serres	Les Serres	Les Serres
+town.les-serres.t	Glasshouses, wide lawns, a maze. Glass stops nobody	Des serres, de grandes pelouses, un labyrinthe. Le verre n’arrête personne
+end.won.line.les-serres	The lamps under the glass go out one by one. The gate stands open.	Les lampes s’éteignent une à une sous le verre. La grille est ouverte.
+rue.avenue	Tramway avenue	Avenue du Tramway
+rue.axe	The great walk	Grande Allée
+rue.ceinture	The belt drive	Allée de Ceinture
+rue.palmiers	The palm house	Grande Serre
+rue.semis	The nurseries	Serres à semis
+rue.labyrinthe	The maze	Le Labyrinthe
+rue.kiosque	The bandstand	Kiosque à musique
+rue.jardiniers	Gardeners’ row	Rue des Jardiniers
+rue.chaufferie	Boiler yard	Cour de la Chaufferie
+rue.orangerie	The orangery	L’Orangerie
 hook.found	The launcher	Le lance-grappin
 ware.hook	The launcher	Le lance-grappin
 ware.hook.t	It came off a rescue boat. It bites into anything with an edge.	Il vient d’un canot de sauvetage. Il mord tout ce qui a un rebord.

@@ -40,8 +40,15 @@ namespace ZB.Cast
         }
 
         // Capsules measured from the joints. They double as the falling body.
+        // one place she can be hit, for bodies that are no people: a capsule from a to b, given in the modelled pose
+        internal Zone Block(Limb limb, Limb part, int bone, Vector3 a, Vector3 b, float r)
+        {
+            var t = bones[bone]; t.gameObject.layer = Layer.Limb; var turn = Quaternion.Inverse(look.bind[bone]); a = turn * (a - look.joints[bone]); b = turn * (b - look.joints[bone]); var d = b - a; var g = new GameObject("zone") { layer = Layer.Limb }; g.transform.SetParent(t, false); g.transform.localPosition = (a + b) / 2; g.transform.localRotation = Quaternion.FromToRotation(Vector3.up, d); var c = g.AddComponent<CapsuleCollider>(); c.radius = r; c.height = d.magnitude + 2 * r; c.direction = 1;
+            var rb = t.gameObject.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.interpolation = RigidbodyInterpolation.None; var z = new Zone { limb = limb, part = part, bone = bone, t = t, c = c, rb = rb }; zones.Add(z); Body.Zones[c] = limb; return z;
+        }
         void Zones()
         {
+            if (look.id == "bloom") { BloomMother.Zones(this); return; }
             float k = look.legs / .85f; var o = look.offsets;
             Zone Z(Limb limb, int bone, Vector3 a, Vector3 b, float r, float mass)
             {
@@ -114,7 +121,7 @@ namespace ZB.Cast
         internal Vector3 Rest(int b, Vector3 inBone) { return look.joints[b] + look.bind[b] * inBone; }
         int ZoneOf(Limb l, Vector3 at)
         {
-            int best = -1; float bd = 9e9f; for (int i = 0; i < zones.Count; i++) { float d = (zones[i].t.TransformPoint(zones[i].c.center) - at).sqrMagnitude; if (zones[i].limb == l) d -= 1e6f; if (d < bd) { bd = d; best = i; } }
+            int best = -1; float bd = 9e9f; for (int i = 0; i < zones.Count; i++) { float d = (zones[i].c.transform.TransformPoint(zones[i].c.center) - at).sqrMagnitude; if (zones[i].limb == l) d -= 1e6f; if (d < bd) { bd = d; best = i; } }
             return best;
         }
 
@@ -172,9 +179,13 @@ namespace ZB.Cast
             return Quaternion.Inverse(space) * Quaternion.Inverse(rel) * space;
         }
 
+        // bodies whose fall is acted, not simulated
+        protected void Fall(in Hit h) { if (dead) return; dead = true; posing = false; Settled = false; Mark(h); foreach (var z in zones) { Body.Zones.Remove(z.c); z.c.gameObject.layer = Layer.Debris; } foreach (var (c, _) in more) { Body.Zones.Remove(c); c.gameObject.layer = Layer.Debris; } CastPool.Fell(this); acted = true; }
+        bool acted; internal void Rested() { Settled = true; } internal float Turn(float dt, float speed) { return TurnToFace(dt, speed); }
+
         void Falling(float dt)
         {
-            if (Settled) return; fallen += dt;
+            if (Settled || acted) return; fallen += dt;
             if (fallen < .8f) { float m = muscle * Mathf.Pow(1 - fallen / .8f, 2); foreach (var z in zones) if (z.joint && z.c.enabled) z.joint.slerpDrive = Drive(m); }
             if (sinking > 0) { Sink(dt); return; }
             // after the launch it may fall as fast as things fall, but not fly any faster sideways or up
@@ -216,10 +227,10 @@ namespace ZB.Cast
         // back to a whole, standing body, ready for its next life
         public void Mend()
         {
-            dead = Settled = false; lost.Clear(); wounds = cuts = 0; backPush = backVel = headPush = headVel = Vector3.zero; jolt = 0; Counts(); Rows.Set(row, 1, Vector4.zero); Fade(0);
+            dead = Settled = acted = false; lost.Clear(); wounds = cuts = 0; backPush = backVel = headPush = headVel = Vector3.zero; jolt = 0; Counts(); Rows.Set(row, 1, Vector4.zero); Fade(0);
             foreach (var s in stumps) Gore.Return(s); stumps.Clear();
             for (int i = 0; i < bones.Length; i++) { bones[i].localPosition = look.offsets[i]; bones[i].localRotation = Quaternion.identity; }
-            foreach (var z in zones) { z.rb.isKinematic = true; z.c.enabled = true; z.t.gameObject.layer = Layer.Limb; Body.Zones[z.c] = z.limb; z.wasV = Vector3.zero; z.was = z.t.position; }
+            foreach (var z in zones) { z.rb.isKinematic = true; z.c.enabled = true; z.t.gameObject.layer = z.c.gameObject.layer = Layer.Limb; Body.Zones[z.c] = z.limb; z.wasV = Vector3.zero; z.was = z.t.position; }
             foreach (var (c, l) in more) { c.gameObject.layer = Layer.Limb; Body.Zones[c] = l; }
         }
         protected virtual void OnDestroy()

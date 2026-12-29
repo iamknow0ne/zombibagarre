@@ -17,7 +17,7 @@ namespace ZB.Cast.Ed
 
         [Serializable] class Head
         {
-            public string id, set; public int verts; public int[] tris; public string[] bones; public float[] joints, rot; public float height, jaw;
+            public string id, set, district; public int verts; public int[] tris; public string[] bones; public float[] joints, rot; public float height, jaw;
             public string[] extraNames; public int[] extraParents;
         }
 
@@ -45,7 +45,7 @@ namespace ZB.Cast.Ed
                 for (int s = 0; s < parts; s++) { var t = new int[h.tris[s]]; for (int i = 0; i < t.Length; i++) t[i] = r.ReadInt32(); m.SetTriangles(t, s, false); }
                 Spots(look, m); Bones(look, h); var bp = new Matrix4x4[look.joints.Length]; for (int i = 0; i < bp.Length; i++) bp[i] = Matrix4x4.TRS(look.joints[i], look.bind[i], Vector3.one).inverse; m.bindposes = bp;
                 m.RecalculateBounds(); m.RecalculateTangents(); string lod = Lods(m);
-                look.id = h.id; look.set = string.IsNullOrEmpty(h.set) ? "foe" : h.set; look.height = h.height; look.jaw = h.jaw; look.mesh = m;
+                look.id = h.id; look.set = string.IsNullOrEmpty(h.set) ? "foe" : h.set; look.district = h.district ?? ""; look.height = h.height; look.jaw = h.jaw; look.mesh = m;
                 if (fresh) AssetDatabase.CreateAsset(look, p); if (!AssetDatabase.Contains(m)) AssetDatabase.AddObjectToAsset(m, look);
                 EditorUtility.SetDirty(look); EditorUtility.SetDirty(m); return h.id + " " + n + lod;
             }
@@ -101,7 +101,7 @@ namespace ZB.Cast.Ed
         public static string Sheets(string set = "foe")
         {
             Directory.CreateDirectory(Res); string p = Res + "sheets_" + set + ".asset"; var s = AssetDatabase.LoadAssetAtPath<CastSheets>(p); bool fresh = !s; if (fresh) { s = ScriptableObject.CreateInstance<CastSheets>(); AssetDatabase.CreateAsset(s, p); }
-            bool small = set == "foe" || set == "dredger"; int big = small ? 1024 : 2048;
+            bool small = set == "foe" || set == "garden" || set == "dredger" || set == "bloom"; int big = small ? 1024 : 2048;
             Put(ref s.colour, s, set + "_a_", big, TextureFormat.BC7, true); Put(ref s.normal, s, set + "_n_", small ? 512 : big, TextureFormat.BC5, false); Put(ref s.mask, s, set + "_m_", big / 2, TextureFormat.BC7, false);
             string dp = Res + "detail.asset"; var det = AssetDatabase.LoadAssetAtPath<Texture2DArray>(dp); if (!det) { det = Pack("detail_", 512, TextureFormat.BC7, false); AssetDatabase.CreateAsset(det, dp); }
             s.detail = det; EditorUtility.SetDirty(s); AssetDatabase.SaveAssets(); Wardrobe.Forget(); return set + " sheets " + s.colour.depth;
@@ -116,7 +116,7 @@ namespace ZB.Cast.Ed
 
         static Texture2DArray Pack(string prefix, int size, TextureFormat f, bool srgb)
         {
-            var files = Directory.GetFiles(Tex, prefix + "*.png").OrderBy(x => x).ToArray(); if (files.Length == 0) throw new Exception("no slices " + prefix);
+            var files = Directory.GetFiles(Tex, prefix + "*.png").OrderBy(x => x.Length).ThenBy(x => x, StringComparer.Ordinal).ToArray(); if (files.Length == 0) throw new Exception("no slices " + prefix);
             var arr = new Texture2DArray(size, size, files.Length, f, true, !srgb) { name = prefix.Trim('_'), wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 6 };
             for (int i = 0; i < files.Length; i++)
             {

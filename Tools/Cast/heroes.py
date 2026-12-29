@@ -210,4 +210,10 @@ def strands(c):
 
 def warden_look(): import warden; return warden.warden_look()
 def dredger_look(): import dredger; return dredger.dredger_look()
-HEROES = dict(rook=rook_look, saint=saint_look, torque=torque_look, vesper=vesper_look, warden=warden_look, dredger=dredger_look)
+def bloom_look(): import bloom; return bloom.bloom_look()
+import functools as _f
+def _also(n): import bloom; return getattr(bloom, n)()
+# the last pictures of a sheet are those a phone can leave out: see docs/JOIN-Bloom.md
+ORDER = {'bloom': ['own_bark', 'own_root', 'own_rib', 'own_heart', 'skin_h_female_old', 'own_milk', 'own_weave', 'own_moss', 'own_canvas', 'own_leaf', 'own_leather', 'own_petal', 'own_fungus', 'own_wood', 'own_iron']}
+ALSO = dict(bloom=[_f.partial(_also, 'root_look'), _f.partial(_also, 'pod_look')])   # things that share somebody's sheets
+HEROES = dict(rook=rook_look, saint=saint_look, torque=torque_look, vesper=vesper_look, warden=warden_look, dredger=dredger_look, bloom=bloom_look)

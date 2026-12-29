@@ -14,7 +14,7 @@ case $1 in
  up) kill -0 $(cat Logs/zb_editor.pid 2>/dev/null) 2>/dev/null && { echo already up; exit; }; rm -f Temp/UnityLockfile $EI; rm -f $EO; echo -n $(python3 Tools/world/bg.py /dev/null /Applications/Unity/Hub/Editor/6000.5.1f1/Unity.app/Contents/MacOS/Unity -batchmode -projectPath $PWD -logFile $PWD/$LOG) > Logs/zb_editor.pid; for k in 1 2 3 4 5 6 7 8; do sleep 8; WAIT=12 r=$(ed open); [ "$r" = open ] && break; done; echo $r; bad 0;;
  ed) shift; n=$(stat -f%z $LOG); ed "$1"; bad $n;;
  refresh) n=$(stat -f%z $LOG); ed stop; sleep 1; ed refresh; sleep 2; ed state; bad $n;;
- start) n=$(stat -f%z $LOG); ed play; sleep 3; send "Boot ${TOWN:-port-des-cendres}"; for i in $(seq 1 ${2:-40}); do sleep 1; r=$(send State); case $r in *"ready "*) break;; esac; done; echo $r; bad $n;;
+ start) n=$(stat -f%z $LOG); ed play; sleep 3; send "Boot ${TOWN:-les-serres}"; for i in $(seq 1 ${2:-40}); do sleep 1; r=$(send State); case $r in *"ready "*) break;; esac; done; echo $r; bad $n;;
  do) shift; n=$(stat -f%z $LOG); send "$@"; bad $n;;
  tour) k=$2; shift 2; f=(); L=(); for s in $@; do [ $k = top ] && c=Top || c=Eye; L+=("$c $s" "wait ${T:-1.2}" "shot t_${k}_$s"); f+=(Captures/t_${k}_$s.jpg); done; send $L | grep ERR; Tools/.venv/bin/python - $f <<'E'
 import sys; from PIL import Image; fs=sys.argv[1:]; w,h=960,540; c=2; im=Image.new('RGB',(w*c,h*((len(fs)+c-1)//c)))

@@ -107,7 +107,7 @@ namespace ZB
         static float[] home;
         public static void Mood(bool port)
         {
-            home ??= new[] { Climate.EV, Climate.Moon, Climate.SkyNits, Climate.Ambient, Climate.FogLength }; Climate.EV = port ? .55f : home[0]; Climate.Moon = port ? 6 : home[1]; Climate.SkyNits = port ? 1.15f : home[2]; Climate.Ambient = port ? 2.7f : home[3]; Climate.FogLength = port ? 46 : home[4]; Shader.SetGlobalFloat("_ZBPort", port ? 1 : 0); Climate.TopLift = port ? 1.45f : 1.05f;
+            home ??= new[] { Climate.EV, Climate.Moon, Climate.SkyNits, Climate.Ambient, Climate.FogLength }; Climate.EV = port ? .55f : home[0]; Climate.Moon = port ? 6 : home[1]; Climate.SkyNits = port ? 1.15f : home[2]; Climate.Ambient = port ? 2.7f : home[3]; Climate.FogLength = port ? 46 : home[4]; Shader.SetGlobalFloat("_ZBPort", port ? 1 : 0); Shader.SetGlobalFloat("_ZBGarden", 0); Climate.TopLift = port ? 1.45f : 1.05f;
 #if !ZB_WEB
             Climate.I.Air(port ? "World/sky_port" : "World/sky_night", port ? 262 : 200, port ? new Color(.66f, .84f, 1f) : new Color(.80f, .87f, 1f), port ? new Color(.52f, .74f, 1f) : new Color(.70f, .82f, 1f));
 #endif
@@ -121,7 +121,7 @@ namespace ZB
 #endif
         }
 
-        public static bool Roofed(Vector3 p) { if (!I) return false; var h = I.plan.hall; return p.x > h[0] - .4f && p.z > h[1] - .4f && p.x < h[2] + .4f && p.z < h[3] + .4f; }
+        public static bool Roofed(Vector3 p) { if (!I) return Garden.Roofed(p); var h = I.plan.hall; return p.x > h[0] - .4f && p.z > h[1] - .4f && p.x < h[2] + .4f && p.z < h[3] + .4f; }
         // Under the market roof seen from above: the roof and the tops of the walls thin away.
         public void Look(Vector3 hero, bool top) { var h = plan.hall; bool under = top && hero.x > h[0] - .4f && hero.z > h[1] - .4f && hero.x < h[2] + .4f && hero.z < h[3] + .4f; fade = Mathf.MoveTowards(fade, under ? 1 : 0, Time.deltaTime * 3.5f); Shader.SetGlobalVector(HallK, new Vector4(h[4], top ? fade : 0, 0, 0)); }
     }

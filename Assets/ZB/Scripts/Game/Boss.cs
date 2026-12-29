@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // What the masters of the towns share: an entrance, rings that run along the ground, a charge that breaks what stands there,
-// a second half that starts at half health, and one place that hurts more while it is bare. See Warden.cs and Dredge.cs.
+// a second half that starts at half health, and one place that hurts more while it is bare. See Warden.cs, Dredge.cs and Bloom.cs.
 namespace ZB.Play
 {
     public abstract class Boss : Foe
@@ -12,8 +12,8 @@ namespace ZB.Play
         protected bool Raging => cracked || returned;
 
         // A body comes back from the pool with its old mind: is it the right one for this kind?
-        public static bool Fits(Foe f, FoeKind k) { return k.id == "dredger" ? f is Dredge : k.boss ? f is Warden : !(f is Boss); }
-        public static Foe Awaken(GameObject g, FoeKind k) { return k.id == "dredger" ? g.AddComponent<Dredge>() : k.boss ? g.AddComponent<Warden>() : g.AddComponent<Foe>(); }
+        public static bool Fits(Foe f, FoeKind k) { return k.id == "dredger" ? f is Dredge : k.id == "bloom" ? f is Bloom : k.boss ? f is Warden : !(f is Boss); }
+        public static Foe Awaken(GameObject g, FoeKind k) { return k.id == "dredger" ? g.AddComponent<Dredge>() : k.id == "bloom" ? g.AddComponent<Bloom>() : k.boss ? g.AddComponent<Warden>() : g.AddComponent<Foe>(); }
 
         public override void Begin(FoeKind k, int seed, Vector3 at, float healthScale)
         {
@@ -54,7 +54,7 @@ namespace ZB.Play
         protected bool Sweeps(float radius, float half, string sound)
         {
             Tells.Cancel(this); var h = Hero.I; Cams.Bump(pos + face * 3, 5, .5f); Ev.Swing(sound, pos + face * 2 + Vector3.up, .74f); Break(pos + face * 3 + Vector3.up, 2.6f, 220, 900, Vector3.Cross(Vector3.up, face), Vector3.up);
-            float d = Geo.FlatDistance(pos, h.Pos); var to = Geo.FlatDir(pos, h.Pos, face); if (d >= radius + h.body.radius || Vector3.Angle(face, to) >= half + 6) return false;
+            float d = Geo.FlatDistance(pos, h.Pos); var to = Geo.FlatDir(pos, h.Pos, face); if (Mathf.Abs(h.Pos.y - pos.y) > 2.4f || d >= radius + h.body.radius || Vector3.Angle(face, to) >= half + 6) return false;
             Struck(damage, 380, to, -to); return true;
         }
 
@@ -68,7 +68,7 @@ namespace ZB.Play
         {
             for (int i = ringCount - 1; i >= 0; i--)
             {
-                var g = rings[i]; g.r += g.speed * dt; g.mark.radius = g.r; var h = Hero.I; float d = Geo.FlatDistance(g.mark.at, h.Pos);
+                var g = rings[i]; g.r += g.speed * dt; g.mark.radius = g.r; var h = Hero.I; float d = Mathf.Abs(h.Pos.y - g.mark.at.y) > 2 ? 999 : Geo.FlatDistance(g.mark.at, h.Pos);       // a wave does not climb a roof
                 if (!g.spent && Mathf.Abs(d - g.r) < Mathf.Max(.5f, g.speed * dt * .6f))
                 {
                     g.spent = true; var away = Geo.FlatDir(g.mark.at, h.Pos, face); if (h.Untouchable) h.Slipped(); else { soaked = true; Struck(damage * .8f, 240, away, -away); }

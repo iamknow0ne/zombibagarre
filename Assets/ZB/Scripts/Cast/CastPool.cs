@@ -21,6 +21,7 @@ namespace ZB.Cast
             ["armored"] = new Kind { looks = new[] { "riot", "soldier" }, scale = 1.02f, width = 1.15f, uniform = true, tatter = .5f, crooked = .6f },
             ["volatile"] = new Kind { looks = new[] { "swollen", "blister" }, scale = 1.08f, width = 1.25f, glow = 1, glowColour = Ember, nerves = 2, blood = .6f },
             ["warden"] = new Kind { looks = new[] { "warden" }, scale = 2.05f, width = 1.5f, heavy = true, uniform = true, crooked = .25f, nerves = .4f, tatter = .9f, blood = .8f, sick = .8f, eyes = 1.4f, glow = .07f, glowColour = Ember },
+            ["bloom"] = new Kind { looks = new[] { "bloom" }, scale = 2.25f, width = 1.7f, heavy = true, uniform = true, crooked = 0, nerves = 0, tatter = .5f, blood = .2f, sick = .8f, eyes = .4f, glow = .02f, glowColour = Ember },
             ["dredger"] = new Kind { looks = new[] { "dredger" }, scale = 2.1f, width = 1.7f, heavy = true, uniform = true, crooked = .1f, nerves = .4f, tatter = .6f, blood = .25f, sick = 1, eyes = 1, glow = .02f, glowColour = Ember },
         };
 
@@ -30,6 +31,8 @@ namespace ZB.Cast
         static readonly Dictionary<string, string[]> Local = new Dictionary<string, string[]>
         {
             ["port-des-cendres/walker"] = new[] { "oilskin", "waders", "sailor", "stevedore", "hivis", "customs", "oilskin", "waders", "sailor", "stevedore", "hivis", "customs", "worker", "jumper", "farmer", "biker", "grandpa", "casual", "shirtless", "jogger" },
+            ["les-serres/walker"] = new[] { "gardener", "watchman", "botanist", "visitor", "courier", "groundsman", "gardener", "watchman", "botanist", "visitor", "courier", "groundsman", "worker", "priest", "suit", "grandpa", "farmer", "nurse" },
+            ["les-serres/runner"] = new[] { "courier", "lean", "sprinter", "racer" }, ["les-serres/spitter"] = new[] { "mildew" }, ["les-serres/volatile"] = new[] { "puffball" },
             ["port-des-cendres/runner"] = new[] { "sailor", "stevedore", "lean", "sprinter", "racer" },
         };
         public static string[] Looks(string kind) { return Local.TryGetValue((theme != "" ? theme : Run.town) + "/" + kind, out var l) ? l : Kinds[kind].looks; }
@@ -59,10 +62,19 @@ namespace ZB.Cast
         // Builds everything a wave needs, a little per frame.
         public static IEnumerator Warm(int perLook = 2)
         {
-            CastSystem.Ready(); Gore.Warm(); yield return null; var done = new HashSet<string>();
-            bool port = (theme != "" ? theme : Run.town) == "port-des-cendres"; foreach (var kv in Kinds) if (kv.Key != (port ? "warden" : "dredger")) foreach (var l in Looks(kv.Key))   // each town warms its own boss
-            { if (!done.Add(l)) continue; Wardrobe.Look(l); yield return null; int n = l == "warden" || l == "dredger" ? 1 : Looks(kv.Key).Length > 6 ? perLook : perLook * 2 + 1; for (int i = free.TryGetValue(l, out var ready) ? ready.Count : 0; i < n; i++)   // rare looks turn up more often each; asked again after a journey, it only adds who is missing
+            string here = theme != "" ? theme : Run.town, master = here == "port-des-cendres" ? "dredger" : here == "les-serres" ? "bloom" : "warden";
+            CastSystem.Ready(); if (Leave(master)) yield return Resources.UnloadUnusedAssets(); Wardrobe.Town(here); Gore.Warm(); yield return null; var done = new HashSet<string>();
+            foreach (var kv in Kinds) if (kv.Key == master || kv.Key != "warden" && kv.Key != "dredger" && kv.Key != "bloom") foreach (var l in Looks(kv.Key))   // each town warms its own boss
+            { if (!done.Add(l)) continue; Wardrobe.Look(l); yield return null; int n = l == master ? 1 : Looks(kv.Key).Length > 6 ? perLook : perLook * 2 + 1; for (int i = free.TryGetValue(l, out var ready) ? ready.Count : 0; i < n; i++)   // rare looks turn up more often each; asked again after a journey, it only adds who is missing
                 { Return(FoeBody.Make(Wardrobe.Look(l), 0)); yield return null; } }
+        }
+
+        // Those who only live in the town left behind go, with their pictures: another town's boss, another district's people.
+        static bool Leave(string master)
+        {
+            string here = Wardrobe.District, to = master == "bloom" ? "garden" : ""; var ids = new List<string>(); bool any = here != to && here != "";
+            foreach (var kv in free) { CastLook l = null; foreach (var b in kv.Value) if (b) { l = b.look; break; } if (!l) continue; bool boss = kv.Key == "warden" || kv.Key == "dredger" || kv.Key == "bloom"; if (boss ? kv.Key != master : !string.IsNullOrEmpty(l.district) && l.district != to) ids.Add(kv.Key); }
+            foreach (var id in ids) { CastLook l = null; foreach (var b in free[id]) if (b) { l = b.look; Object.Destroy(b.gameObject); } free.Remove(id); if (id == "bloom") BloomMother.Forget(); if (l) Wardrobe.Drop(l, l.set != "foe"); any = true; } return any;
         }
 
         // ---- the dead ----

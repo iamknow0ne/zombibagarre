@@ -10,12 +10,12 @@ using UnityEngine.Rendering;
 namespace ZB
 {
     // What Tools/world/plan.py decided: streets, houses, and where things stand.
-    [Serializable] public class PlanHouse { public float[][] p; public int[] street; public int floors, tone, seed, area; public float gf, fh, pitch; public string style, roof; public Dictionary<string, string> shops; public bool ruin, weak; }
+    [Serializable] public class PlanHouse { public float[][] p; public int[] street; public int floors, tone, seed, area; public float gf, fh, pitch; public string style, roof; public Dictionary<string, string> shops; public bool ruin, weak; public int ivy; }
     [Serializable] public class PlanStreet { public float[][] p; public float w; }
     [Serializable] public class PlanWall { public float[][] p; public float h; }
     [Serializable] public class Plan
     {
-        public float size; public PlanHouse[] buildings; public object[][] props, lamps, cars; public Dictionary<string, PlanStreet> streets; public PlanWall[] walls; public float[][] ends, gates, caches, start, probes, papers, blood; public PlanPort port; public Dictionary<string, float[]> folk;     // folk is optional: where the three keep their counters
+        public float size; public PlanHouse[] buildings; public object[][] props, lamps, cars; public Dictionary<string, PlanStreet> streets; public PlanWall[] walls; public float[][] ends, gates, caches, start, probes, papers, blood; public PlanPort port; public PlanGarden garden; public Dictionary<string, float[]> folk;     // folk is optional: where the three keep their counters
     }
 
     // Loads the parts the town is made of: the facade kit, cars, street things and scanned props.

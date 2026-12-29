@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+#if !ZB_WEB
 using System;
 using System.Collections;
 using System.Globalization;
@@ -11,28 +11,29 @@ namespace ZB
 {
     // Takes orders from a text file while the game runs, so looking round needs no compiling. Tools/world/look.sh writes them.
     // One per line:  Top place | wait 1.5 | shot name | Climate.EV=4 | WorldDev.BlastAt 1 2 3
+    // In the built app the same orders are taken from the bot's folder, only when it was started with -zbbot (Tools/world/app.sh).
     public class WorldRemote : MonoBehaviour
     {
-        const string In = "Temp/world_in.txt", Out = "Temp/world_out.txt"; bool busy;
-        [RuntimeInitializeOnLoadMethod] static void Go() { if (Application.isBatchMode) DontDestroyOnLoad(new GameObject("world remote").AddComponent<WorldRemote>().gameObject); }
+        static bool App => !Application.isEditor; static string Bots => Application.persistentDataPath + "/bot/"; static string In, Out; public static string Stills => App ? Bots : "Captures/"; bool busy;
+        [RuntimeInitializeOnLoadMethod] static void Go() { In = App ? Bots + "world_in.txt" : "Temp/world_in.txt"; Out = App ? Bots + "world_out.txt" : "Temp/world_out.txt"; if (Application.isBatchMode && !App || App && Bot.Asked) DontDestroyOnLoad(new GameObject("world remote").AddComponent<WorldRemote>().gameObject); }
         // Temp/town.txt names the town the game itself should build in the workshop
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Where() { if (Application.isBatchMode && File.Exists("Temp/town.txt")) Run.town = File.ReadAllText("Temp/town.txt").Trim(); }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Where() { if (!App && Application.isBatchMode && File.Exists("Temp/town.txt")) { Run.town = File.ReadAllText("Temp/town.txt").Trim(); foreach (var d in Play.Campaign.Districts) if (d.id == Run.town) d.built = true; } }    // in the workshop a town may be played before the campaign offers it
         float quiet; // nobody is looking: draw seldom and leave the machine to others
-        void Update() { if (busy || Run.loading < 1) quiet = Time.realtimeSinceStartup; Application.targetFrameRate = Time.realtimeSinceStartup - quiet > 2 ? 6 : 60; if (busy || Time.frameCount % 2 != 0 || !File.Exists(In)) return; string[] lines; try { lines = File.ReadAllLines(In); File.Delete(In); } catch (IOException) { return; } StartCoroutine(Run_(lines)); }
+        void Update() { if (busy || Run.loading < 1) quiet = Time.realtimeSinceStartup; if (!App) Application.targetFrameRate = Time.realtimeSinceStartup - quiet > 2 ? 6 : 60; if (busy || Time.frameCount % 2 != 0 || !File.Exists(In)) return; string[] lines; try { lines = File.ReadAllLines(In); File.Delete(In); } catch (IOException) { return; } StartCoroutine(Run_(lines)); }
 
         IEnumerator Run_(string[] lines)
         {
             busy = true; var log = new StringWriter();
             foreach (var l in lines)
             {
-                var s = l.Trim(); if (s == "") continue; if (s.StartsWith("wait ")) { float t = float.Parse(s.Substring(5), CultureInfo.InvariantCulture); float end = Time.realtimeSinceStartup + t; int f = Time.frameCount + (int)(t * 25); while (Time.realtimeSinceStartup < end || Time.frameCount < f) yield return null; continue; }
-                if (s.StartsWith("shot ")) { string p = "Captures/" + s.Substring(5) + ".jpg"; if (File.Exists(p)) File.Delete(p); Eye.file = p; float end = Time.realtimeSinceStartup + 20; while (!File.Exists(p) && Time.realtimeSinceStartup < end) yield return null; continue; }
+                var s = l.Trim(); if (s == "") continue; if (s.StartsWith("wait ")) { float t = float.Parse(s.Substring(5), CultureInfo.InvariantCulture); float end = Time.realtimeSinceStartup + t; int f = App ? 0 : Time.frameCount + (int)(t * 25); while (Time.realtimeSinceStartup < end || Time.frameCount < f) yield return null; continue; }
+                if (s.StartsWith("shot ")) { string p = Stills + s.Substring(5) + ".jpg"; if (File.Exists(p)) File.Delete(p); Eye.file = p; float end = Time.realtimeSinceStartup + 20; while (!File.Exists(p) && Time.realtimeSinceStartup < end) yield return null; continue; }
                 string r; try { r = Do(s); } catch (Exception e) { r = "ERR " + (e.InnerException ?? e).Message; } log.WriteLine(s + " -> " + r);
             }
             File.WriteAllText(Out, log + "done\n"); busy = false;
         }
 
-        static Type Find(string n) => typeof(WorldRemote).Assembly.GetType("ZB." + n);
+        static Type Find(string n) => typeof(WorldRemote).Assembly.GetType("ZB." + n) ?? typeof(WorldRemote).Assembly.GetType("ZB.Play." + n);
         static string Do(string s)
         {
             int eq = s.IndexOf('='); if (eq > 0 && !s.Substring(0, eq).Contains(' '))

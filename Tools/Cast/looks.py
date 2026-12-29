@@ -84,6 +84,15 @@ TOWN = {
  'stevedore':(94, 'male_afr', None, dict(MALE, age=.55, muscle=.85, weight=.55, height=.7, african=1, caucasian=0), [('toigo_fisherman_sweater', dict(tex='own_stripes', col='ffffff', detail=D_KNIT)), man('Pants', 'own_man_down2', detail=D_DENIM), man('Shoes', 'own_man_down2', kind=LEATHER, detail=D_LEATHER)], dict(belt=1, harbour=('beanie', '27303c'))),
  'hivis':    (95, 'female_zed', 'bob02', dict(FEM, age=0.66, muscle=.6, weight=.55, height=0.60), [col('toigo_fisherman_sweater', '4b5158', detail=D_KNIT), col('toigo_wool_pants', '39424e', detail=D_CANVAS), shoe('shoes01')], dict(vest=('d9531e', 'toigo_fisherman'), harbour=('hardhat', 'd8d4c8'))),
  'customs':  (96, 'male_mid', 'short04', dict(MALE, age=.62, muscle=.5, weight=.6, height=.6), [col('male_casualsuit01', '2b3445', detail=D_CANVAS), shoe('shoes04')], dict(belt=1, harbour=('peaked', '1d2535'))),
+ # Les Serres: the infected gardens. grow = how far the garden has come with them, 0..1
+ 'gardener': (101, 'male_beard', 'short01', dict(MALE, age=.76, muscle=.55, weight=.62, height=.55), [('male_casualsuit04', dict(tex='male_casualsuit04#plain', col='8a8468')), man('Shoes', 'own_man_down3_grey', col='2c3a2a', kind=RUBBER, detail=D_LEATHER, girth=1.06)], dict(apron='2f5238', straw='a58d64', grow=.62)),
+ 'watchman': (102, 'male_mid', 'short04', dict(MALE, age=.74, muscle=.5, weight=.66, height=.6), [man('Pants', 'own_canvas', col='23262d', detail=D_WOOL), man('Jacket', 'own_man_up1_grey', col='262c38', detail=D_CANVAS, girth=1.04), man('Shoes', 'own_man_down3', kind=LEATHER, detail=D_LEATHER)], dict(belt=1, torch=1, harbour=('peaked', '20242e'), grow=.28)),
+ 'botanist': (103, 'female_zed', 'rehmanpolanski_hair_bun_brown', dict(FEM, age=.78, muscle=.4, weight=.5, height=.60), [col('toigo_fisherman_sweater', 'c9c6b8', detail=D_POPLIN), col('toigo_wool_pants', '4a4438', detail=D_WOOL), shoe('shoes01')], dict(coat='b9b5a4', glasses='kwnet_at_optical_glasses', grow=.45)),
+ 'visitor':  (104, 'female_old', 'rehmanpolanski_hair_bun_brown', dict(FEM, age=.74, muscle=.4, weight=.48, height=.62), [col('toigo_shift_dress', '3c1f2c', detail=D_POPLIN), shoe('toigo_ballet_flats')], dict(skirt='3c1f2c', grow=.85)),
+ 'courier':  (105, 'male_afr', None, dict(MALE, age=.56, muscle=.55, weight=.48, height=.62, african=1, caucasian=0), [col('namuhekam_male_polo_shirt', '2f6f78', detail=D_JERSEY), man('Pants', 'own_man_down2_grey', col='2b2d33', detail=D_CANVAS), shoe('shoes05')], dict(hat=('toigo_maga_hat', '2a5f68'), satchel='8a4a22', grow=.35)),
+ 'groundsman': (106, 'male_beard2', None, dict(MALE, age=.68, muscle=.65, weight=.6, height=.65), [man('Pants', 'own_canvas', col='34452f', kind=RUBBER, detail=D_CANVAS, girth=1.14), man('Shoes', 'own_man_down3_grey', col='1f2620', kind=RUBBER, detail=D_LEATHER, girth=1.08), man('Jacket', 'own_canvas', col='3f5636', kind=RUBBER, detail=D_CANVAS, girth=1.12)], dict(harbour=('souwester', '3a4d32'), belt=1, grow=.55)),
+ 'mildew':   (111, 'female_zed', 'culturalibre_hair_01', dict(FEM, age=.70, muscle=.3, weight=.66, height=.60, cup=.12), [col('male_worksuit01', '37474a', detail=D_DENIM), shoe('shoes01')], dict(sap=1, grow=.16)),
+ 'puffball': (112, 'male_mid', None, dict(MALE, age=.7, muscle=.45, weight=.90, height=.58), [man('Pants', 'own_canvas', col='45443a', detail=D_DENIM), man('Shoes', 'own_man_down2', kind=LEATHER, detail=D_LEATHER)], dict(tumour=1, puffs=1, grow=.30)),
  # the ones that run
  'sprinter': (41, 'male_young', 'culturalibre_hair_05', dict(MALE, age=.4, muscle=.6, weight=.25, height=.65), [pl('elvs_crude_t-shirt_male', 1, detail=D_JERSEY), g('toigo_wool_pants', 2, detail=D_JERSEY), shoe('shoes05')], {}),
  'racer':    (42, 'female_young', 'elvs_unkempt_french_braid', dict(FEM, age=0.60, muscle=.7, weight=.25, height=0.60), [('female_sportsuit01', dict(tex='female_sportsuit01#nologo', tint=1, detail=D_JERSEY)), shoe('shoes06')], {}),
@@ -109,6 +118,7 @@ def town(id):
     if x.get('big'): feat = {'torso/torso-vshape-incr': .5, 'neck/neck-scale-horiz-incr': .9, 'torso/torso-scale-horiz-incr': .6, 'head/head-scale-horiz-decr': .3}
     c = person(id, seed, skin_, hair, feat=feat, gaunt=.35 if x.get('throat') or x.get('tumour') else .65, **m)
     if x.get('tumour') or x.get('throat') or x.get('big'): lumps(c, seed, x)
+    if id in GARDEN: c.meta['district'] = 'garden'   # its own pictures lie behind everybody's: see build.py
     from heroes import lin
     for it in clothes:
         n, k = (it, {}) if isinstance(it, str) else (it[0], dict(it[1]))
@@ -119,8 +129,12 @@ def town(id):
     extras(c, x); c.nude(hide=underneath(c)); c.eyes(c.eyetex)
     if hair: c.hair(hair)
     if x.get('hat'): n, h = x['hat']; c.wear(n, tex='own_canvas', kind=CLOTH, detail=D_CANVAS, dscale=5., col=lin(h), grow=.002, frays=False); c.parts[-1].T = c.parts[-1].T * .4
+    if x.get('straw'): import garden; garden.straw(c, lin(x['straw']), seed)
     if x.get('harbour'): import harbour; getattr(harbour, x['harbour'][0])(c, lin(x['harbour'][1]))
     if x.get('glasses'): c.wear(x['glasses'], tex=None, kind=METAL, detail=D_LEATHER, col=(.10, .09, .08), frays=False)
+    if x.get('sap'): import garden; garden.sapped(c, seed)
+    if x.get('puffs'): import garden; garden.puffs(c, seed)
+    if x.get('grow'): import garden; garden.overgrow(c, seed, x['grow'], not x.get('sap'))
     if x.get('mask'): c.wear('joepal_medical_mouth_protection', tex='own_canvas', kind=CLOTH, detail=D_POPLIN, col=lin('b9c7c9'), frays=False)
     return c
 
@@ -156,9 +170,18 @@ def extras(c, x):
         p = Part('apron', V, F, T, None, None, kind=CLOTH, tex='own_canvas', detail=D_CANVAS, dscale=5.); n = mh.normals(p.V, p.F)
         if n[:, 2].mean() < 0: p.F = [f[::-1] for f in p.F]; p.FT = [f[::-1] for f in p.FT]
         p.col = wr.worn(p.V, p.F, lin(x['apron']), .2); W = sk.w(p.V, 12); t = np.clip((h - .02 - p.V[:, 1]) / .3, 0, 1)[:, None]; H_ = np.zeros_like(W); H_[:, IDX['hips']] = .5; H_[:, IDX['thighL']] = .25; H_[:, IDX['thighR']] = .25; p.W = W * (1 - t) + H_ * t; c.parts.append(p)
+    if x.get('coat'): import garden; y = c.P[IDX['spine']][1] + .02; harbour_shell(c, lin(x['coat'])); garden.skirts(c, lin(x['coat']), y + .05, h - .46)
+    if x.get('skirt'): import garden; garden.skirts(c, lin(x['skirt']), h + .02, h - .70, detail=D_POPLIN, open_=-.20, ease=.018, flare=.10, name='gown')
+    if x.get('torch'): import garden; garden.torch(c, h + .07)
+    if x.get('satchel'): import garden; garden.satchel(c, lin(x['satchel']))
     if x.get('bib'): import harbour; harbour.bib(c, lin(x['bib']))
     if x.get('vest'): import harbour; harbour.vest(c, lin(x['vest'][0]), x['vest'][1])
     if x.get('armour'): armour(c, x['armour'])
+
+def harbour_shell(c, col):
+    """The upper half of a coat: the sweater below it, once more, a little wider, open in front."""
+    import wear as wr
+    src = [p for p in c.parts if p.name.startswith('toigo_fisherman')][0]; N = mh.normals(src.V, src.F); V = src.V + N * .012; h, u = c.P[IDX['hips']], c.P[IDX['upper']]; y = V[:, 1]; ok = ~((V[:, 2] > h[2] + .02) & (np.abs(V[:, 0]) < .022 + np.clip((y - (u[1] - .16)) / .16, 0, 1) * .06)) & (y > c.P[IDX['spine']][1] - .02); k = [i for i, f in enumerate(src.F) if ok[f].all()]; p = Part('coat', V, [src.F[i] for i in k], src.T, [src.FT[i] for i in k], src.W, kind=CLOTH, tex='own_canvas', detail=D_POPLIN, dscale=6., frays=True); p.T = p.T * 1.5; p.col = wr.worn(p.V, p.F, col, .3); c.parts.append(p)
 
 def helmet(c, col):
     from kit import strap, Skin; import wear as wr
@@ -185,4 +208,8 @@ def armour(c, sort):
     if not riot: helmet(c, lin('454732')); return
     c.wear('culturalibre_motorcycle_helmet', tex='own_leather', kind=RUBBER if riot else METAL, detail=D_LEATHER, dscale=4., col=lin('1a1e25') if riot else lin('454732'), frays=False, grow=.003, only=(lambda p, t: not (p[2] > c.P[IDX['eyeL']][2] - .03 and p[1] < c.P[IDX['eyeL']][1] + .055)) if riot else None); c.parts[-1].T = c.parts[-1].T * .5
 
+GARDEN = ('gardener', 'watchman', 'botanist', 'visitor', 'courier', 'groundsman', 'mildew', 'puffball')
 for _n in TOWN: LOOKS[_n] = (lambda n: lambda: town(n))(_n)
+def _sap():
+    import garden; return garden.sap_look()
+LOOKS['sap'] = _sap
