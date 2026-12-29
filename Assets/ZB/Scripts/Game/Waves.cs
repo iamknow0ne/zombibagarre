@@ -11,10 +11,12 @@ namespace ZB.Play
     {
         // Each town: eight waves, a warden in the fourth and the eighth, extraction, then the next town opens and this one can be held for ever.
         public const int TownWaves = 8;
+        // The third town: false in everything that is published until it is ready. "-zbserres" opens it in a built app.
+        public static readonly bool Serres = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-zbserres") >= 0;
         public static readonly District[] Districts =
         {
             new District { id = "saint-roch", boss = "warden", built = true }, new District { id = "port-des-cendres", boss = "dredger", level = 3, built = true },
-            new District { id = "les-serres", boss = "bloom", level = 6 }, new District { id = "la-fonderie", boss = "cinder", level = 9 }, new District { id = "canopee-noire", boss = "root", level = 12 },
+            new District { id = "les-serres", boss = "bloom", level = 6, built = Serres }, new District { id = "la-fonderie", boss = "cinder", level = 9 }, new District { id = "canopee-noire", boss = "root", level = 12 },
             new District { id = "les-dents-blanches", boss = "avalanche", level = 15 }, new District { id = "terres-rouges", boss = "reaper", level = 18 }, new District { id = "marais-mort", boss = "fen", level = 21 },
         };
         // Can this build show that town? A browser that has not brought its files yet says no.
@@ -46,7 +48,7 @@ namespace ZB.Play
         public static WavePlan Plan => plan; public static bool Fighting { get; private set; }
 
         // Saint-Roch, wave by wave. Each brings one new idea and leaves room to learn it.
-        static WavePlan Of(int w) { return Campaign.Now.id == "port-des-cendres" && w <= 8 ? Port(w) : w <= 8 ? Quarter(w) : Endless(w); }
+        static WavePlan Of(int w) { return Campaign.Now.id == "port-des-cendres" && w <= 8 ? Port(w) : Campaign.Now.id == "les-serres" && w <= 8 ? Glasshouses(w) : w <= 8 ? Quarter(w) : Endless(w); }
         // Port des Cendres: fewer of the slow, more that run and spit, and nowhere to stand with one's back to the water.
         static WavePlan Port(int w)
         {
@@ -61,6 +63,17 @@ namespace ZB.Play
                 case 7: return new WavePlan { title = "Nobody sails||Personne n’appareille", count = 88, together = 45, gap = .32f, weather = "fog", mix = new[] { ("walker", .28f, 45), ("runner", .36f, 16), ("spitter", .15f, 6), ("volatile", .09f, 5), ("armored", .07f, 4), ("brute", .05f, 3) } };
                 default: return new WavePlan { title = "The cable snaps||Le câble lâche", count = 26, together = 14, gap = 2, boss = "dredger", health = 1.45f, weather = "storm", mix = new[] { ("walker", .25f, 45), ("runner", .4f, 6), ("spitter", .2f, 3), ("volatile", .15f, 3) } };
             }
+        }
+        // Les Serres: for now the numbers of Saint-Roch under names of its own. Four and eight are the Bloom Mother's, to be set with her fight.
+        static WavePlan Glasshouses(int w)
+        {
+            var p = Quarter(w);
+            (p.title, p.note) = w switch
+            {
+                1 => ("Closing time||L’heure de la fermeture", ""), 2 => ("Something in the grass||Quelque chose dans l’herbe", "Runners||Des coureurs"), 3 => ("Sap||La sève", "Spitters keep their distance||Les cracheurs gardent leurs distances"),
+                5 => ("Heavy soil||Terre lourde", "Brutes charge in a straight line||Les brutes chargent tout droit"), 6 => ("Under glass||Sous verre", "Gas and fertiliser burst together||Gaz et engrais sautent ensemble"), 7 => ("Nobody waters them||Personne ne les arrose", ""), _ => (p.title, p.note),
+            };
+            return p;
         }
         static WavePlan Quarter(int w)
         {
@@ -107,7 +120,7 @@ namespace ZB.Play
         }
         static void Boss()
         {
-            var at = Harbour.I ? Harbour.I.bossGate : Gate(18, 40); if (!Nav.Sample(at, out at, 12, 1.15f)) at = Town.I.start; var f = Horde.Spawn(plan.boss, at, plan.health * Difficulty.Now.health); if (!f) GameDev.Problem("the boss found no place to stand");
+            var at = Harbour.I ? Harbour.I.bossGate : Garden.I ? Garden.I.bossGate : Gate(18, 40); if (!Nav.Sample(at, out at, 12, 1.15f)) at = Town.I.start; var f = Horde.Spawn(plan.boss, at, plan.health * Difficulty.Now.health); if (!f) GameDev.Problem("the boss found no place to stand");
         }
         // Called by the Warden and by GameDev: one more, outside the plan.
         public static Foe Extra(string kind, Vector3 at) { var f = Horde.Spawn(kind, at, HealthOf(Mathf.Max(1, Run.wave))); if (f && Fighting) { extras++; Run.foesTotal++; } return f; }

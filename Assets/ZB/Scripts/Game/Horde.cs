@@ -33,7 +33,7 @@ namespace ZB.Play
         // ---------- each frame ----------
         public static void Tick(float dt)
         {
-            watch.Restart(); double from = Worked(); alive.RemoveAll(dead); if (!frozen) quietFor += dt;
+            watch.Restart(); double from = Worked(); alive.RemoveAll(dead); if (!frozen) { quietFor += dt; Siege.Tick(dt); }
             if (!frozen && dt > 0)
             {
                 // Everyone moves every frame; decisions are shared out so each foe thinks about eight times a second.

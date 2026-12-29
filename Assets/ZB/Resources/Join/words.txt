@@ -40,6 +40,7 @@ act.down	Back	Reculer
 act.left	Left	Gauche
 act.right	Right	Droite
 act.map	Map	Plan
+act.hook	Hook	Grappin
 menu.outfit	Shelter	Abri
 pause.map	Map	Plan
 pause.outfit	Outfit	Tenue
@@ -329,3 +330,16 @@ q.port-lamp.t	Two people are still waiting with their luggage. Bring them to me.
 q.port-dredger	The cable in the water	Le câble dans l’eau
 q.port-dredger.t	Something went down in a cage and came back up wearing it. Bring down the Dredger.	Quelque chose est descendu dans une cage et l’a remontée sur son dos. Abattez la Drague.
 end.won.line.port-des-cendres	The water has closed again. Whoever still has a boat may leave.	L’eau s’est refermée. Ceux qui ont encore un bateau peuvent partir.
+town.les-serres	Les Serres	Les Serres
+town.les-serres.t	Glasshouses, wide lawns, a maze. Glass stops nobody	Des serres, de grandes pelouses, un labyrinthe. Le verre n’arrête personne
+end.won.line.les-serres	The lamps under the glass go out one by one. The gate stands open.	Les lampes s’éteignent une à une sous le verre. La grille est ouverte.
+rue.avenue	Tramway avenue	Avenue du Tramway
+rue.axe	The great walk	Grande Allée
+rue.ceinture	The belt drive	Allée de Ceinture
+rue.palmiers	The palm house	Grande Serre
+rue.semis	The nurseries	Serres à semis
+rue.labyrinthe	The maze	Le Labyrinthe
+rue.kiosque	The bandstand	Kiosque à musique
+rue.jardiniers	Gardeners’ row	Rue des Jardiniers
+rue.chaufferie	Boiler yard	Cour de la Chaufferie
+rue.orangerie	The orangery	L’Orangerie

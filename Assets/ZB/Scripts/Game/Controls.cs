@@ -11,7 +11,7 @@ using UnityEngine.InputSystem.LowLevel;
 namespace ZB
 {
     // What the player can ask for.
-    public enum Do { Up, Down, Left, Right, Fire, Aim, Dodge, Sprint, Reload, Melee, Throw, NextThrow, Focus, Interact, NextWeapon, PrevWeapon, LastWeapon, OffHand, View, Side, Pause, Map }
+    public enum Do { Up, Down, Left, Right, Fire, Aim, Dodge, Sprint, Reload, Melee, Throw, NextThrow, Focus, Interact, NextWeapon, PrevWeapon, LastWeapon, OffHand, View, Side, Pause, Map, Hook }
 
     // Fill one of these every frame to play the game from somewhere else: touch controls, the bot, a replay.
     public sealed class Feed
@@ -74,6 +74,7 @@ namespace ZB
             Default(Do.View, K(Key.V), 0, G(GamepadButton.RightStick)); Default(Do.Side, K(Key.X), 0, G(GamepadButton.DpadDown));
             Default(Do.Pause, K(Key.Escape), K(Key.P), G(GamepadButton.Start));
             Default(Do.Map, K(Key.M), 0, G(GamepadButton.Select));
+            Default(Do.Hook, K(Key.Z), 0, 0);
             ResetKeys(false); Forget();
         }
 

@@ -41,7 +41,7 @@ namespace ZB.Play
             if (!Alive) { Publish(); return; }
             Timers(dt); traits.Tick(dt); Aim();
             Choices(); Feet(dt); Blade(dt); Guns(dt); Throwing(dt);
-            body.Drive(velocity, facing, aimPoint, aimAmount); Publish();
+            if (Hooking) { body.Hang(hookAt.at); body.Drive(Vector3.zero, facing, hookAt.at, 0); } else body.Drive(velocity, facing, aimPoint, aimAmount); Publish();
         }
 
         void Timers(float dt)
@@ -76,7 +76,7 @@ namespace ZB.Play
         // Burning ground and acid: slow, steady, no flinch.
         public void Seep(float amount, Dmg type)
         {
-            if (!Alive || god || GameDev.god || Run.phase != "play") return; health = Mathf.Max(0, health - Absorb(amount * Difficulty.Now.damage * (1 - stats.TotalResistance)));
+            if (!Alive || god || GameDev.god || Run.phase != "play") return; float left = Absorb(amount * Difficulty.Now.damage * (1 - stats.TotalResistance)); Match.damageTaken += left; health = Mathf.Max(0, health - left);
             var h = new Hit { amount = amount, type = type, point = Pos, dir = Vector3.up, normal = Vector3.up, weapon = "", killing = health <= 0 }; Ev.HeroHurt(h); if (health <= 0) Die(h);
         }
         float Absorb(float amount) { float a = Mathf.Min(armour, amount); armour -= a; return amount - a; }

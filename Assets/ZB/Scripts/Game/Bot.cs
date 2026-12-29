@@ -9,7 +9,7 @@ namespace ZB
 {
     public static class Bot
     {
-        public static bool on; public static int errors; public static string lastError = "", lastLine = ""; public static int runsLeft;
+        public static bool on, sit; public static int errors; public static string lastError = "", lastLine = ""; public static int runsLeft;
         static readonly Feed feed = new Feed { alone = true, device = "gamepad" }; static View view; static string hero = "rook", weapon = "carbine"; static float skill = .7f; static int stopAt;
         static float dodgeAt, wander, wanderTo, thinkIn, meleeAt, throwUntil, stuck, cardsFor, switchIn; static Vector3 go, lastPos; static Foe target; static bool logging, fireHeld, bothViews;
 
@@ -19,16 +19,17 @@ namespace ZB
             view = which == "shoulder" ? View.Shoulder : View.Top; bothViews = which == "both"; weapon = withWeapon; skill = how; Clock.pace = pace; runsLeft = runs; stopAt = until; hero = who; on = true; GameDev.god = false; Controls.feed = feed; errors = 0; lastError = "";
             if (!logging) { logging = true; Application.logMessageReceived += Heard; } if (Run.phase != "menu") Cmd.Quit(); return "bot on";
         }
+        public static void Sit() { sit = on = true; view = Run.view; skill = .7f; Controls.feed = feed; stopAt = 0; }
         public static string Stop() { on = false; Controls.feed = null; feed.Clear(); Clock.pace = 1; return lastLine; }
         static void Heard(string text, string trace, LogType type) { if (type != LogType.Exception && type != LogType.Error && type != LogType.Assert) return; errors++; if (lastError == "") lastError = text + " " + trace.Split('\n')[0]; }
 
-        // The finished app can play by itself to prove that it works:  -zbbot top carbine 0.7 60   (view, weapon, skill, seconds, then if wanted pace, number of nights, town). It writes bot.txt beside its saves and quits.
+        // The finished app can play by itself to prove that it works:  -zbbot top carbine 0.7 60   (view, weapon, skill, seconds, then if wanted pace, number of nights, town). Stills every 14 s, except when whole nights are counted: each one is a long frame. It writes bot.txt beside its saves and quits.
         public static readonly bool Asked = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-zbbot") >= 0; static float quitAt = -1; static int frames; static float clock, slowest, shotAt; static int shots;
         static void Autoplay()
         {
             var a = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(a, "-zbbot"); string Arg(int n, string other) { return i + n < a.Length ? a[i + n] : other; } float F(string s, float o) { return float.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v) ? v : o; }
             if (quitAt < 0 && Run.phase == "menu" && Game.Ready) { string town = Arg(7, ""); if (town != "") { if (!Progress.P.towns.Contains(town)) Progress.P.towns.Add(town); Progress.P.town = town; } Go(Arg(1, "top"), Arg(2, "carbine"), F(Arg(3, ""), .7f), F(Arg(5, ""), 1), (int)F(Arg(6, ""), 99)); quitAt = Time.realtimeSinceStartup + F(Arg(4, ""), 60); GameDev.Times(); QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; }
-            if (quitAt < 0) return; if (!on) quitAt = Mathf.Min(quitAt, Time.realtimeSinceStartup); if (Time.realtimeSinceStartup > shotAt) { shotAt = Time.realtimeSinceStartup + 14; if (shots > 0) { if (Application.isBatchMode) Ui.UiDev.Frame(Application.persistentDataPath + "/bot/shot" + shots + ".jpg"); else ScreenCapture.CaptureScreenshot(Application.persistentDataPath + "/bot/shot" + shots + ".png"); } shots++; }
+            if (quitAt < 0) return; if (!on) quitAt = Mathf.Min(quitAt, Time.realtimeSinceStartup); if (Time.realtimeSinceStartup > shotAt && Arg(6, "") == "") { shotAt = Time.realtimeSinceStartup + 14; if (shots > 0) { if (Application.isBatchMode) Ui.UiDev.Frame(Application.persistentDataPath + "/bot/shot" + shots + ".jpg"); else ScreenCapture.CaptureScreenshot(Application.persistentDataPath + "/bot/shot" + shots + ".png"); } shots++; }
             if (Run.phase == "play") { frames++; clock += Time.unscaledDeltaTime; slowest = Mathf.Max(slowest, Time.unscaledDeltaTime); } if (Time.realtimeSinceStartup < quitAt) return;
             string s = GameDev.State() + "\n" + GameDev.Times() + "\nframes " + frames + ", average " + (clock / Mathf.Max(1, frames) * 1000).ToString("0.0") + " ms, slowest " + (slowest * 1000).ToString("0") + " ms\n"; Debug.Log("BOT " + s); File.WriteAllText(Application.persistentDataPath + "/bot/bot.txt", s); quitAt = float.MaxValue; Application.Quit();
         }
@@ -86,6 +87,7 @@ namespace ZB
                 foreach (var f in Horde.alive) { if (!f.Alive) continue; float d = Geo.FlatDistance(f.Pos, p) - f.kind.radius; if (blade && f == target) { s -= Mathf.Abs(d - ideal) * 1.5f; continue; } float room = f.kind.boss ? 7 : blade ? 1.6f : 4.6f; if (d < room) s -= (room - d) * (f.Winding ? 2.4f : 1.2f); }
                 if (Shots.Hot(p, .4f)) s -= 6; foreach (var t in Tells.live) if (t.live && !t.moving && t.Covers(p, .5f)) s -= 7; if (want != Vector3.zero) s += Vector3.Dot(dir, Geo.FlatDir(h.Pos, corner, dir)) * 2.6f; s += Vector3.Dot(dir, h.velocity) * .06f + Rng.Bell * (1 - skill) * 3.5f; if (s > top) { top = s; go = dir; }
             }
+            if (go == Vector3.zero && want != Vector3.zero && Geo.FlatDistance(want, h.Pos) > 2) go = Geo.FlatDir(h.Pos, corner, h.facing);      // hemmed in: push
             if (!target && want != Vector3.zero && Geo.FlatDistance(want, h.Pos) < 1.6f) go = errand != "" || Street.Now != "" ? Vector3.zero : Supplies.Nearest(h.Pos, 1.9f, out _, out bool crate) && crate || Match.extracting ? Vector3.zero : Geo.FlatDir(h.Pos, want, Vector3.zero);
         }
 
@@ -111,7 +113,7 @@ namespace ZB
         static Vector2 ToStick(Vector3 w) { var f = Cams.Forward; return new Vector2(w.x * f.z - w.z * f.x, w.x * f.x + w.z * f.z); }
 
         static void Escape(Hero h)
-        {
+        { if (sit) return;
             if (Time.time < dodgeAt || h.dodgeWait > 0) return; Vector3 away = Vector3.zero;
             foreach (var f in Horde.alive) if (f.Alive && f.Winding && Geo.FlatDistance(f.Pos, h.Pos) < f.kind.radius + 2.1f && !f.kind.boss) { away = Vector3.Cross(Vector3.up, Geo.FlatDir(f.Pos, h.Pos, h.facing)) * Rng.Sign + Geo.FlatDir(f.Pos, h.Pos, h.facing) * .6f; break; }
             foreach (var t in Tells.live)
@@ -135,7 +137,7 @@ namespace ZB
         }
 
         static void Steer(Hero h, float dt)
-        {
+        { if (sit) { feed.move = Vector2.zero; return; }
             feed.move = go == Vector3.zero ? Vector2.zero : ToStick(go.normalized); bool calm = !target || Geo.FlatDistance(target.Pos, h.Pos) > 16; feed.Hold(Do.Sprint, calm && feed.move.sqrMagnitude > .1f && Time.frameCount % 60 < 2);
             stuck = feed.move.sqrMagnitude > .1f && Geo.FlatDistance(lastPos, h.Pos) < .4f * dt ? stuck + dt : 0; lastPos = h.Pos; if (stuck > 1.5f) { feed.Hold(Do.Dodge, true); go = Geo.FromYaw(Rng.Range(0f, 360f)); thinkIn = .5f; stuck = 0; }
         }

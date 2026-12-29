@@ -244,16 +244,28 @@ namespace ZB
             bool top = view == View.Top; if (Harbour.I) Harbour.I.Look(hero, top); if (Garden.I) Garden.I.Look(hero, top); Shader.SetGlobalVector(HeroId, new Vector4(hero.x, hero.y + 1.1f, hero.z, top ? 1 : 2));
 #if !ZB_WEB
             Climate.FromAbove = top; if (!fill) { fill = new GameObject("fill").AddComponent<Light>(); fill.transform.SetParent(transform, false); fill.type = LightType.Point; fill.color = new Color(.74f, .84f, 1); fill.range = 15; var d = fill.gameObject.AddComponent<HDAdditionalLightData>(); fill.lightUnit = LightUnit.Candela; d.affectSpecular = false; d.affectsVolumetric = false; }
-            fill.enabled = top && Lamps.Night > .1f; fill.intensity = Fill; fill.transform.position = hero + new Vector3(0, 6.5f, -1.5f); Pool(hero, top); // a breath of light over the fight, so that nobody is lost between two lamps
+            bool high = hero.y - HeightAt(new Vector2(hero.x, hero.z)) > 2.5f && Play.Rooftops.on; Climate.High = high ? 1 : 0; fill.enabled = top && Lamps.Night > .1f; fill.intensity = Fill; fill.transform.position = hero + new Vector3(0, 6.5f, -1.5f); Pool(hero, top, high); Glow(hero, high); // a breath of light over the fight, so that nobody is lost between two lamps
 #endif
         }
         // From above the hero stands in a soft pool that also draws a bright edge on the side away from the lens: found at a glance, whatever the street is doing.
 #if !ZB_WEB
         Light pool;
-        void Pool(Vector3 hero, bool top)
+        // The street lamps from below: a warm breath over the nearest eave.
+        Light glow; float glowIn; Vector3 glowAt;
+        void Glow(Vector3 hero, bool high)
+        {
+            if (!high) { if (glow) glow.enabled = false; return; } if (!glow) { glow = new GameObject("street glow").AddComponent<Light>(); glow.transform.SetParent(transform, false); glow.type = LightType.Point; glow.color = new Color(1, .62f, .28f); glow.range = 12; var d = glow.gameObject.AddComponent<HDAdditionalLightData>(); glow.lightUnit = LightUnit.Candela; d.affectsVolumetric = true; d.volumetricDimmer = .5f; glow.shapeRadius = .8f; glowIn = 0; }
+            if ((glowIn -= Time.deltaTime) <= 0)
+            {
+                glowIn = .5f; float near = 99; for (int i = 0; i < 12; i++) { var o = Quaternion.Euler(0, i * 30, 0) * Vector3.forward; for (float t = 1; t < 12 && t < near; t += .8f) { var p = hero + o * t; if (Physics.Raycast(p + Vector3.up * 3, Vector3.down, out var h, 5.6f, Layer.Solid, QueryTriggerInteraction.Ignore)) continue; near = t; glowAt = hero + o * (t + 1.1f) + Vector3.down * 3.2f; break; } }
+                if (near > 90) glowAt = hero + Vector3.down * 50;
+            }
+            glow.enabled = Lamps.Night > .1f; glow.intensity = 260; glow.transform.position = Vector3.Lerp(glow.transform.position, glowAt, (glow.transform.position - glowAt).sqrMagnitude > 400 ? 1 : 1 - Mathf.Exp(-4 * Time.deltaTime));
+        }
+        void Pool(Vector3 hero, bool top, bool high)
         {
             if (!pool) { pool = new GameObject("pool").AddComponent<Light>(); pool.transform.SetParent(transform, false); pool.type = LightType.Spot; pool.spotAngle = 40; pool.innerSpotAngle = 12; pool.range = 11; pool.color = new Color(.80f, .90f, 1); var d = pool.gameObject.AddComponent<HDAdditionalLightData>(); pool.lightUnit = LightUnit.Candela; d.affectsVolumetric = false; d.affectSpecular = false; pool.shapeRadius = .3f; }
-            pool.enabled = top && Lamps.Night > .1f; pool.intensity = Halo; var cam = Camera.main; if (!cam) return; var away = cam.transform.forward; away.y = 0; pool.transform.position = hero + away.normalized * 2.2f + Vector3.up * 5.2f; pool.transform.rotation = Quaternion.LookRotation(hero + Vector3.up * .8f - pool.transform.position);
+            pool.enabled = (top || high) && Lamps.Night > .1f; pool.intensity = Halo * (high ? 1.7f : 1); var cam = Camera.main; if (!cam) return; var away = cam.transform.forward; away.y = 0; pool.transform.position = hero + away.normalized * (top ? 2.2f : 3.4f) + Vector3.up * (top ? 5.2f : 4.2f); pool.transform.rotation = Quaternion.LookRotation(hero + Vector3.up * .8f - pool.transform.position);
         }
 #endif
         public static float Halo = 620;

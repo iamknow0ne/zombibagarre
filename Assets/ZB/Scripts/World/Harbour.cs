@@ -48,8 +48,18 @@ namespace ZB
 
         // ---------------------------------------------------------------- once everything stands
         static readonly HashSet<string> Afloat = new() { "chalutier", "canot0", "canot1", "vedette", "chaland", "ocean_buoy", "lateral_sea_marker" };
+        // The roof over the fish market was only to be seen: one can stand on it now. The infected find no path up there by themselves.
+        void Cover()
+        {
+            var h = plan.hall; foreach (var m in town.GetComponentsInChildren<MeshFilter>())
+            {
+                if (m.gameObject.layer != Layer.Prop || !m.sharedMesh || !m.name.StartsWith("bac_acier") || m.GetComponent<Collider>()) continue; var b = m.sharedMesh.bounds; if (b.center.x < h[0] || b.center.x > h[2] || b.center.z < h[1] || b.center.z > h[3] || b.min.y < h[4]) continue;
+                var c = new GameObject("hall roof") { layer = Layer.Prop }; c.transform.SetParent(m.transform, false); c.AddComponent<MeshCollider>().sharedMesh = m.sharedMesh; c.AddComponent<Standing>().surf = Surf.Metal;
+            }
+        }
         public void Settle()
         {
+            Cover();
             var b = plan.boss; bossGate = new Vector3(b[0], 0, b[1]); bossGate.y = town.Height(bossGate); if (Ways.Near(bossGate, 3, out var on, true)) bossGate = on;
             foreach (var l in plan.lights) { var at = new Vector3(Convert.ToSingle(l[1]), Convert.ToSingle(l[2]), Convert.ToSingle(l[3])); if ((string)l[0] == "point") { Lamps.Point(at, new Color(Convert.ToSingle(l[4]), Convert.ToSingle(l[5]), Convert.ToSingle(l[6])), Convert.ToSingle(l[7]), Convert.ToSingle(l[8]), true); continue; } if ((string)l[0] == "feu") { Flames.Light(at, Convert.ToSingle(l[4]), 1e9f, transform); continue; } var n = Lamps.Spot(at, Quaternion.Euler(90, 0, 0), new Color(.86f, 1, .95f), 900, 13, 156, true, (string)l[4] == "tired" ? Lamps.Mood.Tired : Lamps.Mood.Steady);
 #if !ZB_WEB

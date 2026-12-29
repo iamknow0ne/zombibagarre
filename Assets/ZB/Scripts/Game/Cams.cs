@@ -151,6 +151,11 @@ namespace ZB.Play
 
         // ---------- the menu: a slow drift through the town ----------
         static float driftT = 99; static Vector3 driftA, driftB, driftLook; static int driftN;
+        // Behind the loading page: the pictures the night begins with, from both cameras and all round, so that nothing has to be fetched when it starts.
+        public static void Preview(Vector3 start, int i)
+        {
+            var turn = Quaternion.Euler(i % 2 == 0 ? 54 : 8, i * 45, 0); rig.SetPositionAndRotation(start + Vector3.up * (i % 2 == 0 ? .9f : 1.8f) + turn * new Vector3(0, 0, i % 2 == 0 ? -15 : -2.6f), turn); if (Town.I) Town.I.SeeThrough(start, i % 2 == 0 ? View.Top : View.Shoulder);
+        }
         public static void Drift(float real)
         {
             if (Town.I == null || !rig) return; driftT += real; const float length = 15; if (driftT > length) NextDrift();

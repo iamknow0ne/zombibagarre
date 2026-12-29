@@ -12,7 +12,7 @@ namespace ZB
         public PlanHouse plan; public Color tint = Color.white; public float floor, top, peak; public List<Vector2> foot;
         public readonly List<Vector3> doors = new(), shape = new(); public readonly List<(Vector3 at, Vector3 along, Vector3 outward, float length)> terraces = new(); public readonly List<(Vector3 at, string name)> signs = new();
         readonly List<Piece> pieces = new(); readonly List<Piece> toBreak = new(); GameObject walls, roof, core, inside; MeshCollider solid; Transform parts;
-        public float health, healthMax; public bool Fallen { get; private set; }
+        public float health, healthMax; public bool Fallen { get; private set; } public float Sunk { get; private set; }   // 0 to 1 while it comes down
         public Vector3 Centre => solid ? solid.bounds.center : transform.position;
         public Bounds Bounds => solid ? solid.bounds : new Bounds(transform.position, Vector3.one);
         public Surf Surface => plan != null && plan.style == "enduit" ? Surf.Plaster : Surf.Stone;
@@ -27,7 +27,8 @@ namespace ZB
         public void Add(string name, Vector3 at, float yaw, Vector3 size, float mass = 0, float pitch = 0)
         {
             var part = Kit.Get(name, (int)(at.x * 7 + at.y * 3 + at.z * 13)); if (part == null) return; var q = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(pitch, 0, 0); bool trim = name == "chambranle" || name.StartsWith("fenetre") || name.StartsWith("bandeau") || name.StartsWith("vitrine") || name.StartsWith("porte") || name == "rideau";
-            var g = Kit.Put(part, parts, at, q, size, !trim); pieces.Add(new Piece { name = name, r = g.GetComponent<Renderer>(), at = at, q = q, size = size, mass = mass, glass = name.StartsWith("fenetre") ? 1 : name.StartsWith("vitrine") ? 2 : 0 });
+            var g = Kit.Put(part, parts, at, q, size, !trim); if (name.StartsWith("cheminee")) { g.layer = Layer.Prop; g.AddComponent<BoxCollider>(); }      // cover up there, and nobody walks through one
+            pieces.Add(new Piece { name = name, r = g.GetComponent<Renderer>(), at = at, q = q, size = size, mass = mass, glass = name.StartsWith("fenetre") ? 1 : name.StartsWith("vitrine") ? 2 : 0 });
         }
         public void BreakLater() { toBreak.Add(pieces[^1]); }
 
@@ -74,9 +75,10 @@ namespace ZB
             if (p.broken || p.gone) return; p.broken = true; var ms = p.r.sharedMaterials; for (int i = 0; i < ms.Length; i++) if (ms[i].name == "vitre") ms[i] = Kit.Mat("vitre_brisee_f"); else if (ms[i].name == "boutique") ms[i] = Kit.Mat("boutique_brisee"); p.r.sharedMaterials = ms;
             if (!loud) return; var c = p.r.bounds.center; Ev.Broke(c, Surf.Glass, p.glass == 2 ? 2.4f : 1.2f); Rubble.Glass(p.r.bounds, p.q * Vector3.back, p.glass == 2 ? 26 : 12);
         }
+        static void Away(Piece p) { p.r.enabled = false; if (p.name.StartsWith("cheminee") && p.r.TryGetComponent<Collider>(out var c)) c.enabled = false; }
         void Drop(Piece p, Vector3 push)
         {
-            if (p.gone) return; if (p.glass > 0) Smash(p, true); p.gone = true; var c = p.r.bounds.center; p.r.enabled = false; bool wood = p.name.StartsWith("volet") || p.name == "planches" || p.name.StartsWith("porte") || p.name.StartsWith("fenetre");
+            if (p.gone) return; if (p.glass > 0) Smash(p, true); p.gone = true; var c = p.r.bounds.center; Away(p); bool wood = p.name.StartsWith("volet") || p.name == "planches" || p.name.StartsWith("porte") || p.name.StartsWith("fenetre");
             if (p.mass > 0) Rubble.Throw(p.r, push, p.mass); else Rubble.Chunks(p.r.bounds, push, wood ? Surf.Wood : Surf.Stone, 3); Ev.Broke(c, wood ? Surf.Wood : p.name.StartsWith("cheminee") ? Surf.Stone : Surf.Metal, p.r.bounds.size.magnitude);
         }
 
@@ -99,15 +101,15 @@ namespace ZB
             var tilt = Quaternion.AngleAxis(R(-1, 1), new Vector3(R(-1, 1), 0, R(-1, 1)).normalized); int n = 0;
             while (t < T)
             {
-                t += Time.deltaTime; float k = Mathf.Clamp01(t / T); k *= k; float y = Mathf.Lerp(peak + 1, floor + 1.1f, k); if (shown - y > .5f || k >= 1) { Wounds.Slab(foot, plan.street, b, y, shown + 1, top - .8f); shown = y; }
-                foreach (var p in pieces) if (!p.gone && p.at.y > y - .4f) { if (quiet || n++ % 3 != 0 || p.mass <= 0) { p.gone = true; p.r.enabled = false; if (!quiet && n % 4 == 0) Rubble.Chunks(p.r.bounds, Vector3.down * 2, Surf.Stone, 2); } else Drop(p, Random.insideUnitSphere * 2.5f); }
+                t += Time.deltaTime; float k = Mathf.Clamp01(t / T); k *= k; Sunk = Mathf.Min(k, .99f); float y = Mathf.Lerp(peak + 1, floor + 1.1f, k); if (shown - y > .5f || k >= 1) { Wounds.Slab(foot, plan.street, b, y, shown + 1, top - .8f); shown = y; }
+                foreach (var p in pieces) if (!p.gone && p.at.y > y - .4f) { if (quiet || n++ % 3 != 0 || p.mass <= 0) { p.gone = true; Away(p); if (!quiet && n % 4 == 0) Rubble.Chunks(p.r.bounds, Vector3.down * 2, Surf.Stone, 2); } else Drop(p, Random.insideUnitSphere * 2.5f); }
                 // the house leans and sinks into itself as its top is eaten away
                 foreach (var g in new[] { walls, roof, core, inside }) if (g) { g.transform.position = Vector3.down * k * 1.4f; g.transform.rotation = Quaternion.Slerp(Quaternion.identity, tilt, k); }
                 if (!quiet && Random.value < .6f) Rubble.Chunks(new Bounds(new Vector3(c.x, y, c.z), new Vector3(b.size.x * .8f, .6f, b.size.z * .8f)), Vector3.down * 3 + Random.insideUnitSphere * 3, Surf.Stone, 3);
                 heap.localScale = new Vector3(1, Mathf.Lerp(.02f, 1, Mathf.InverseLerp(.35f, 1, k)), 1); yield return null;
             }
-            Wounds.Slab(foot, plan.street, b, floor + 1.1f, peak + 2, top - .8f); foreach (var p in pieces) if (!p.gone && p.at.y > floor + .7f) { p.gone = true; p.r.enabled = false; }
-            if (roof) roof.SetActive(false); if (inside) inside.SetActive(false); Stump(walls); Stump(core); heap.localScale = Vector3.one; solid.enabled = false; Ways.Changed(b); foreach (var s in signs) Lamps.Out(s.at, 1.5f);
+            Wounds.Slab(foot, plan.street, b, floor + 1.1f, peak + 2, top - .8f); foreach (var p in pieces) if (!p.gone && p.at.y > floor + .7f) { p.gone = true; Away(p); }
+            if (roof) roof.SetActive(false); if (inside) inside.SetActive(false); Stump(walls); Stump(core); heap.localScale = Vector3.one; solid.enabled = false; Sunk = 1; Ways.Changed(b); foreach (var s in signs) Lamps.Out(s.at, 1.5f);
         }
         // Once the dust has settled only the foot of the walls is kept; the rest was cut away by the wound field and need not be drawn.
         void Stump(GameObject g)

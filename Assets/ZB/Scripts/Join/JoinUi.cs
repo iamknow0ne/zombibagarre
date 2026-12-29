@@ -57,7 +57,7 @@ namespace ZB.Joined
         static readonly Dictionary<string, Do> acts = new Dictionary<string, Do>
         {
             ["fire"] = Do.Fire, ["aim"] = Do.Aim, ["reload"] = Do.Reload, ["dodge"] = Do.Dodge, ["throw"] = Do.Throw, ["swap"] = Do.NextWeapon, ["focus"] = Do.Focus, ["view"] = Do.View, ["use"] = Do.Interact, ["melee"] = Do.Melee, ["sprint"] = Do.Sprint,
-            ["nextthrow"] = Do.NextThrow, ["last"] = Do.LastWeapon, ["offhand"] = Do.OffHand, ["side"] = Do.Side, ["map"] = Do.Map, ["up"] = Do.Up, ["down"] = Do.Down, ["left"] = Do.Left, ["right"] = Do.Right,
+            ["nextthrow"] = Do.NextThrow, ["last"] = Do.LastWeapon, ["offhand"] = Do.OffHand, ["side"] = Do.Side, ["map"] = Do.Map, ["hook"] = Do.Hook, ["up"] = Do.Up, ["down"] = Do.Down, ["left"] = Do.Left, ["right"] = Do.Right,
         };
         static string KeyName(string act, string device, Func<string, string, string> usual)
         {

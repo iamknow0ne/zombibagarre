@@ -30,7 +30,7 @@ namespace ZB.Cast
             kind = id = k; seed = s; var r = new System.Random(s * 7919 + 13); float R(float a, float b) { return a + (b - a) * (float)r.NextDouble(); }
             Mend(); transform.localScale = Vector3.one * d.scale * R(.99f, 1.06f); height = look.height * transform.localScale.x; radius = .30f * d.scale * d.width; oddity = (uint)r.Next(1, 100000);
             idle = One(F("zidle"), r); walk = One(F(d.heavy ? "bwalk" : "zwalk"), r); fast = One(F(d.heavy ? "bwalk" : "zfast"), r); run = One(F(d.heavy ? "brun" : "zrun"), r); crawl = One(F("zcrawl"), r);
-            idleAt = R(0, 9); walkAt = R(0, 9); runAt = R(0, 9); crawlAt = R(0, 9); pace = R(.92f, 1.1f); gone = down = wWalk = wFast = wRun = 0; act = stagger = -1; actW = staggerW = 0; wait = 0;
+            idleAt = R(0, 9); walkAt = R(0, 9); runAt = R(0, 9); crawlAt = R(0, 9); pace = R(.92f, 1.1f); clingFor = clung = 0; gone = down = wWalk = wFast = wRun = 0; act = stagger = -1; actW = staggerW = 0; wait = 0;
             lean = new Vector3(R(-2, 20), R(-14, 14), R(-9, 9)) * d.crooked; shoulders = new Vector3(R(-10, 14), R(-10, 14), r.NextDouble() < .45 ? R(.45f, .95f) : R(0, .3f)); if (d.reach) shoulders.z = 0;
             neck = new Vector3(R(-16, 22), R(-22, 22), R(-26, 26)) * d.crooked; jaw = R(6, 24); claw = R(.75f, 1); twitch = R(.3f, 1.2f) * d.nerves; sway = R(1.5f, 6);
             Colours(d, r); slot = slot < 0 ? CastSystem.Join(this) : slot; posing = true; facing = transform.forward; if (dredger != null) dredger.Rise(); else if (bloom != null) bloom.Rise(); else if (garden != null) garden.Rise();
@@ -46,10 +46,15 @@ namespace ZB.Cast
             var tone = Color.Lerp(Color.white, Palette.Rot[r.Next(Palette.Rot.Length)], R(.35f, .9f) * d.sick) * R(.82f, 1.05f); Rows.Set(row, 7, new Vector4(tone.r, tone.g, tone.b, d.eyes));
         }
 
+        float clingFor, clung; Vector3 wall;
+        public override void Cling(Vector3 n) { wall = n; clingFor = .2f; }
+
         public override void Prepare(float dt, ref Pose p, NativeArray<Lay> l)
         {
-            var c = Motions.clips; float v = new Vector2(speed.x, speed.z).magnitude / transform.localScale.x, legs = look.legs;             float vw = Mathf.Max(.25f, c[walk].speed * legs) * pace, vf = Mathf.Max(vw + .2f, c[fast].speed * legs), vr = Mathf.Max(vf + .4f, c[run].speed * legs);
-            down = Mathf.MoveTowards(down, Legless ? 1 : 0, dt * 1.6f); float turn = TurnToFace(dt, down > .5f ? 110 : v > 2.5f ? 420 : 260);
+            clingFor -= dt; bool grips = clingFor > 0; clung = Mathf.MoveTowards(clung, grips ? 1 : 0, dt * 5);
+            var c = Motions.clips; float v = (grips ? speed.magnitude : new Vector2(speed.x, speed.z).magnitude) / transform.localScale.x, legs = look.legs;             float vw = Mathf.Max(.25f, c[walk].speed * legs) * pace, vf = Mathf.Max(vw + .2f, c[fast].speed * legs), vr = Mathf.Max(vf + .4f, c[run].speed * legs);
+            down = Mathf.MoveTowards(down, Legless || grips ? 1 : 0, dt * (clung > 0 ? 5 : 1.6f)); if (clung > 0) { var f = facing; f.y = 0; transform.rotation = Quaternion.Slerp(Quaternion.LookRotation(f.sqrMagnitude > .01f ? f : Vector3.forward), Quaternion.LookRotation(Vector3.up, wall), Mathf.SmoothStep(0, 1, clung)); }      // on a wall it crawls straight up
+            float turn = clung > 0 ? 0 : TurnToFace(dt, down > .5f ? 110 : v > 2.5f ? 420 : 260);
             // which gait: strolling, hurrying or running, never exactly at the same speed as the next one
             float moving = Mathf.Clamp01(v / (.45f * vw)); if (moving < .1f && Mathf.Abs(turn) > 12) moving = .5f; gone = Mathf.MoveTowards(gone, moving, dt * 3.2f);
             wFast = Mathf.MoveTowards(wFast, v > (vw + vf) * .55f ? 1 : 0, dt * 3); wRun = Mathf.MoveTowards(wRun, v > (vf + vr) * .5f ? 1 : 0, dt * 3);
