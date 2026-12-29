@@ -22,7 +22,9 @@ namespace ZB.Audio
         }
 
         // All stems of a piece start on the same sample, and only ever change in level.
-        static void Begin(Piece p) { if (p.on) return; p.on = true; p.quiet = 0; double at = AudioSettings.dspTime + .12; foreach (var s in p.s) { s.timeSamples = 0; s.PlayScheduled(at); } }
+        void Begin(Piece p) { if (p.on) return; p.on = true; p.quiet = 0; StartCoroutine(Open(p)); }
+        // Opening a stem from disk costs some 25 ms: one a frame, well ahead of the sample they all start on.
+        static System.Collections.IEnumerator Open(Piece p) { double at = AudioSettings.dspTime + .5; foreach (var s in p.s) { s.timeSamples = 0; s.PlayScheduled(at); yield return null; yield return null; } }
         void Tick(Piece p, float dt, float up, float down)
         {
             float sum = 0, g = p.gain * mix.GroupLevel(Group.Music); for (int i = 0; i < p.s.Length; i++) { float w = p.want[i]; p.now[i] = Mathf.MoveTowards(p.now[i], w, dt / (w > p.now[i] ? up : down)); p.s[i].volume = Mathf.Sin(p.now[i] * Mathf.PI * .5f) * g; sum += p.want[i] + p.now[i]; }

@@ -42,7 +42,7 @@ namespace ZB.Play
         {
             Prepare(Move.Spit, kind.windup, "spit"); var h = Hero.I;
             // Aims where the hero is going, a little short of perfect.
-            spot = h.Pos + Vector3.ClampMagnitude(Geo.Flat(h.velocity) * .55f, 3); if (Geo.Ground(spot, out var g)) spot = g; Tells.Disc(this, spot, 1.7f, clock + .75f);
+            spot = h.Pos + Vector3.ClampMagnitude(Geo.Flat(h.velocity) * .55f, 3); if (Geo.Ground(spot, out var g)) spot = g; Tells.Disc(this, spot, 1.7f, clock + Shots.AcidTime(pos, spot));
         }
         void StartCharge()
         {

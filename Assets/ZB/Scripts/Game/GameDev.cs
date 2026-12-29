@@ -41,6 +41,9 @@ namespace ZB
         public static string Alone() { Controls.feed = new Feed { alone = true, device = "gamepad" }; return "alone"; }
         public static string Hook(bool on = true) { Rooftops.on = on; return "hook " + on; }
         public static string Fly(float yaw) { Hero.I.facing = Geo.FromYaw(yaw); return Hero.I.Hook(Geo.FromYaw(yaw)); }
+        public static string Turn(float yaw) { Hero.I.facing = Geo.FromYaw(yaw); Cams.Face(yaw); return "turned"; }
+        public static string Stand(float x, float y, float z, float tx, float ty, float tz) { Cams.stand = new Vector3(x, y, z); Cams.standAt = new Vector3(tx, ty, tz); return "standing"; }
+        public static string Unstand() { Cams.stand = null; return "back"; }
         public static string God(bool on = true) { god = on; return "god " + on; }
         public static string Freeze(bool on = true) { Horde.frozen = on; return "frozen " + on; }
         public static string Quiet() { Match.Forget(); Waves.Stop(); Horde.Clear(); Shots.Clear(); Tells.Clear(); Run.lull = 0; return "quiet"; }

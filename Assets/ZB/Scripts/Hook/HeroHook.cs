@@ -70,11 +70,11 @@ namespace ZB.Play
         // Walking stops at the edge of a roof; running and dodging go over it: across to the next one if it is near enough, else down.
         Vector3 Brinked(Vector3 v)
         {
-            if (!OnRoof || Sprinting || unseated > 0 || v.sqrMagnitude < .05f || !feet.isGrounded || Held(v)) return v;
+            if (!OnRoof || Sprinting || unseated > 0 || v.sqrMagnitude < .05f || !feet.isGrounded && footing.distance > 1.1f || Held(v)) return v;
             foreach (float a in slips) { var w = Quaternion.Euler(0, a, 0) * v * Mathf.Cos(a * Mathf.Deg2Rad); if (Held(w)) return w; } return Vector3.zero;
         }
         static readonly float[] slips = { 35, -35, 65, -65, 85, -85 };
-        bool Held(Vector3 v) { return Physics.Raycast(Pos + v.normalized * (move == Move.Dodge ? .7f : .42f) + Vector3.up * .9f, Vector3.down, 2.3f, Layer.Solid, QueryTriggerInteraction.Ignore); }
+        bool Held(Vector3 v) { return Physics.Raycast(Pos + v.normalized * (move == Move.Dodge ? .42f + v.magnitude * .035f : .42f) + Vector3.up * .9f, Vector3.down, 2.3f, Layer.Solid, QueryTriggerInteraction.Ignore); }
         // Over a gap, or up something within reach of the hands. True when the feet have been taken over.
         bool Aloft(Vector3 dir, bool dodging)
         {
