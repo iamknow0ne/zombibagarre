@@ -8,7 +8,7 @@ namespace ZB.Play
     public sealed partial class Car
     {
         // Colours of an old town: nothing bright, all of it a little tired.
-        public static readonly Color[] Paints = { new Color(.105f, .020f, .016f), new Color(.030f, .045f, .085f), new Color(.30f, .27f, .20f), new Color(.075f, .095f, .070f), new Color(.34f, .35f, .34f), new Color(.10f, .055f, .028f), new Color(.045f, .048f, .052f) };
+        public static readonly Color[] Paints = { new Color(.19f, .034f, .026f), new Color(.045f, .075f, .145f), new Color(.38f, .33f, .23f), new Color(.105f, .145f, .100f), new Color(.42f, .43f, .41f), new Color(.17f, .088f, .040f), new Color(.075f, .080f, .088f) };
 
         readonly Dictionary<string, Renderer> part = new Dictionary<string, Renderer>(); readonly List<Renderer> shown = new List<Renderer>(); Renderer far; readonly Transform[] wheel = new Transform[4]; readonly Quaternion[] wheelRest = new Quaternion[4]; readonly float[] spin = new float[4];
         Material skin; readonly Dictionary<string, Material> glow = new Dictionary<string, Material>(); Light beam, blue; bool detail = true; float hazard, beacon; public bool lights, hazards;
@@ -44,10 +44,10 @@ namespace ZB.Play
 
         // ---------- doors ----------
         float doorWant, doorNow, doorSide = -1;
-        public void Door(float side, bool open) { doorSide = side; doorWant = open ? 1 : 0; }
+        public void Door(float side, bool open) { if (side != 0) { if (side != doorSide && part.TryGetValue(doorSide < 0 ? "doorL" : "doorR", out var d)) d.transform.localRotation = Quaternion.identity; doorSide = side; } doorWant = open ? 1 : 0; }
         void Doors(float dt)
         {
-            if (doorNow == doorWant && doorNow == 0) return; doorNow = Mathf.MoveTowards(doorNow, doorWant, dt * 4.5f); string n = doorSide < 0 ? "doorL" : "doorR"; if (!part.TryGetValue(n, out var d)) return; float a = Mathf.SmoothStep(0, 1, doorNow) * 58 * (doorSide < 0 ? 1 : -1); d.transform.localRotation = Quaternion.Euler(0, a, 0);
+            if (doorNow == doorWant && doorNow == 0) return; doorNow = Mathf.MoveTowards(doorNow, doorWant, dt * 4.5f); if (!driven && doorWant > 0 && doorNow == 1) doorWant = .55f; string n = doorSide < 0 ? "doorL" : "doorR"; if (!part.TryGetValue(n, out var d)) return; float a = Mathf.SmoothStep(0, 1, doorNow) * 58 * (doorSide < 0 ? 1 : -1); d.transform.localRotation = Quaternion.Euler(0, a, 0);
         }
 
         // ---------- lamps ----------
@@ -55,8 +55,8 @@ namespace ZB.Play
         void Lamps_(float dt)
         {
             bool alive = !wrecked && dying < 0 || dying > 0 && Mathf.Repeat(Time.time * 9, 1) < .4f; hazard += dt; bool blink = hazards && Mathf.Repeat(hazard, .9f) < .45f; float weak = headless ? .45f : 1; if (stage >= 2 && Mathf.PerlinNoise(Time.time * 7, 3) < .3f) weak *= .3f;
-            Shine("lampH", alive && lights ? new Color(1, .86f, .62f) * 9 * weak : Color.black); Shine("lampT", alive && lights ? new Color(1, .9f, .9f) * 1.6f : Color.black); Shine("lampB", alive && driven && braking | hand ? Color.white * 9 : Color.black); Shine("lampR", alive && driven && speed < -.5f ? Color.white * 4 : Color.black); Shine("lampI", alive && blink ? Color.white * 9 : Color.black);
-            bool on = alive && lights && detail; if (on && !beam) Beam(); if (beam) { if (beam.enabled != on) beam.enabled = on; if (on) FxLight.Set(beam, 10 * weak); }
+            Shine("lampH", alive && lights ? new Color(1, .86f, .62f) * 9 * weak : Color.black); Shine("lampT", alive && lights ? new Color(1, .9f, .9f) * 4.5f : Color.black); Shine("lampB", alive && driven && braking | hand ? Color.white * 9 : Color.black); Shine("lampR", alive && driven && speed < -.5f ? Color.white * 4 : Color.black); Shine("lampI", alive && blink ? Color.white * 9 : Color.black);
+            bool on = alive && lights && detail; if (on && !beam) Beam(); if (beam) { if (beam.enabled != on) beam.enabled = on; if (on) FxLight.Set(beam, Bright * weak); }
             if (!kind.siren) return; beacon += dt; float turn = beacon * 420; Shine("beacon", alive && (driven || hazards) ? Color.white * (3 + 12 * Mathf.Pow(Mathf.Max(0, Mathf.Sin(turn * Mathf.Deg2Rad)), 6)) : Color.black);
             bool whirl = alive && driven; if (whirl && !blue) { blue = FxLight.Make(transform, LightType.Spot, "beacon light"); blue.color = new Color(.12f, .30f, 1); blue.spotAngle = 74; blue.innerSpotAngle = 20; blue.range = 24; blue.transform.localPosition = new Vector3(0, info.size[2] + .12f, 0); FxLight.Shadows(blue, false, 1); }
             if (blue) { blue.enabled = whirl; if (whirl) { FxLight.Set(blue, 7); blue.transform.localRotation = Quaternion.Euler(11, turn, 0); } }
@@ -64,10 +64,11 @@ namespace ZB.Play
         readonly Dictionary<string, Color> shines = new Dictionary<string, Color>();
         void Shine(string n, Color c) { if (!glow.TryGetValue(n, out var m) || shines.TryGetValue(n, out var was) && was == c) return; shines[n] = c; m.SetColor(Glow, c); }
 
+        public static float Bright = 700;
         // Both headlamps are one light with two pools in it: half the cost, and only one shadow to draw.
         void Beam()
         {
-            beam = FxLight.Make(transform, LightType.Spot, "headlights"); beam.color = new Color(1, .84f, .62f); beam.spotAngle = 76; beam.innerSpotAngle = 60; beam.range = 34; beam.transform.localPosition = new Vector3(0, .66f, Half.z + .04f); beam.transform.localRotation = Quaternion.Euler(5.5f, 0, 0); FxLight.Pattern(beam, Twin()); FxLight.Shadows(beam, true, .75f);
+            beam = FxLight.Make(transform, LightType.Spot, "headlights"); beam.color = new Color(1, .84f, .62f); beam.spotAngle = 76; beam.innerSpotAngle = 60; beam.range = 48; beam.transform.localPosition = new Vector3(0, .66f, Half.z + .04f); beam.transform.localRotation = Quaternion.Euler(3.6f, 0, 0); FxLight.Pattern(beam, Twin()); FxLight.Shadows(beam, true, .10f);
         }
         static Texture2D Twin()
         {
@@ -110,6 +111,11 @@ namespace ZB.Play
             var d = Quaternion.Euler(0, -yaw, 0) * Geo.Flat(toward); string n = Mathf.Abs(d.z) > Mathf.Abs(d.x) * 1.1f ? d.z > 0 ? "glassF" : "glassB" : d.x > 0 ? "glassR" : "glassL"; if (!part.TryGetValue(n, out var r) || !broken.Add(n)) return; var b = r.bounds; r.gameObject.SetActive(false);
             for (int i = 0; i < 22; i++) FxBits.Throw(Bit.Glass, new Vector3(Rng.Range(b.min.x, b.max.x), Rng.Range(b.min.y, b.max.y), Rng.Range(b.min.z, b.max.z)), velocity * .8f + toward * Rng.Range(.2f, 2) + Random.insideUnitSphere * 1.6f, Rng.Range(.012f, .045f)); Ev.Broke(b.center, Surf.Glass, 1.2f);
         }
+
+        // Firing forwards goes through the windscreen; at the side the window is simply down.
+        public void ShotOut(Vector3 dir) { float a = Vector3.Dot(dir, Heading); if (Mathf.Abs(a) > .62f) { Shatter(dir); return; } string n = Vector3.Dot(dir, transform.right) > 0 ? "glassR" : "glassL"; if (part.TryGetValue(n, out var r) && r.gameObject.activeSelf && !broken.Contains(n)) r.gameObject.SetActive(false); }
+        // Where the steering wheel is, turned as it is.
+        public bool Wheel(out Vector3 hub, out Quaternion turn) { hub = default; turn = default; if (!part.TryGetValue("helm", out var h) || !h) return false; hub = h.transform.position; turn = transform.rotation * Quaternion.AngleAxis(-steer * 38, new Vector3(0, .42f, -.91f)); return true; }
 
         // ---------- dents: the sheet itself is pushed in ----------
         class Sheet { public Mesh mesh; public Vector3[] p, p0, n; public Transform t; } readonly Dictionary<string, Sheet> sheets = new Dictionary<string, Sheet>(); static readonly string[] soft = { "shell", "hood", "boot", "doorL", "doorR", "bumpF", "bumpB" };

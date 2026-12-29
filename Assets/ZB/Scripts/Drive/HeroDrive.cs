@@ -15,7 +15,7 @@ namespace ZB.Play
         public bool Board(Car c)
         {
             if (car || !Alive || !c || !c.Runs || c.driven || move != Move.Free || swing != null || throwing) return false; car = c; c.driven = true; boarding = 0; boardFrom = Pos; boardTurn = transform.rotation; velocity = Vector3.zero; aimAmount = 0; StopPreview(); feet.enabled = false; stuckIn = 0; stuckAt = c.Pos;
-            ownRadius = body.radius; body.radius = c.Half.x + .12f; c.Door(DoorSide(c), true); c.hazards = false; c.lights = true; body.Act("interact"); c.Taken(); rumble.Play(.1f, .3f, 80); return true;
+            ownRadius = body.radius; body.radius = c.Half.x + .12f; c.Door(DoorSide(c), true); c.hazards = false; c.lights = true; body.Act("interact"); c.Taken(); Sitting.Down(this); rumble.Play(.1f, .3f, 80); return true;
         }
         float DoorSide(Car c) { return Vector3.Dot(Pos - c.Pos, c.transform.right) < 0 ? -1 : 1; }
 
@@ -26,7 +26,7 @@ namespace ZB.Play
             if (boarding < BoardTime)
             {
                 float k = Mathf.SmoothStep(0, 1, Boarded); transform.SetPositionAndRotation(Vector3.Lerp(boardFrom, c.Seat, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * .12f, Quaternion.Slerp(boardTurn, c.transform.rotation, k)); facing = c.Heading; Aim(); body.Drive(Vector3.zero, facing, aimPoint, 0); c.Drive(dt, true, Vector3.zero, Vector2.zero, false); Publish();
-                if (boarding + dt >= BoardTime) { c.Door(1, false); c.Slam(); c.StartUp(); }
+                if (boarding + dt >= BoardTime) { c.Door(0, false); c.Slam(); c.StartUp(); }
                 return;
             }
             bool pointing = Run.view == View.Top || Run.device == "touch"; var v = Controls.move; c.Drive(dt, pointing, pointing ? Cams.Flatten(v) : Vector3.zero, v, Controls.Held(Do.Dodge)); if (!car) { Publish(); return; }      // it went into the harbour or blew up under us
@@ -37,7 +37,7 @@ namespace ZB.Play
         // Shooting from the seat: the same guns, a good deal less steady, worse the faster the car goes.
         void Window(float dt)
         {
-            if (hands[0] == null || hands[0].def.melee) return; float loose = .030f + Mathf.Abs(car.speed) * .0016f; foreach (var g in hands) if (g != null) g.bloom = Mathf.Max(g.bloom, loose); move = Move.Free; busy = Mathf.Min(busy, 0); Guns(dt);
+            if (hands[0] == null || hands[0].def.melee) return; float loose = .030f + Mathf.Abs(car.speed) * .0016f; foreach (var g in hands) if (g != null) g.bloom = Mathf.Max(g.bloom, loose); move = Move.Free; busy = Mathf.Min(busy, 0); Guns(dt); if (sinceShot < .02f) car.ShotOut(flatAim);
         }
 
         // Wedged between two walls: after two seconds of trying in vain the car finds itself a free spot nearby.
