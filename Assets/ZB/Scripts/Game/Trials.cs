@@ -108,6 +108,20 @@ namespace ZB
         static IEnumerator Wait(float seconds, string phase) { for (float t = 0; t < seconds && Run.phase != phase; t += Mathf.Min(.02f, Time.unscaledDeltaTime)) yield return null; }
         static void Check(string what, bool ok) { Line((ok ? "ok    " : "FAILS ") + what + (ok ? "" : "  (" + GameDev.State() + ")")); }
 
+        // One blow of a hand weapon in stills, and when it hurts compared with when the body says it lands.
+        public static string Swing(string weapon) { Game.I.StartCoroutine(SwingRun(weapon)); return "running"; }
+        static IEnumerator SwingRun(string weapon)
+        {
+            running = true; say.Clear(); feed = new Feed { alone = true, device = "gamepad" }; Controls.feed = feed; Fresh(); GameDev.Give(weapon); Point(); yield return new WaitForSeconds(.5f); GameDev.Spawn("brute", 1, 2.4f); Horde.frozen = true; yield return new WaitForSeconds(1.2f); var foe = Horde.alive[0];
+            for (int blow = 0; blow < 3; blow++)
+            {
+                float was = foe.health, t = 0, hurt = -1; int shot = 0; feed.Hold(Do.Fire, true); yield return null; feed.Hold(Do.Fire, false); float due = Hero.I.Due;
+                while (t < .9f) { if (blow == 0 && t >= shot * .07f && shot < 9) { Eye.file = "Captures/swing" + shot++ + ".jpg"; } yield return null; t += Time.deltaTime; if (hurt < 0 && foe.health < was) hurt = t; }
+                Line(weapon + " blow " + (blow + 1) + ": due " + due.ToString("0.00") + " s, hurt after " + hurt.ToString("0.00") + " s, " + (was - foe.health).ToString("0") + " damage"); if (blow == 1) yield return null;
+            }
+            Horde.frozen = false; Controls.feed = null; report = say.ToString(); running = false;
+        }
+
         // One-frame taps at awkward moments: in the middle of a cut, a reload, a dodge. Every one has to be honoured.
         static IEnumerator Taps()
         {
@@ -117,7 +131,7 @@ namespace ZB
                 for (int i = 0; i < 12; i++)
                 {
                     feed.Clear(); Point(); Hero.I.Place(Town.I.start); Hero.I.dodgeWait = 0; if (weapon == "carbine") { Hero.I.hands[0].ammo = 5; feed.Hold(Do.Reload, true); } else feed.Hold(Do.Fire, true); yield return null; feed.Clear(); Point();
-                    yield return new WaitForSeconds(.05f + i * .05f); feed.Hold(Do.Dodge, true); yield return null; feed.Hold(Do.Dodge, false); asked++; float t = 0; while (!Hero.I.Dodging && t < .5f) { t += Time.deltaTime; yield return null; } if (Hero.I.Dodging) given++; worst = Mathf.Max(worst, t);
+                    yield return new WaitForSeconds(.05f + i * .05f); feed.Hold(Do.Dodge, true); yield return null; feed.Hold(Do.Dodge, false); asked++; float t = 0; while (!Hero.I.Dodging && t < .5f) { t += Time.deltaTime; yield return null; } if (Hero.I.Dodging) given++; else Line("  lost: " + weapon + " dodge " + i + ", wait " + Hero.I.dodgeWait.ToString("0.00")); worst = Mathf.Max(worst, t);
                     int shots = GameDev.shots; if (weapon != "carbine") { yield return new WaitForSeconds(.6f); continue; } Hero.I.hands[0].ammo = 9; yield return new WaitForSeconds(.1f); feed.Hold(Do.Fire, true); yield return null; feed.Hold(Do.Fire, false); asked++; yield return new WaitForSeconds(.35f); if (GameDev.shots > shots) given++; yield return new WaitForSeconds(.2f);
                 }
                 Line(weapon.PadRight(9) + " taps honoured " + given + " of " + asked + ", longest wait " + worst.ToString("0.000") + " s");

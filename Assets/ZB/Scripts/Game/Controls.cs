@@ -37,7 +37,7 @@ namespace ZB
         public static float zoomWheel; public static int weaponKey = -1;   // 0..9 when a number was pressed
         public static Feed feed; public static bool leftTriggerFires;   // two guns or a blade: the aim button strikes instead
         static ulong held, before;
-        static readonly float[] pressedAt = new float[count];
+        static readonly float[] pressedAt = new float[count]; static float clock;      // does not run through a hitch: a press is not lost because the picture stood still
         static bool aimLatch, sprintLatch;
         static float lookHeld;
 
@@ -45,7 +45,7 @@ namespace ZB
         public static bool Down(Do a) { return Held(a) && (before >> (int)a & 1) == 0; }
         public static bool Released(Do a) { return !Held(a) && (before >> (int)a & 1) != 0; }
         // A press is remembered until it is used, so nothing asked for during another move is lost.
-        public static bool Wants(Do a, float window = .28f) { return Time.unscaledTime - pressedAt[(int)a] <= window; }
+        public static bool Wants(Do a, float window = .28f) { return clock - pressedAt[(int)a] <= window; }
         public static void Used(Do a) { pressedAt[(int)a] = -9; }
         public static bool Take(Do a, float window = .28f) { if (!Wants(a, window)) return false; Used(a); return true; }
         public static void Forget() { for (int i = 0; i < count; i++) pressedAt[i] = -9; aimLatch = sprintLatch = false; }
@@ -180,7 +180,7 @@ namespace ZB
             if (feed == null || !feed.alone) ReadDevices(ref now, aiming);
             if (feed != null) ReadFeed(ref now);
             held = now; if (leftTriggerFires) aimLatch = false; else Latch(Do.Aim, "aimHold", ref aimLatch); Latch(Do.Sprint, "sprintHold", ref sprintLatch);
-            for (int i = 0; i < count; i++) if (Down((Do)i)) pressedAt[i] = Time.unscaledTime;
+            clock += Mathf.Min(Time.unscaledDeltaTime, .034f); for (int i = 0; i < count; i++) if (Down((Do)i)) pressedAt[i] = clock;
             move = Vector2.ClampMagnitude(move, 1); if (sprintLatch && move.sqrMagnitude < .02f) sprintLatch = false; if (Held(Do.Fire) || Held(Do.Aim)) sprintLatch = false;
         }
 

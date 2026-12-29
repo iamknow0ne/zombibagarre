@@ -12,6 +12,7 @@ namespace ZB.Play
 
     public sealed partial class Hero
     {
+        public float Due => swing != null ? swing.contact : -1;                      // seconds from the press to the blow, for the trials
         Swing swing; readonly Swing cut = new Swing(); int chain; float lastSwing = -9, shoveWait, shoveAt = -1; Foe victim; Vector3 finishFrom, finishTo; bool struck; bool heavy;
         static readonly Collider[] touched = new Collider[24];
 
