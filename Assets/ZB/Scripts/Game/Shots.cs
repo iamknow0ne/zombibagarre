@@ -55,7 +55,7 @@ namespace ZB.Play
                 var f = Combat.FoeOf(hits[i].collider); if (!f || !f.Alive || passed.Contains(f)) continue;
                 var h = hits[i]; if (h.distance <= 0) { h.point = hits[i].collider.bounds.ClosestPoint(from); h.normal = -dir; }
                 var limb = Combat.LimbOf(h.collider); int at = line.FindIndex(x => x.foe == f);
-                if (at < 0) line.Add((f, h, limb)); else if (f is Dredge d ? d.Rather(limb, line[at].limb) : Vital(limb) > Vital(line[at].limb)) line[at] = (f, h, limb);
+                if (at < 0) line.Add((f, h, limb)); else if (f is Dredge d ? d.Rather(limb, line[at].limb) : f is Bloom m ? m.Rather(limb, line[at].limb, dir) : Vital(limb) > Vital(line[at].limb)) line[at] = (f, h, limb);
             }
         }
         static int Vital(Limb l) { return l == Limb.Head ? 3 : l == Limb.Chest || l == Limb.Belly ? 2 : 1; }
@@ -269,7 +269,7 @@ namespace ZB.Play
         }
         public static bool Hot(Vector3 at, float room)
         {
-            foreach (var p in fires) if (Geo.FlatDistance(at, p.at) < p.radius + room) return true; foreach (var p in puddles) if (Geo.FlatDistance(at, p.at) < p.radius + room) return true; return false;
+            if (BloomGround.Foul(at, room)) return true; foreach (var p in fires) if (Geo.FlatDistance(at, p.at) < p.radius + room) return true; foreach (var p in puddles) if (Geo.FlatDistance(at, p.at) < p.radius + room) return true; return false;
         }
 
         public static void Clear()
