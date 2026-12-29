@@ -252,7 +252,7 @@ namespace ZB.Cast
             CastPool.theme = ""; Application.logMessageReceived -= note; smoke = "journey, errors " + errors + sb.ToString().Replace("\n", " | ");
         }
         // In play mode, in a town: March spitter -8 10 -8 6 spit    one of this kind walks from here to there and then does this over and over
-        public static string March(string kind, float x, float z, float tx, float tz, string action) { var f = CastPool.Foe(kind, 5) as FoeBody; f.StartCoroutine(Marching(f, new Vector3(x, 0, z), new Vector3(tx, 0, tz), action)); return f.id; }
+        public static string March(string kind, float x, float z, float tx, float tz, string action) { if (ZB.Garden.I) CastPool.theme = "les-serres"; var f = CastPool.Foe(kind, 5) as FoeBody; f.StartCoroutine(Marching(f, new Vector3(x, 0, z), new Vector3(tx, 0, tz), action)); return f.id; }
         static IEnumerator Marching(FoeBody f, Vector3 a, Vector3 b, string action)
         {
             float H(Vector3 p) { return Physics.Raycast(p + Vector3.up * 3, Vector3.down, out var h, 6, 1 << Layer.Ground) ? h.point.y : 0; } var way = (b - a).normalized; float far = (b - a).magnitude;
