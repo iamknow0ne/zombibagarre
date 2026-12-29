@@ -125,7 +125,8 @@ namespace ZB.Audio
 
         void Apply(Voice v)
         {
-            v.s.volume = Mathf.Clamp01(v.level * v.fade * (v.priority >= 9 && !v.own ? level[(int)v.group] : GroupLevel(v.group)));      // what caused the ducking is not ducked v.s.pitch = v.pitch * (v.group == Group.Interface || v.group == Group.Music ? 1 : focus);
+            v.s.volume = Mathf.Clamp01(v.level * v.fade * (v.priority >= 9 && !v.own ? level[(int)v.group] : GroupLevel(v.group)));      // what caused the ducking is not ducked
+            v.s.pitch = v.pitch * (v.group == Group.Interface || v.group == Group.Music ? 1 : focus);
         }
 
         void LateUpdate()

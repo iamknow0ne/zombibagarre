@@ -61,7 +61,7 @@ namespace ZB.Play
         {
             count++;
             if (count % 6 == 4 && Horde.alive.Count < 6) { step = Step.Summon; beat = 0; Tell("summon", 1.17f, "roar"); t = whole = t / FoeKind.Contact; return; }
-            if (d < 5.6f) { if (count % 3 == 1) Slam(1.05f, Raging); else if (count % 3 == 2) { step = Step.Sweep; Tell("sweep", Raging ? .92f : 1.08f); Tells.Fan(this, pos, face, 5.4f, 108, t); } else Wave(1.3f, Raging); return; }
+            if (d < 5.6f) { if (count % 3 == 1) Slam(1.05f, Raging); else if (count % 3 == 2) { step = Step.Sweep; Tell("sweep", Raging ? .92f : 1.08f); Ev.Cue("chain_whirl", pos + Vector3.up * 2, 1); Tells.Fan(this, pos, face, 5.4f, 108, t); } else Wave(1.3f, Raging); return; }
             // Far away is no shelter: he charges, the water runs further than he does, and he comes faster the longer he is kept waiting.
             if (d < 23 && sees && count % 3 != 0) { Charge(d, Raging ? .85f : .95f, Raging); return; }
             if (d < 12.5f) { Wave(1.2f, Raging); return; }
@@ -78,7 +78,7 @@ namespace ZB.Play
         void Slam(float seconds, bool twice) { step = Step.Slam; again = twice; Ahead = Mathf.Clamp(Geo.FlatDistance(pos, Hero.I.Pos), 2.2f, 3.8f); Tell("slam", seconds); Tells.Disc(this, pos + face * Ahead, Bucket, t); }
         void Slammed()
         {
-            Tells.Cancel(this); var at = pos + face * Ahead; bool caught = Slam(at, Bucket, damage * 1.15f); Ev.Blast(at, 2, Dmg.Blunt); Ev.Impact(at, Vector3.up, Vector3.down, Surf.Metal, Dmg.Blunt); Ev.Impact(at, Vector3.up, Vector3.down, Surf.Water, Dmg.Blunt); Cams.Bump(at, 6, .7f);
+            Tells.Cancel(this); var at = pos + face * Ahead; bool caught = Slam(at, Bucket, damage * 1.15f); Ev.Blast(at, 2, Dmg.Blunt); Ev.Cue("chain_hit", at, 1); Ev.Impact(at, Vector3.up, Vector3.down, Surf.Metal, Dmg.Blunt); Ev.Impact(at, Vector3.up, Vector3.down, Surf.Water, Dmg.Blunt); Cams.Bump(at, 6, .7f);
             if (caught) Rest(1.3f); else if (again && Geo.FlatDistance(pos, Hero.I.Pos) < 6.5f) Slam(.85f, false); else Open(2.3f);
         }
 
@@ -86,7 +86,7 @@ namespace ZB.Play
         void Wave(float seconds, bool twice) { step = Step.Wave; again = twice; Tell("wave", seconds, "roar"); Tells.Disc(this, pos, Splash, t); }
         void Waved()
         {
-            Tells.Cancel(this); bool caught = Slam(pos, Splash, damage * .9f); Ringing(new Color(1.1f, 2.1f, 2.6f), Surge, Reach); for (int i = 0; i < 6; i++) Ev.Impact(pos + Geo.FromYaw(i * 60) * 1.6f, Vector3.up, Geo.FromYaw(i * 60), Surf.Water, Dmg.Blunt);
+            Tells.Cancel(this); Ev.Cue("dredge_wave", pos, 1); bool caught = Slam(pos, Splash, damage * .9f); Ringing(new Color(1.1f, 2.1f, 2.6f), Surge, Reach); for (int i = 0; i < 6; i++) Ev.Impact(pos + Geo.FromYaw(i * 60) * 1.6f, Vector3.up, Geo.FromYaw(i * 60), Surf.Water, Dmg.Blunt);
             step = Step.Ebb; t = 1.2f; crest = pos; mind = Mind.Recover; soaked = caught;
         }
 
@@ -135,6 +135,6 @@ namespace ZB.Play
             if (b.limb == Limb.ForearmR && !b.periodic) { Ev.Impact(b.point, b.normal, b.dir, Surf.Metal, b.type); return .3f; }         // the bucket is a shield
             if (b.limb == Limb.Chest) return open ? 2 : 1; return open ? 1.2f : .85f;
         }
-        protected override void Crack() { step = Step.Crack; body.Act("open", 1.7f); Ev.Note("The cable snaps||Le câble lâche", ""); }
+        protected override void Crack() { step = Step.Crack; body.Act("open", 1.7f); Ev.Cue("dredger_open", Chest, 1); Ev.Note("The cable snaps||Le câble lâche", ""); }
     }
 }

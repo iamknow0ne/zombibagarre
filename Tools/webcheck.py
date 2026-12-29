@@ -3,6 +3,11 @@
 import glob, os, re, shutil, subprocess, tempfile
 M = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')) + '/'; W = os.path.realpath(M + '../ZombieBagarre-web') + '/'
 src = open(W + 'Tools/sync.py').read(); SKIP = eval(re.search(r'^SKIP = (\{.*?\})', src, re.M | re.S)[1]); exec(open(W + 'Tools/patches.py').read())
+# A comment that swallows the code behind it on its line compiles and says nothing: it happened four times.
+def swallowed(line):
+    m = re.match(r'(.*?\S.*?)(?<!:)//(?!/)(.*)', re.sub(r'"(?:\\.|[^"\\])*"', '""', line)); return bool(m and re.search(r'(\)|=[^;=]+)\s*;\s*($|\}|[\w.]+\s*(\(|=|\+=|-=|\+\+))', m[2]))
+eaten = [os.path.relpath(p, M) + ':' + str(i + 1) + ' ' + l.strip()[-110:] for d, _, fs in os.walk(M + 'Assets/ZB') for f in fs if f.endswith('.cs') for p in [d + '/' + f] for i, l in enumerate(open(p, encoding='utf8')) if '//' in l and swallowed(l)]
+if eaten: print('code inside a comment:\n' + '\n'.join(eaten)); raise SystemExit(1)
 mine = {f for _, _, fs in os.walk(W + 'Assets/Web/Scripts') for f in fs if f.endswith('.cs')}
 out = tempfile.mkdtemp(prefix='webcheck'); files = []
 for d, _, fs in os.walk(M + 'Assets/ZB/Scripts'):

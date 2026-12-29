@@ -71,7 +71,7 @@ namespace ZB.Play
         {
             if (Run.phase != "cards") return; if (i < 0) { if (rerolls <= 0) { Ev.Ui("deny"); return; } rerolls--; Deal(); Ev.Ui("click"); return; }
             if (i >= Run.offer.Count) return; var c = Run.offer[i]; Give(c.id); Run.offer.Clear(); Ev.Ui("level"); var h = Hero.I; h.Heal(Run.wave % 4 == 3 ? h.stats.maxHealth * .6f : 25);           // a real rest before the Warden
-            h.grenades++; h.RefillAll(); Run.lull = Lull; if (Run.wave == 1 && Folk.Any) Tip("folk", "tip.folk", "tip.folk.t"); cratesWanted = 2; Supplies.Crates(cratesWanted); Nav.Broken(0); Game.I.Enter("play");
+            h.grenades++; h.RefillAll(); Run.lull = Lull; if (Run.wave == 1 && Folk.Any) Tip("folk", "tip.folk", "tip.folk.t"); cratesWanted = 2; Supplies.Crates(cratesWanted); Supplies.RoofCrate(); Nav.Broken(0); Game.I.Enter("play");
         }
         public static void Give(string id)
         {
@@ -132,6 +132,13 @@ namespace ZB.Play
             for (int i = 0; i < Town.I.caches.Count && n > 0; i++) { var c = Town.I.caches[(first + i) % Town.I.caches.Count]; if (items.Exists(x => x.crate && Geo.FlatDistance(x.go.transform.position, c) < 1)) continue; if (Geo.Ground(c, out var p)) c = p; var g = Look("crate"); g.transform.position = c; items.Add(new Item { kind = "crate", go = g, left = 9999, crate = true }); n--; }
         }
 
+        // One more on a roof, for those who can get there: the best things are where nobody else has been.
+        public static void RoofCrate()
+        {
+            if (!Launcher.Roofs || Town.I.caches.Count == 0 || items.Exists(x => x.crate && Rooftops.Above(x.go.transform.position) > 1.9f)) return;
+            for (int i = 0; i < 5; i++) { if (!Launcher.Spot(Town.I.caches[Rng.Range(0, Town.I.caches.Count)], out var p)) continue; var g = Look("crate"); g.transform.position = p; items.Add(new Item { kind = "crate", go = g, left = 9999, crate = true }); return; }
+        }
+
         public static void Tick(float dt)
         {
             var h = Hero.I; near = null;
@@ -149,7 +156,7 @@ namespace ZB.Play
         {
             if (near == null) { opening = 0; if (!Match.extracting) Run.hint = ""; return; }
             Run.hint = opening > 0 ? "Opening " + Mathf.RoundToInt(opening * 100) + "%||Ouverture " + Mathf.RoundToInt(opening * 100) + " %" : "{use} prompt.crate"; if (!Controls.Held(Do.Interact)) { opening = 0; return; } if (opening == 0) Hero.I.body.Act("interact");
-            if ((opening += dt / .55f) < 1) return; var at = near.go.transform.position; Object.Destroy(near.go); items.Remove(near); opening = 0; float extra = Hero.I.stats.cacheBonus; Hero.I.armour = Mathf.Min(120, Hero.I.armour + extra); Progress.GainCoins(35 + Mathf.RoundToInt(extra)); Progress.GainXp(20); Ev.Pickup("crate", at); Quests.Count("crates"); Drop(at + Vector3.right * .6f, "ammo"); Drop(at - Vector3.right * .6f, null); Drop(at + Vector3.forward * .7f, "grenade");
+            if ((opening += dt / .55f) < 1) return; var at = near.go.transform.position; bool up = Rooftops.on && Rooftops.Above(at) > 1.9f; Launcher.Give(); if (up) { Drop(at - Vector3.forward * .6f, "shield"); Hero.I.grenades += 2; Progress.GainCoins(40); } Object.Destroy(near.go); items.Remove(near); opening = 0; float extra = Hero.I.stats.cacheBonus; Hero.I.armour = Mathf.Min(120, Hero.I.armour + extra); Progress.GainCoins(35 + Mathf.RoundToInt(extra)); Progress.GainXp(20); Ev.Pickup("crate", at); Quests.Count("crates"); Drop(at + Vector3.right * .6f, "ammo"); Drop(at - Vector3.right * .6f, null); Drop(at + Vector3.forward * .7f, "grenade");
         }
 
         static void Take(string kind, Vector3 at)

@@ -83,7 +83,7 @@ namespace ZB
         {
             if (!Ready || building) return; string town = Campaign.Chosen; if (Town.I.id != town) { StartCoroutine(Travel(town, hero, weapon)); return; } wantedHero = Survivors.LockOf(hero) == "" ? hero : "rook"; wantedWeapon = Arsenal.Has(weapon) && Progress.WeaponLock(weapon) == "" ? weapon : "carbine"; Progress.P.hero = wantedHero; Progress.P.weapon = wantedWeapon; Sweep();
             Run.hero = wantedHero; Run.difficulty = Difficulty.All[(int)Settings.Get("difficulty")].id; Match.Begin(); var at = Town.I.start; if (Nav.Sample(at, out var p, 8)) at = p; var h = Hero.Create(wantedHero, wantedWeapon, at + Vector3.up * .03f, rumble);
-            Physics.SyncTransforms(); Focus.Reset(); Cams.Behind(h); Controls.Forget(); Enter("play"); Run.lull = 3.5f; Supplies.Crates(2);
+            Physics.SyncTransforms(); Focus.Reset(); Cams.Behind(h); Controls.Forget(); Enter("play"); Run.lull = 3.5f; Supplies.Crates(2); Supplies.RoofCrate();
         }
         // Empty the street. The town itself keeps its scars.
         void Sweep()
