@@ -77,6 +77,7 @@ namespace ZB.Play
         }
 
         // Nothing between, neither for the line nor for the body that follows it.
+        public static string stoppedBy = "";                                          // the last thing that came between him and the roof
         public static bool Clear(Vector3 pos, in Anchor a)
         {
             var hand = pos + Vector3.up * 1.4f; var to = a.at + Vector3.up * .12f - a.dir * .1f - hand; float L = to.magnitude; if (Physics.Raycast(hand, to / L, out var h, L - .35f, Layer.Solid, QueryTriggerInteraction.Ignore)) return false;

@@ -52,7 +52,7 @@ namespace ZB.Play
             if (hookPart == 1)
             {
                 float far = Vector3.Distance(hookFrom, hookBrink), v = PullSpeed * Mathf.Clamp01(.25f + hookT / .14f); var dir = (hookBrink - hookFrom) / Mathf.Max(.01f, far); float step = Mathf.Min(v * dt, far - hookGone);
-                if (step > 0 && Physics.CapsuleCast(Pos + Vector3.up * .55f, Pos + Vector3.up * 1.5f, .22f, dir, out var h, step + .02f, Layer.Solid, QueryTriggerInteraction.Ignore) && h.collider != hookAt.on) { LetGo(false); return; }      // something came into the way
+                if (step > 0 && Physics.CapsuleCast(Pos + Vector3.up * .55f, Pos + Vector3.up * 1.5f, .22f, dir, out var h, step + .02f, Layer.Solid, QueryTriggerInteraction.Ignore) && h.collider != hookAt.on) { Rooftops.stoppedBy = h.collider.name + " at " + h.point.ToString("0.0") + " after " + hookGone.ToString("0.0") + " m"; LetGo(false); return; }      // something came into the way
                 hookGone += step; velocity = dir * v; transform.position = hookFrom + dir * hookGone; rope.Pull(); if (hookGone < far - .01f) return;
                 hookPart = 2; hookT = 0; hopFrom = Pos; rope.In(); return;
             }
