@@ -13,7 +13,7 @@ Everything of mine is in new files. The few lines below are the only changes to 
 
 Copy the `.meta` files too: the prefabs point at the meshes and materials by them. If a prefab ever comes up empty, run `ZB.Ed.DriveImport.All()` (menu ZB / Vehicles / Rebuild prefabs).
 
-## Hooks: nine small edits in five files
+## Hooks: nine small edits in four files
 `Game/Hero.cs`
 1. `Tick`, after the `if (!Alive)` line: `if (car) { Ride(dt); return; }`
 2. `Hurt`, on the `if (hurtWait > 0) return;` line: `float share = Shielded(h); if (share <= 0) return;`
@@ -34,6 +34,13 @@ Copy the `.meta` files too: the prefabs point at the meshes and materials by the
 
 9. End of the constructor, before `Listen(true)`: `Dashboard(frame);`
 
+### Changed besides the hooks
+| File | What |
+|---|---|
+| `Shaders/World/Town.hlsl` | Two additions for `_ZBHero.w` above 2.5, which `Garage.LateUpdate` sets over the shoulder while riding: a wider opening round a car, and leaves between lens and car thin out. Values 0 to 2 behave as before. |
+| `Scripts/Fx/FxGore.cs` (`Fx.Explode`) | Every explosion: shorter and weaker flash, darker cloud, black smoke from the first moment |
+| `Shaders/Fx/FxBody.hlsl` (`Smoke` with fire) | The fire shows in the clefts of the cloud instead of as one flat bright shape |
+
 Nothing else calls the vehicles. `Garage` starts by itself, watches `Hero.I` and `Town.I`, and lays the cars out when a night begins.
 
 ### With the grappling hook
@@ -43,6 +50,12 @@ Nothing else calls the vehicles. `Garage` starts by itself, watches `Hero.I` and
 No new `Do`. Interact gets in and out, Dodge is the handbrake, Melee is the horn, Fire and Aim shoot from the window, move steers.
 - From above and on touch, `move` is the direction to go in.
 - Over the shoulder with keys or a pad, `move.y` is the pedals and `move.x` the wheel.
+
+## For the browser build
+- Compiles with `ZB_WEB`; it has not been run in a browser.
+- `Resources/Drive/CarPaint.shader` paints blood, scrapes and cracks at run time. It is plain vertex and fragment code, 1024 pixels in the web build and 2048 on the Mac. It uses `CommandBuffer.CopyTexture` between render textures.
+- `CarMarks.cs` names the web material's pictures `_BaseMap` and `_MaskMap`. Check these two names against the web materials.
+- `DriveImport` makes HDRP/Lit materials with `_d _n _k` pictures, one 2048 atlas set per vehicle, plus `vitre_auto` and `car_lens`. They need the same treatment as the weapons.
 
 ## Trying it
 In play mode through the tool bridge: `DriveDev.Ride("saloon"|"van"|"patrol"|"lorry")`, `DriveDev.Lap("top"|"shoulder", seconds, id, crowd)` then `DriveDev.Report()`, `DriveDev.Hit(n)` for damage, `DriveDev.Look(...)` for a camera round the car. Results of laps are added to `Captures/laps.txt`.
