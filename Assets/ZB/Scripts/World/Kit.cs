@@ -96,7 +96,9 @@ namespace ZB
             for (int i = 0; i < n; i++)
             {
                 string name = r.Text(); int k = r.Int(); var ms = new CombineInstance[k]; var mm = new Material[k];
-                for (int j = 0; j < k; j++) { mm[j] = Mat(r.Text()); ms[j] = new CombineInstance { mesh = r.Mesh(name), transform = Matrix4x4.identity }; }
+                bool spare = name == "metro";     // a sign that no street uses: read past it, without its two materials
+                for (int j = 0; j < k; j++) { string mat = r.Text(); mm[j] = spare ? null : Mat(mat); ms[j] = new CombineInstance { mesh = r.Mesh(name), transform = Matrix4x4.identity }; }
+                if (spare) { foreach (var c in ms) UnityEngine.Object.Destroy(c.mesh); continue; }
                 var o = new Mesh { name = name }; o.CombineMeshes(ms, false, false); foreach (var c in ms) UnityEngine.Object.Destroy(c.mesh); o.RecalculateTangents(); o.RecalculateBounds(); Parts[name] = new Part { name = name, mesh = o, mats = mm };
             }
         }
