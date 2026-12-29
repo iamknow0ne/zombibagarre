@@ -23,7 +23,7 @@ namespace ZB.Play
                 case "pic": Eye.file = Dir + p[1] + ".jpg"; return Eye.file;
                 case "frame": return GameDev.Frame();
                 case "times": return GameDev.Times() + ", drawn at " + Joined.Join.sharp + " %";
-                case "state": return GameDev.State(); case "foes": return GameDev.Foes(); case "tip": Run.device = p[2]; if (p[1] == "car") Garage.Lesson(); else Launcher.Teach(); return "told"; case "sit": return Trials.Sit(int.Parse(p[1]), int.Parse(p[2])); case "report": return (Trials.running ? "running\n" : "done\n") + Trials.report; case "at": return GameDev.At(float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture));
+                case "state": return GameDev.State(); case "foes": return GameDev.Foes(); case "click": return Ui.UiDev.Click(p[1]); case "stay": Bot.Stop(); return "the bot lets go"; case "win": return Trials.Victory(); case "tip": Run.device = p[2]; if (p[1] == "car") Garage.Lesson(); else Launcher.Teach(); return "told"; case "sit": return Trials.Sit(int.Parse(p[1]), int.Parse(p[2])); case "report": return (Trials.running ? "running\n" : "done\n") + Trials.report; case "at": return GameDev.At(float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture));
                 case "wave": return GameDev.Jump(int.Parse(p[1]));
                 case "view": return GameDev.View(p[1]);
                 case "set": Settings.Set(p[1], float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); return "ok";

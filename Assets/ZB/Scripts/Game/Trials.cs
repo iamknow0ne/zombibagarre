@@ -171,6 +171,14 @@ namespace ZB
             Line("brutes in wave 5 from " + places + " places: came at " + came + ", metres" + far + "; sent back in line " + (Waves.swapped - swaps) + ", from a gate further away " + Waves.afar); GameDev.Quiet(); report = say.ToString(); running = false;
         }
 
+        // Clears the last wave and walks out, as far as the page that says so.
+        public static string Victory() { Game.I.StartCoroutine(VictoryRun()); return "running"; }
+        static IEnumerator VictoryRun()
+        {
+            running = true; say.Clear(); Bot.on = false; feed = new Feed { alone = true, device = "gamepad" }; Controls.feed = feed; GameDev.god = true; GameDev.Jump(Campaign.TownWaves); for (float t = 0; t < 120 && !Match.extracting; t += Time.deltaTime) { Slay(); yield return null; }
+            Hero.I.Place(Match.exit); yield return Wait(12, "won"); Controls.feed = null; Line(Run.phase + " in " + Run.town + ", next " + (Campaign.Next?.id ?? "none") + ", opened " + string.Join(",", Progress.P.towns)); report = say.ToString(); running = false;
+        }
+
         // Hook and wheel: never both at once; a car under the roof he stands on; the horde climbing past parked cars.
         public static string Wheels(float x, float z) { Game.I.StartCoroutine(WheelsRun(x, z)); return "running"; }
         static IEnumerator WheelsRun(float x, float z)

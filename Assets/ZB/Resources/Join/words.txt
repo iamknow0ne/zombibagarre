@@ -348,3 +348,5 @@ ware.hook	The launcher	Le lance-grappin
 ware.hook.t	It came off a rescue boat. It bites into anything with an edge.	Il vient d’un canot de sauvetage. Il mord tout ce qui a un rebord.
 event.cache.up	It came down on a roof. They will climb for it.	Il est tombé sur un toit. Ils grimperont pour l’avoir.
 event.relay.up	The relay is on a roof. Hold it, and watch the gutters.	Le relais est sur un toit. Tenez-le, et surveillez les gouttières.
+notice.sub.port-des-cendres	Harbour of Port des Cendres	Commune de Port des Cendres
+notice.sub.les-serres	Gardens of Les Serres	Quartier des Serres

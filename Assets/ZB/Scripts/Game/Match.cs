@@ -88,7 +88,7 @@ namespace ZB.Play
         static Tell mark; static GameObject beacon; static readonly object extractKey = new object();
         static void Extract(float dt)
         {
-            bool there = Geo.Near(Hero.I.Pos, exit) < 3; extraction = Mathf.Clamp01(extraction + (there ? dt / 4 : -dt / 8)); Run.hint = there ? "Extracting " + Mathf.RoundToInt(extraction * 100) + "%" : "Extraction: " + Mathf.RoundToInt(Geo.FlatDistance(Hero.I.Pos, exit)) + " m";
+            bool there = Geo.Near(Hero.I.Pos, exit) < 3; extraction = Mathf.Clamp01(extraction + (there ? dt / 4 : -dt / 8)); Run.hint = there ? "Extracting " + Mathf.RoundToInt(extraction * 100) + "%||Évacuation " + Mathf.RoundToInt(extraction * 100) + " %" : "Extraction: " + Mathf.RoundToInt(Geo.FlatDistance(Hero.I.Pos, exit)) + " m||Évacuation : " + Mathf.RoundToInt(Geo.FlatDistance(Hero.I.Pos, exit)) + " m";
             if (extraction >= 1) Won();
         }
         public static void Won()

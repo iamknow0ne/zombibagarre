@@ -269,10 +269,11 @@ namespace ZB
             }
             glow.enabled = Lamps.Night > .1f; glow.intensity = 260; glow.transform.position = Vector3.Lerp(glow.transform.position, glowAt, (glow.transform.position - glowAt).sqrMagnitude > 400 ? 1 : 1 - Mathf.Exp(-4 * Time.deltaTime));
         }
+        // Over the shoulder in the rain too: an edge on him, or he is a black shape against the sky.
         void Pool(Vector3 hero, bool top, bool high)
         {
             if (!pool) { pool = new GameObject("pool").AddComponent<Light>(); pool.transform.SetParent(transform, false); pool.type = LightType.Spot; pool.spotAngle = 40; pool.innerSpotAngle = 12; pool.range = 11; pool.color = new Color(.80f, .90f, 1); var d = pool.gameObject.AddComponent<HDAdditionalLightData>(); pool.lightUnit = LightUnit.Candela; d.affectsVolumetric = false; d.affectSpecular = false; pool.shapeRadius = .3f; }
-            pool.enabled = (top || high) && Lamps.Night > .1f; pool.intensity = Halo * (high ? 1.7f : 1); var cam = Camera.main; if (!cam) return; var away = cam.transform.forward; away.y = 0; pool.transform.position = hero + away.normalized * (top ? 2.2f : 3.4f) + Vector3.up * (top ? 5.2f : 4.2f); pool.transform.rotation = Quaternion.LookRotation(hero + Vector3.up * .8f - pool.transform.position);
+            float storm = top || high ? 0 : Mathf.Clamp01(wet * 1.6f - .3f); pool.enabled = (top || high || storm > .02f) && Lamps.Night > .1f; pool.intensity = Halo * (high ? 1.7f : top ? 1 : 1.25f * storm); var cam = Camera.main; if (!cam) return; var away = cam.transform.forward; away.y = 0; pool.transform.position = hero + away.normalized * (top ? 2.2f : 3.4f) + Vector3.up * (top ? 5.2f : 4.2f); pool.transform.rotation = Quaternion.LookRotation(hero + Vector3.up * .8f - pool.transform.position);
         }
 #endif
         public static float Halo = 620;

@@ -217,7 +217,7 @@ namespace ZB.Cast
         void Paint()
         {
             int row = b.row; if (dying >= 0) light = Mathf.Lerp(1, 0, Mathf.Clamp01((dying - .7f) / 2.6f)); var v = Rows.Get(row, 2); v.x = .5f; v.y = 1.5f; v.w = .5f; Rows.Set(row, 2, v); v = Rows.Get(row, 7); v.w = .10f + .25f * rage; Rows.Set(row, 7, v); v = Rows.Get(row, 1); v.w = .02f; Rows.Set(row, 1, v);
-            Rows.Set(row, 51, new Vector4(1, .34f, .06f, 1)); Rows.Set(row, 52, new Vector4(heartAt.x, heartAt.y, heartAt.z, light * (.42f + .75f * pulse) * (1 + .6f * Mathf.Min(1, hold)))); Rows.Set(row, 53, new Vector4(.30f, pulse, 0, 0));
+            Rows.Set(row, 51, new Vector4(1, .34f, .06f, 1)); Rows.Set(row, 52, new Vector4(heartAt.x, heartAt.y, heartAt.z, light * (.95f + .85f * pulse) * (1 + .25f * Mathf.Min(1, hold)))); Rows.Set(row, 53, new Vector4(.30f, pulse, 0, 0));
             // seen from above, whoever stands behind her shows through
             var hero = Run.heroBody; Rows.Set(row, 54, Application.isPlaying && hero && Run.view == View.Top ? new Vector4(hero.transform.position.x, hero.transform.position.y + 1, hero.transform.position.z, 1) : Vector4.zero);
         }

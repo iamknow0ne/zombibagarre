@@ -40,7 +40,7 @@ namespace ZB.Ui
         // The curfew notice pasted on the wall; under it, the best night so far on a thermal slip.
         static void Notice(VisualElement top)
         {
-            var n = Kit.Pic(top, "Art/sheet", "notice"); Kit.Text(n, Txt.T("notice.sub"), "notice-sub"); Kit.Text(n, Txt.T("notice.head"), "notice-head"); Kit.Div(n, "rule"); Kit.Text(n, Txt.T("notice.body"), "notice-body"); Kit.Text(n, Txt.T("notice.sign"), "notice-sign");
+            var n = Kit.Pic(top, "Art/sheet", "notice"); Kit.Text(n, VictoryPage.Sub, "notice-sub"); Kit.Text(n, Txt.T("notice.head"), "notice-head"); Kit.Div(n, "rule"); Kit.Text(n, Txt.T("notice.body"), "notice-body"); Kit.Text(n, Txt.T("notice.sign"), "notice-sign");
             var s = Kit.Pic(top, "Art/slip", "best"); var b = UiData.Best(); Kit.Text(s, Txt.T("menu.best"), "slip-title");
             if (b == null || b.wave <= 0) Kit.Text(s, Txt.T("menu.best.none"), "slip-text"); else { Kit.Text(s, Txt.T("menu.best.wave", b.wave), "best-wave"); Kit.Text(s, Txt.T("menu.best.kills", Txt.Number(b.kills)), "slip-text"); }
         }

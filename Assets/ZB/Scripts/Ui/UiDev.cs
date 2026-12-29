@@ -21,6 +21,11 @@ namespace ZB.Ui
         // opens the dossier ("group") or the settings ("settings") at a given tab
         public static void Open(string what, string tab) { if (what == "group") DossierPage.group = tab; else SettingsPage.group = tab; }
 
+        // Chooses what bears these words, as a click does.
+        public static string Click(string words)
+        {
+            foreach (var d in FindObjectsByType<UIDocument>(FindObjectsSortMode.None)) foreach (var l in d.rootVisualElement.Query<Label>().ToList()) { if (!l.text.ToLower().Contains(words.Replace('_', ' ').ToLower())) continue; VisualElement e = l; while (e != null && !(e.userData is Choice)) e = e.parent; if (e == null) continue; ((Choice)e.userData).act?.Invoke(); return "chose " + l.text; } return "nothing says that";
+        }
         // What stands in the corner for messages: size, place, visibility.
         public static string Slips()
         {
