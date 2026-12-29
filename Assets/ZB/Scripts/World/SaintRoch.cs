@@ -242,7 +242,7 @@ namespace ZB
             bool top = view == View.Top; if (Harbour.I) Harbour.I.Look(hero, top); Shader.SetGlobalVector(HeroId, new Vector4(hero.x, hero.y + 1.1f, hero.z, top ? 1 : 2));
 #if !ZB_WEB
             Climate.FromAbove = top; if (!fill) { fill = new GameObject("fill").AddComponent<Light>(); fill.transform.SetParent(transform, false); fill.type = LightType.Point; fill.color = new Color(.74f, .84f, 1); fill.range = 15; var d = fill.gameObject.AddComponent<HDAdditionalLightData>(); fill.lightUnit = LightUnit.Candela; d.affectSpecular = false; d.affectsVolumetric = false; }
-            fill.enabled = top && Lamps.Night > .1f; fill.intensity = Fill; fill.transform.position = hero + new Vector3(0, 6.5f, -1.5f); Pool(hero, top); // a breath of light over the fight, so that nobody is lost between two lamps
+            bool high = hero.y - HeightAt(new Vector2(hero.x, hero.z)) > 2.5f; fill.enabled = (top || high) && Lamps.Night > .1f; fill.intensity = Fill * (high ? top ? 2.2f : 3 : 1);      // no street lamp reaches the roofs fill.transform.position = hero + new Vector3(0, 6.5f, -1.5f); Pool(hero, top); // a breath of light over the fight, so that nobody is lost between two lamps
 #endif
         }
         // From above the hero stands in a soft pool that also draws a bright edge on the side away from the lens: found at a glance, whatever the street is doing.

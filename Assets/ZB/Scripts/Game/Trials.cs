@@ -110,6 +110,17 @@ namespace ZB
         static IEnumerator Wait(float seconds, string phase) { for (float t = 0; t < seconds && Run.phase != phase; t += Mathf.Min(.02f, Time.unscaledDeltaTime)) yield return null; }
         static void Check(string what, bool ok) { Line((ok ? "ok    " : "FAILS ") + what + (ok ? "" : "  (" + GameDev.State() + ")")); }
 
+        // From here up to the best roof around, in stills Captures/roof00.. ; says where it went and where the hero stands after.
+        public static string Roof(string view, float x, float z, string name = "roof") { Game.I.StartCoroutine(RoofRun(view, x, z, name)); return "running"; }
+        static IEnumerator RoofRun(string view, float x, float z, string name)
+        {
+            running = true; say.Clear(); feed = new Feed { alone = true, device = "gamepad" }; Controls.feed = feed; Rooftops.on = true; GameDev.Quiet(); GameDev.At(x, z); yield return null; Anchor best = default; float yaw = 0;
+            for (int a = 0; a < 360; a += 15) if (Rooftops.Find(Hero.I.Pos, Geo.FromYaw(a), out var c) && c.house && c.land.y - Hero.I.Pos.y > (best.on ? best.land.y - Hero.I.Pos.y : 2) && c.length > 7) { best = c; yaw = Geo.Yaw(c.dir); }
+            if (!best.on) { report = "no roof near " + Hero.I.Pos; running = false; yield break; }
+            GameDev.View(view); GameDev.Hook(true); yield return null; GameDev.At(x, z, yaw); yield return new WaitForSeconds(1.2f); Hero.I.hookAt = best; GameDev.Strip(name, 20, 4); yield return null; yield return null; feed.Hold(Do.Hook, true); if (!Hero.I.Hooking) Line(Hero.I.Hook(best.dir)); yield return null; feed.Clear(); float t = 0; while (Hero.I.Hooking && t < 4) { t += Time.deltaTime; yield return null; }
+            Line("up in " + t.ToString("0.00") + " s, stands at " + Hero.I.Pos.ToString("0.0") + " on roof " + Hero.I.OnRoof + ", " + Rooftops.Above(Hero.I.Pos).ToString("0.0") + " m above the street, slope of " + best.house.plan.roof); yield return new WaitForSeconds(1.5f); Eye.file = "Captures/" + name + "_up.jpg"; yield return new WaitForSeconds(.4f); Controls.feed = null; report = say.ToString(); running = false;
+        }
+
         // The hero in a pocket no path leads into: they have to come all the same.
         public static string Pocket() { Game.I.StartCoroutine(PocketRun()); return "running"; }
         static IEnumerator PocketRun()

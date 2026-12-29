@@ -40,6 +40,7 @@ act.down	Back	Reculer
 act.left	Left	Gauche
 act.right	Right	Droite
 act.map	Map	Plan
+act.hook	Hook	Grappin
 menu.outfit	Shelter	Abri
 pause.map	Map	Plan
 pause.outfit	Outfit	Tenue

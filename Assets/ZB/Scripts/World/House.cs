@@ -12,7 +12,7 @@ namespace ZB
         public PlanHouse plan; public Color tint = Color.white; public float floor, top, peak; public List<Vector2> foot;
         public readonly List<Vector3> doors = new(), shape = new(); public readonly List<(Vector3 at, Vector3 along, Vector3 outward, float length)> terraces = new(); public readonly List<(Vector3 at, string name)> signs = new();
         readonly List<Piece> pieces = new(); readonly List<Piece> toBreak = new(); GameObject walls, roof, core, inside; MeshCollider solid; Transform parts;
-        public float health, healthMax; public bool Fallen { get; private set; }
+        public float health, healthMax; public bool Fallen { get; private set; } public float Sunk { get; private set; }   // 0 to 1 while it comes down
         public Vector3 Centre => solid ? solid.bounds.center : transform.position;
         public Bounds Bounds => solid ? solid.bounds : new Bounds(transform.position, Vector3.one);
         public Surf Surface => plan != null && plan.style == "enduit" ? Surf.Plaster : Surf.Stone;
@@ -99,7 +99,7 @@ namespace ZB
             var tilt = Quaternion.AngleAxis(R(-1, 1), new Vector3(R(-1, 1), 0, R(-1, 1)).normalized); int n = 0;
             while (t < T)
             {
-                t += Time.deltaTime; float k = Mathf.Clamp01(t / T); k *= k; float y = Mathf.Lerp(peak + 1, floor + 1.1f, k); if (shown - y > .5f || k >= 1) { Wounds.Slab(foot, plan.street, b, y, shown + 1, top - .8f); shown = y; }
+                t += Time.deltaTime; float k = Mathf.Clamp01(t / T); k *= k; Sunk = Mathf.Min(k, .99f); float y = Mathf.Lerp(peak + 1, floor + 1.1f, k); if (shown - y > .5f || k >= 1) { Wounds.Slab(foot, plan.street, b, y, shown + 1, top - .8f); shown = y; }
                 foreach (var p in pieces) if (!p.gone && p.at.y > y - .4f) { if (quiet || n++ % 3 != 0 || p.mass <= 0) { p.gone = true; p.r.enabled = false; if (!quiet && n % 4 == 0) Rubble.Chunks(p.r.bounds, Vector3.down * 2, Surf.Stone, 2); } else Drop(p, Random.insideUnitSphere * 2.5f); }
                 // the house leans and sinks into itself as its top is eaten away
                 foreach (var g in new[] { walls, roof, core, inside }) if (g) { g.transform.position = Vector3.down * k * 1.4f; g.transform.rotation = Quaternion.Slerp(Quaternion.identity, tilt, k); }
@@ -107,7 +107,7 @@ namespace ZB
                 heap.localScale = new Vector3(1, Mathf.Lerp(.02f, 1, Mathf.InverseLerp(.35f, 1, k)), 1); yield return null;
             }
             Wounds.Slab(foot, plan.street, b, floor + 1.1f, peak + 2, top - .8f); foreach (var p in pieces) if (!p.gone && p.at.y > floor + .7f) { p.gone = true; p.r.enabled = false; }
-            if (roof) roof.SetActive(false); if (inside) inside.SetActive(false); Stump(walls); Stump(core); heap.localScale = Vector3.one; solid.enabled = false; Ways.Changed(b); foreach (var s in signs) Lamps.Out(s.at, 1.5f);
+            if (roof) roof.SetActive(false); if (inside) inside.SetActive(false); Stump(walls); Stump(core); heap.localScale = Vector3.one; solid.enabled = false; Sunk = 1; Ways.Changed(b); foreach (var s in signs) Lamps.Out(s.at, 1.5f);
         }
         // Once the dust has settled only the foot of the walls is kept; the rest was cut away by the wound field and need not be drawn.
         void Stump(GameObject g)

@@ -101,7 +101,7 @@ namespace ZB.Joined
         }
 
         // ---------- fingers ----------
-        static readonly Dictionary<string, Do> buttons = new Dictionary<string, Do> { ["dodge"] = Do.Dodge, ["throw"] = Do.Throw, ["reload"] = Do.Reload, ["swap"] = Do.NextWeapon, ["focus"] = Do.Focus, ["use"] = Do.Interact, ["map"] = Do.Map };
+        static readonly Dictionary<string, Do> buttons = new Dictionary<string, Do> { ["dodge"] = Do.Dodge, ["throw"] = Do.Throw, ["reload"] = Do.Reload, ["swap"] = Do.NextWeapon, ["focus"] = Do.Focus, ["use"] = Do.Interact, ["map"] = Do.Map, ["hook"] = Do.Hook };
         static void Fingers()
         {
             if (Bot.on || Trials.running) return; if (Run.device != "touch") { if (Controls.feed == touch) Controls.feed = null; return; }
