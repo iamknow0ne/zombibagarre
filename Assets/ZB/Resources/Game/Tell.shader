@@ -38,9 +38,10 @@ Shader "ZB/Tell"
                 else if (_Shape < 1.5) { float w = _Size.z; line1 = Line(r - (R - w), w * .30); body = Line(r - (R - w * 1.7), w * .9) * .35; }
                 else if (_Shape < 2.5) { float2 e = _Size.xy - abs(p); float edge = min(e.x, 9); float ahead = p.y + _Size.y; line1 = Line(edge - .06, .06) + .8 * Line(ahead - 2 * _Size.y * _Fill, .12); float chev = frac((ahead - abs(p.x) * .8) * .7 - _Fill * 1.5); body = .10 + .26 * step(ahead, 2 * _Size.y * _Fill) + .16 * smoothstep(.75, .95, chev); }
                 else { float a = abs(atan2(p.x, p.y)); float inside = step(a, _Size.z) * step(r, R * .97); float side = r * max(0, _Size.z - a); line1 = inside * (Line(side, .06) + Line(r - R * .95, .05) + .8 * Line(r - R * _Fill, .1)); body = inside * (.10 + .28 * step(r, R * _Fill)); }
-                body *= .62; float k = saturate(line1 * .7 + body) * dirt * flat * _Power * _Tint.a;
+                line1 *= 1 + .7 * step(.001, _Fill) * (1 - _Fill);                                 // a warning is clear from its first moment, on bright smoke too; marks that only lie there have no _Fill
+                body *= .62; float k = saturate(line1 * 1.15 + body) * dirt * flat * _Power * _Tint.a;
                 float3 c = _Tint.rgb * (line1 * .85 + body * .55) * dirt * flat * _Power * _Tint.a;
-                return float4(c, k * .7);
+                return float4(c, k * .85);
             }
             ENDHLSL
         }
