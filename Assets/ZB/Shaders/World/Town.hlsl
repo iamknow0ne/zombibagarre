@@ -137,15 +137,15 @@ void zpane(float3 POS, float3 gN, float2 p, float2 sz, float4 v, float3 lamp, fl
     Metal = 0; AO = 1; Alp = 1; Emis = 0; float3 T = normalize(cross(float3(0, 1, .01), gN));
     float bar = step(e, .024); // the glazing bar this pane sits in
     // steam: thick at the foot and in the corners, wiped by runs
-    float run = smoothstep(.66, .74, znoise(float2(p.x * 11 + id, p.y * .55 + id * 3 + t * .012)) * .8 + znoise(float2(p.x * 31 + id, p.y * 1.3)) * .25), steam = saturate(.55 + .8 * (mid - .45) + .5 * smoothstep(.5, 0, p.y) + .3 * smoothstep(.12, 0, e)) * (1 - run * .85), algae = smoothstep(.50, .80, zfbm(f * 1.9 + 31) * .7 + .55 * smoothstep(.45, 0, p.y) + .25 * smoothstep(.10, 0, e)), dirt = smoothstep(.45, .8, zfbm(f * .45 + 13));
+    float px_ = p.x + (znoise(float2(p.y * 2.3, id)) - .5) * .10; float run = smoothstep(.70, .78, znoise(float2(px_ * 19 + id, p.y * .8 + id * 3 + t * .012)) * .8 + znoise(float2(px_ * 43 + id, p.y * 2.3)) * .25), steam = saturate(.55 + .8 * (mid - .45) + .5 * smoothstep(.5, 0, p.y) + .3 * smoothstep(.12, 0, e)) * (1 - run * .85), algae = smoothstep(.50, .80, zfbm(f * 1.9 + 31) * .7 + .55 * smoothstep(.45, 0, p.y) + .25 * smoothstep(.10, 0, e)), dirt = smoothstep(.45, .8, zfbm(f * .45 + 13));
     c = lerp(.012, lerp(.10, .30, in_), steam); c = lerp(c, float3(.050, .066, .022) * (.6 + .8 * fine), algae * .8); c = lerp(c, c * float3(.50, .46, .36), dirt * .7); Smooth = lerp(.965, .62, max(steam * .8, algae)); N = normalize(gN + (float3(znoise(f * 1.3), znoise(f * 1.7 + 9), znoise(f * 1.5 + 4)) - .5) * .06);
     // what grows behind it throws its shadow on the steam
-    float leaf = smoothstep(.30, .62, zfbm(f * float2(.62, .5) + 3)) * smoothstep(.28, .55, znoise(f * float2(2.3, 1.7) + 17) * .6 + znoise(f * 5.1) * .4 + .10); float back = v.a * lerp(.16, 1, leaf) * lerp(.35, 1.15, steam) * lerp(1, .42, algae) * lerp(1, .6, dirt) * lerp(.75, 1.2, big);
-    Emis = lamp * back * lerp(1, .30, in_); Alp = lerp(step(run * (1 - algae), .80), 1, step(3.2, POS.y - zground(POS.xz)));  // low down, a clean run lets the eye through
+    float leaf = smoothstep(.30, .62, zfbm(f * float2(.62, .5) + 3)) * smoothstep(.28, .55, znoise(f * float2(2.3, 1.7) + 17) * .6 + znoise(f * 5.1) * .4 + .10); float back = v.a * v.a * lerp(.10, 1, leaf) * lerp(.30, 1.2, steam) * lerp(1, .32, algae) * lerp(1, .5, dirt) * lerp(.55, 1.3, big) * (.75 + .5 * frac(id * 5.3)); /* no two panes alike */
+    Emis = lerp(lamp * lamp, lamp, saturate(back * 1.3)) * back * lerp(1, .22, in_); Alp = lerp(step(run * (1 - algae), .94), 1, step(3.2, POS.y - zground(POS.xz)));  // low down, a clean run lets the eye through
     float bead = wet * smoothstep(.74, .80, znoise(float2(p.x * 47, p.y * 33 - t * .3 * _ZBClimate.y))); N = normalize(N + bead * (float3(zhash(floor(p * 44)), .4, zhash(floor(p * 45))) - .5) * .5);
     [branch] if (v.g > .25)
     {
-        float2 q = p - sz * float2(.35 + .3 * frac(id * 3.7), .35 + .3 * frac(id * 7.1)); float a = atan2(q.y, q.x) * 2.55 + id, r = length(q), ray = abs(frac(a + .25 * znoise(q * 6 + id)) - .5); float line = smoothstep(.03 / (r * 6 + .4), 0, ray) + smoothstep(.012, 0, abs(r - .16 - .07 * znoise(float2(floor(a), id)))) ; c = lerp(c, .34, saturate(line) * .6); Smooth = lerp(Smooth, .4, saturate(line)); N = normalize(N + T * (zhash(float2(floor(a), id)) - .5) * .16); // cracks, and facets between them
+        float2 q = p - sz * float2(.35 + .3 * frac(id * 3.7), .35 + .3 * frac(id * 7.1)); float a = atan2(q.y, q.x) * 2.55 + id, r = length(q), ray = abs(frac(a + .25 * znoise(q * 6 + id)) - .5); float crk = smoothstep(.03 / (r * 6 + .4), 0, ray) + smoothstep(.012, 0, abs(r - .16 - .07 * znoise(float2(floor(a), id)))) ; c = lerp(c, .34, saturate(crk) * .6); Smooth = lerp(Smooth, .4, saturate(crk)); N = normalize(N + T * (zhash(float2(floor(a), id)) - .5) * .16); // cracks, and facets between them
         [branch] if (v.g > .75) { float tooth = .02 + (.05 + .22 * zhash(float2(floor(a * 1.0), id + 3))) * (.4 + abs(frac(a) - .5) * 1.3); if (e > tooth) Alp = 0; else { c = lerp(c, .10, .5); Emis *= .55; Alp = 1; } }
     }
     if (bar > .5) { float ru = smoothstep(.45, .7, zfbm(f * 3.1 + 2)); c = lerp(float3(.105, .125, .105), float3(.105, .045, .020), ru) * (.7 + .5 * fine); Smooth = lerp(.5, .25, ru); Emis = 0; Alp = 1; N = gN; }
@@ -160,7 +160,7 @@ void SurfTown_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV, f
     oAlb = Tint.rgb; oN = NRM; Metal = 0; Smooth = .4; AO = 1; Emis = 0; Alp = 1;
 #else
     float3 gN = normalize(NRM); float4 a, m; float3 n, N; Emis = 0;
-    [branch] if (Kind > 7.5) { zpane(POS, gN, UV.xy, UV1.xy, VC, Glow.rgb * Glow.a, _ZBClimate.x, oAlb, N, Metal, Smooth, AO, Emis, Alp); Alp *= zsee(POS); Smooth = zcalm(N, saturate(Smooth)); oN = N; return; }
+    [branch] if (Kind > 7.5) { zpane(POS, gN, UV.xy, UV1.xy, VC, Glow.rgb, _ZBClimate.x, oAlb, N, Metal, Smooth, AO, Emis, Alp); Emis *= Glow.a; Alp *= zsee(POS); Smooth = zcalm(N, saturate(Smooth)); oN = N; return; }
     if (Tri > .5) { float3 c3; zbox(Alb.tex, Nor.tex, POS, gN, Tile, NStr, c3, N); a = float4(c3, 1); m = SAMPLE_TEXTURE2D(Msk.tex, REP, (abs(gN.y) > .6 ? POS.xz : abs(gN.x) > abs(gN.z) ? POS.zy : POS.xy) * Tile); }
     else { zread(Alb.tex, Nor.tex, Msk.tex, UV.xy * Tile, NStr, a, n, m); N = normalize(n.x * TAN + n.y * BIT + n.z * gN); }
     float3 c = lerp(dot(a.rgb, float3(.3, .5, .2)).xxx, a.rgb, Tint.a) * Tint.rgb * VC.rgb;
