@@ -144,14 +144,20 @@ namespace ZB.Cast
             {
                 var g = legs[i]; var home = T.position + q * (g.home * spread) * k; home.y = y; if (!g.set || (g.foot - home).sqrMagnitude > 36 * k) { g.foot = g.from = g.to = home; g.t = 1; g.set = true; }
                 if (buried) { g.foot = home; g.foot.y = y - cur.depth * 2.9f * k * Mathf.Clamp01(1.15f - (i % 3) * .22f) + Mathf.Max(0, Mathf.Sin(cur.depth * 9 + i * 1.9f)) * .10f * k * (1 - cur.depth); g.to = g.foot; g.t = 1; continue; }
-                g.foot.y = g.t >= 1 ? y : g.foot.y; float off = new Vector2(g.foot.x - home.x, g.foot.z - home.z).magnitude, allow = Mathf.Lerp(.10f, .34f, Mathf.Clamp01(go / 2.4f)) * k; int me = Group(g);
-                if (g.t >= 1 && off > allow && !busy[1 - me]) { g.from = g.foot; g.time = Mathf.Lerp(.46f, .24f, Mathf.Clamp01(go / 4)); g.t = 0; busy[me] = true; }
+                g.foot.y = g.t >= 1 ? y : g.foot.y; var gap = g.foot - home; gap.y = 0; var going = v + Vector3.Cross(Vector3.up * (turning * Mathf.Deg2Rad), home - T.position); going.y = 0; float ahead = going.sqrMagnitude > .01f ? Vector3.Dot(gap, going.normalized) : 0; if (ahead > 0) gap -= going.normalized * ahead;   // a root set down ahead has not been left behind
+                float off = gap.magnitude, allow = Mathf.Lerp(.10f, .19f, Mathf.Clamp01(go / 2.4f)) * k; int me = Group(g);
+                if (g.t >= 1 && off > allow && !busy[1 - me] && (me != lastGroup || !Behind(1 - me, allow * .8f, v))) { g.from = g.foot; g.time = Mathf.Lerp(.44f, .21f, Mathf.Clamp01(go / 2.6f)); g.t = 0; busy[me] = true; lastGroup = me; foreach (var o in legs) if (o != g && Group(o) == me && o.t >= 1) { o.from = o.foot; o.time = g.time; o.t = 0; } }
                 if (g.t < 1)
                 {
-                    var lead = v * (g.time * (1 - g.t) + .55f * allow * 2 / Mathf.Max(go, .5f)); lead.y = 0; lead = Vector3.ClampMagnitude(lead, .52f * k); var turnLead = Quaternion.Euler(0, Mathf.Clamp(turning * (g.time * .9f), -16, 16), 0); g.to = T.position + turnLead * q * (g.home * spread) * k + lead; g.to.y = y; g.t = Mathf.Min(1, g.t + dt / g.time); float u = Mathf.SmoothStep(0, 1, g.t); g.foot = Vector3.Lerp(g.from, g.to, u); g.foot.y = y + Mathf.Sin(Mathf.PI * Mathf.Pow(g.t, .8f)) * Mathf.Lerp(.16f, .26f, Mathf.Clamp01(go / 3)) * k;
+                    var lead = v * (g.time * (1 - g.t) + .80f * allow * 2 / Mathf.Max(go, .5f)); lead.y = 0; lead = Vector3.ClampMagnitude(lead, .52f * k); var turnLead = Quaternion.Euler(0, Mathf.Clamp(turning * g.time * (1 - g.t) + Mathf.Sign(turning) * Mathf.Min(Mathf.Abs(turning) * .3f, allow / k * 46), -34, 34), 0); g.to = T.position + turnLead * q * (g.home * spread) * k + lead; g.to.y = y; g.t = Mathf.Min(1, g.t + dt / g.time); float u = Mathf.SmoothStep(0, 1, g.t); g.foot = Vector3.Lerp(g.from, g.to, u); g.foot.y = y + Mathf.Sin(Mathf.PI * Mathf.Pow(g.t, .8f)) * Mathf.Lerp(.16f, .26f, Mathf.Clamp01(go / 3)) * k;
                     if (g.t >= 1) { g.foot.y = y; Footfall?.Invoke(g.foot); if (Application.isPlaying && b.skin.isVisible) { Fx.Dust(g.foot, Vector3.up, .9f, new Color(.24f, .19f, .14f), .26f, 3); } }
                 }
             }
+        }
+        int lastGroup = 1;
+        bool Behind(int group, float far, Vector3 v)
+        {
+            var T = b.transform; foreach (var g in legs) { if (Group(g) != group) continue; var home = T.position + Quaternion.Euler(0, T.eulerAngles.y, 0) * g.home * T.localScale.x; var gap = g.foot - home; gap.y = 0; var going = v + Vector3.Cross(Vector3.up * (turning * Mathf.Deg2Rad), home - T.position); going.y = 0; if (gap.magnitude > far && Vector3.Dot(gap, going) <= 0) return true; } return false;
         }
         int Group(Leg g) { int i = System.Array.IndexOf(legs, g); return i == 0 || i == 3 || i == 4 ? 0 : 1; }   // front left, middle right, back left | the others
 
@@ -231,6 +237,9 @@ namespace ZB.Cast
         public static BloomRoot Erupt(Vector3 at, float seconds = 1.1f, float size = 1) { return BloomRoot.Send(at, seconds, size); }
 
         static Material[] coat; static int coatRow = -1;
+        internal static void Forget() { BloomRoot.Forget(); if (coat != null) foreach (var m in coat) if (m) Object.Destroy(m); coat = null; }
+        // for measuring: where root k ends, and whether it stands
+        public bool Stands(int k, out Vector3 tip) { var g = legs[k]; tip = b.bones[g.b3].TransformPoint(Quaternion.Inverse(look.bind[g.b3]) * (g.home - g.j3)); return legs[k].t >= 1; }
         internal static GameObject Thing(string id, float scale)
         {
             var l = Wardrobe.Look(id); if (coat == null || !coat[0]) { if (coatRow < 0) coatRow = Rows.Take(); Rows.Clear(coatRow); Rows.Set(coatRow, 0, new Vector4(.3f, 0, .3f, .4f)); Rows.Set(coatRow, 1, new Vector4(0, 0, 0, .02f)); Rows.Set(coatRow, 2, new Vector4(0, 1.5f, 0, .5f)); Rows.Set(coatRow, 7, new Vector4(1, 1, 1, .4f)); Rows.Set(coatRow, 51, new Vector4(1, .34f, .06f, 1)); Rows.Set(coatRow, 52, new Vector4(0, 0, 0, .9f)); Rows.Set(coatRow, 53, new Vector4(.14f, 0, 0, 0)); coat = Wardrobe.Dress("bloom", coatRow); }
@@ -248,6 +257,7 @@ namespace ZB.Cast
             if (!r) { if (all.Count >= 12) { r = all[0]; foreach (var x in all) if (x.t > r.t) r = x; } else { r = BloomMother.Thing("bloomroot", 2.25f).AddComponent<BloomRoot>(); all.Add(r); } }
             r.at = p; r.t = 0; r.stay = seconds; r.size = big; r.turn = Random.value * 360; r.gameObject.SetActive(true); r.Move(0); if (Application.isPlaying) { Fx.Slam(p, 1.3f); for (int i = 0; i < 4; i++) Fx.Surface(p + new Vector3(Random.Range(-.6f, .6f), .05f, Random.Range(-.6f, .6f)), Vector3.up, Vector3.down, Surf.Dirt, 2.5f); } return r;
         }
+        internal static void Forget() { foreach (var x in all) if (x) Destroy(x.gameObject); all.Clear(); }
         void Update() { Move(Time.deltaTime); }
         public void Move(float dt)
         {

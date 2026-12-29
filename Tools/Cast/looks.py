@@ -91,7 +91,7 @@ TOWN = {
  'visitor':  (104, 'female_old', 'rehmanpolanski_hair_bun_brown', dict(FEM, age=.74, muscle=.4, weight=.48, height=.62), [col('toigo_shift_dress', '3c1f2c', detail=D_POPLIN), shoe('toigo_ballet_flats')], dict(skirt='3c1f2c', grow=.85)),
  'courier':  (105, 'male_afr', None, dict(MALE, age=.56, muscle=.55, weight=.48, height=.62, african=1, caucasian=0), [col('namuhekam_male_polo_shirt', '2f6f78', detail=D_JERSEY), man('Pants', 'own_man_down2_grey', col='2b2d33', detail=D_CANVAS), shoe('shoes05')], dict(hat=('toigo_maga_hat', '2a5f68'), satchel='8a4a22', grow=.35)),
  'groundsman': (106, 'male_beard2', None, dict(MALE, age=.68, muscle=.65, weight=.6, height=.65), [man('Pants', 'own_canvas', col='34452f', kind=RUBBER, detail=D_CANVAS, girth=1.14), man('Shoes', 'own_man_down3_grey', col='1f2620', kind=RUBBER, detail=D_LEATHER, girth=1.08), man('Jacket', 'own_canvas', col='3f5636', kind=RUBBER, detail=D_CANVAS, girth=1.12)], dict(harbour=('souwester', '3a4d32'), belt=1, grow=.55)),
- 'mildew':   (111, 'female_zed', None, dict(FEM, age=.74, muscle=.3, weight=.80, height=.58), [col('male_worksuit01', '4b4a38', detail=D_DENIM), shoe('shoes01')], dict(parasol=1, grow=.40)),
+ 'mildew':   (111, 'female_zed', 'culturalibre_hair_01', dict(FEM, age=.70, muscle=.3, weight=.66, height=.60, cup=.12), [col('male_worksuit01', '37474a', detail=D_DENIM), shoe('shoes01')], dict(sap=1, grow=.16)),
  'puffball': (112, 'male_mid', None, dict(MALE, age=.7, muscle=.45, weight=.90, height=.58), [man('Pants', 'own_canvas', col='45443a', detail=D_DENIM), man('Shoes', 'own_man_down2', kind=LEATHER, detail=D_LEATHER)], dict(tumour=1, puffs=1, grow=.30)),
  # the ones that run
  'sprinter': (41, 'male_young', 'culturalibre_hair_05', dict(MALE, age=.4, muscle=.6, weight=.25, height=.65), [pl('elvs_crude_t-shirt_male', 1, detail=D_JERSEY), g('toigo_wool_pants', 2, detail=D_JERSEY), shoe('shoes05')], {}),
@@ -118,6 +118,7 @@ def town(id):
     if x.get('big'): feat = {'torso/torso-vshape-incr': .5, 'neck/neck-scale-horiz-incr': .9, 'torso/torso-scale-horiz-incr': .6, 'head/head-scale-horiz-decr': .3}
     c = person(id, seed, skin_, hair, feat=feat, gaunt=.35 if x.get('throat') or x.get('tumour') else .65, **m)
     if x.get('tumour') or x.get('throat') or x.get('big'): lumps(c, seed, x)
+    if id in GARDEN: c.meta['district'] = 'garden'   # its own pictures lie behind everybody's: see build.py
     from heroes import lin
     for it in clothes:
         n, k = (it, {}) if isinstance(it, str) else (it[0], dict(it[1]))
@@ -131,9 +132,9 @@ def town(id):
     if x.get('straw'): import garden; garden.straw(c, lin(x['straw']), seed)
     if x.get('harbour'): import harbour; getattr(harbour, x['harbour'][0])(c, lin(x['harbour'][1]))
     if x.get('glasses'): c.wear(x['glasses'], tex=None, kind=METAL, detail=D_LEATHER, col=(.10, .09, .08), frays=False)
-    if x.get('parasol'): import garden; garden.taken(c, seed)
+    if x.get('sap'): import garden; garden.sapped(c, seed)
     if x.get('puffs'): import garden; garden.puffs(c, seed)
-    if x.get('grow'): import garden; garden.overgrow(c, seed, x['grow'])
+    if x.get('grow'): import garden; garden.overgrow(c, seed, x['grow'], not x.get('sap'))
     if x.get('mask'): c.wear('joepal_medical_mouth_protection', tex='own_canvas', kind=CLOTH, detail=D_POPLIN, col=lin('b9c7c9'), frays=False)
     return c
 
@@ -207,4 +208,8 @@ def armour(c, sort):
     if not riot: helmet(c, lin('454732')); return
     c.wear('culturalibre_motorcycle_helmet', tex='own_leather', kind=RUBBER if riot else METAL, detail=D_LEATHER, dscale=4., col=lin('1a1e25') if riot else lin('454732'), frays=False, grow=.003, only=(lambda p, t: not (p[2] > c.P[IDX['eyeL']][2] - .03 and p[1] < c.P[IDX['eyeL']][1] + .055)) if riot else None); c.parts[-1].T = c.parts[-1].T * .5
 
+GARDEN = ('gardener', 'watchman', 'botanist', 'visitor', 'courier', 'groundsman', 'mildew', 'puffball')
 for _n in TOWN: LOOKS[_n] = (lambda n: lambda: town(n))(_n)
+def _sap():
+    import garden; return garden.sap_look()
+LOOKS['sap'] = _sap

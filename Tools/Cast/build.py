@@ -89,6 +89,11 @@ def shade(parts):
         out.append(np.clip(1 - ao / K * 1.15, .05, 1))
     return out
 
+class District(dict):
+    """The pictures only one district needs. They are counted on from the shared ones, so its people use both and nobody else carries them."""
+    def __init__(s, shared, own): dict.__init__(s, own); s.shared = shared
+    def setdefault(s, k, _=None): return s.shared[k] if k in s.shared else dict.setdefault(s, k, len(s.shared) + len(s))
+
 def write(c, slices, lookmeta=None):
     """Split vertices at uv seams, mirror x for Unity, save."""
     for p in c.parts:
@@ -148,9 +153,14 @@ if __name__ == '__main__':
     for n in [w for w in want if w in heroes.HEROES]:   # each survivor has sheets of their own
         want.remove(n); hs = {t: i for i, t in enumerate(heroes.ORDER.get(n, []))}; write(heroes.HEROES[n](), hs); [write(f(), hs) for f in heroes.ALSO.get(n, [])]; json.dump(hs, open(OUT + f'slices_{n}.json', 'w'), indent=0); print(n, len(hs), 'slices')
     if not want: sys.exit()
-    import traceback
+    import traceback; dists = {}
+    def dist(d):
+        p = OUT + f'slices_{d}.json'
+        if d not in dists: dists[d] = District(slices, json.load(open(p)) if os.path.exists(p) and '--fresh' not in sys.argv else {})
+        return dists[d]
     for n, f in looks.LOOKS.items():
         if want != ['all'] and n not in want: continue
-        try: write(f(), slices)
+        try: c = f(); d = c.meta.get('district'); write(c, slices if not d else dist(d))
         except Exception: print('FAILED', n); traceback.print_exc(limit=-3)
     json.dump(slices, open(sf, 'w'), indent=0); print(len(slices), 'slices')
+    for d, x in dists.items(): json.dump(dict(x), open(OUT + f'slices_{d}.json', 'w'), indent=0); print(d, len(x), 'more, from', len(slices))

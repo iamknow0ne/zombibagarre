@@ -18,6 +18,8 @@ namespace ZB.Cast
     {
         static GameObject set; static Camera cam; static readonly List<Body> on = new List<Body>(); static string mood = "";
 
+        // The studio is not saved with a scene, so Unity would carry it into play mode, floor, lamps, exposure and all: its floor has lain over a town before, magenta, because its material was already gone.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Strike() { foreach (var g in Resources.FindObjectsOfTypeAll<GameObject>()) if (g && g.scene.IsValid() && g.transform.parent == null && g.name.StartsWith("castdev")) Object.DestroyImmediate(g); set = null; mood = null; }
         // ---- lights ----
         public static string Studio(string light = "day")
         {
@@ -26,7 +28,7 @@ namespace ZB.Cast
             foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) l.enabled = false;
             mood = light; set = new GameObject("castdev studio") { hideFlags = HideFlags.DontSave }; bool night = light == "night";
             var fl = GameObject.CreatePrimitive(PrimitiveType.Cube); fl.transform.SetParent(set.transform); fl.transform.position = new Vector3(0, -.5f, 0); fl.transform.localScale = new Vector3(60, 1, 60); fl.layer = Layer.Ground;
-            var m = new Material(Shader.Find("HDRP/Lit")); m.SetColor("_BaseColor", night ? new Color(.10f, .10f, .11f) : new Color(.32f, .32f, .33f)); m.SetFloat("_Smoothness", night ? .72f : .25f); fl.GetComponent<Renderer>().sharedMaterial = m;
+            var m = new Material(Shader.Find("HDRP/Lit")) { hideFlags = HideFlags.DontSave }; m.SetColor("_BaseColor", night ? new Color(.10f, .10f, .11f) : new Color(.32f, .32f, .33f)); m.SetFloat("_Smoothness", night ? .72f : .25f); fl.GetComponent<Renderer>().sharedMaterial = m;
             Light L(LightType t, Vector3 at, Vector3 aim, float lux, Color c, float range = 14, float angle = 70)
             {
                 var g = new GameObject("l"); g.transform.SetParent(set.transform); g.transform.position = at; g.transform.rotation = Quaternion.LookRotation(aim - at); var l = g.AddComponent<Light>(); l.type = t; var h = g.AddComponent<HDAdditionalLightData>(); l.range = range; l.spotAngle = angle; l.color = c; l.lightUnit = t == LightType.Directional ? LightUnit.Lux : LightUnit.Candela; l.intensity = lux; l.shadows = LightShadows.Soft; h.EnableShadows(true); h.SetShadowResolutionOverride(true); h.SetShadowResolution(1024); return l;
@@ -209,7 +211,7 @@ namespace ZB.Cast
         static IEnumerator Smoking(string heroId)
         {
             var sb = new StringBuilder(); var w = new System.Diagnostics.Stopwatch(); int errors = 0; Application.LogCallback note = (m, t, k) => { if (k == LogType.Error || k == LogType.Exception) { errors++; if (errors < 4) sb.Append("\n! " + m + " " + t.Split('\n')[0]); } }; Application.logMessageReceived += note;
-            if (!Camera.main) { var c = new GameObject("eye").AddComponent<Camera>(); c.tag = "MainCamera"; c.transform.SetPositionAndRotation(new Vector3(0, 12, -9), Quaternion.Euler(54, 0, 0)); } var fl = GameObject.CreatePrimitive(PrimitiveType.Cube); fl.layer = Layer.Ground; fl.transform.localScale = new Vector3(80, 1, 80); fl.transform.position = Vector3.down * .5f;
+            if (!Camera.main) { var c = new GameObject("eye").AddComponent<Camera>(); c.tag = "MainCamera"; c.transform.SetPositionAndRotation(new Vector3(0, 12, -9), Quaternion.Euler(54, 0, 0)); } GameObject fl = null; if (!Town.I) { fl = GameObject.CreatePrimitive(PrimitiveType.Cube); fl.layer = Layer.Ground; fl.transform.localScale = new Vector3(80, 1, 80); fl.transform.position = Vector3.down * .5f; fl.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("HDRP/Lit")); }
             w.Restart(); float slow = 0; var it = CastPool.Warm(); while (it.MoveNext()) { slow = Mathf.Max(slow, (float)w.Elapsed.TotalMilliseconds); yield return null; w.Restart(); } sb.Append("warm: longest step " + slow.ToString("0.0") + " ms");
             var h = Make.Hero(heroId); h.Hold(Prop("carbine"), null); var foes = new List<Body>(); string[] kinds = { "walker", "runner", "brute", "spitter", "armored", "volatile" }; float worst = 0, sum = 0; int n = 0;
             for (int round = 0; round < 3; round++)
@@ -233,8 +235,17 @@ namespace ZB.Cast
                 int parts = 0; foreach (var kv in Body.Zones) if (kv.Key && kv.Key.transform.IsChildOf(boss.transform) && kv.Value == Limb.Chest) parts++; sb.Append(" chest zones " + parts + " lowest chest " + low.ToString("0.0"));
                 boss.Flinch(new Hit { amount = 60, force = 40, dir = Vector3.back, normal = Vector3.forward, point = boss.chest.position, limb = Limb.Chest }); boss.Die(new Hit { force = 300, dir = Vector3.forward, point = boss.chest.position, limb = Limb.Chest }); float t1 = Time.time; while (Time.time < t1 + 9 && !((Person)boss).Settled) yield return null; sb.Append(" at rest after " + (Time.time - t1).ToString("0.0") + " s, gap " + ((Person)boss).Gap().ToString("0.00")); ZB.Run.boss = null;
             }
-            CastPool.theme = ""; h.Die(new Hit { force = 90, dir = Vector3.forward, point = h.chest.position, limb = Limb.Chest }); yield return new WaitForSeconds(2);
+            CastPool.theme = ""; if (fl) Object.Destroy(fl, 4); h.Die(new Hit { force = 90, dir = Vector3.forward, point = h.chest.position, limb = Limb.Chest }); yield return new WaitForSeconds(2);
             Application.logMessageReceived -= note; smoke = sb + "; pooled spawn mean " + (sum / n).ToString("0.00") + " worst " + worst.ToString("0.00") + " ms; corpses " + CastPool.Corpses + "; errors " + errors; Debug.Log("cast smoke: " + smoke);
+        }
+
+        // In play mode, in a town: March spitter -8 10 -8 6 spit    one of this kind walks from here to there and then does this over and over
+        public static string March(string kind, float x, float z, float tx, float tz, string action) { var f = CastPool.Foe(kind, 5) as FoeBody; f.StartCoroutine(Marching(f, new Vector3(x, 0, z), new Vector3(tx, 0, tz), action)); return f.id; }
+        static IEnumerator Marching(FoeBody f, Vector3 a, Vector3 b, string action)
+        {
+            float H(Vector3 p) { return Physics.Raycast(p + Vector3.up * 3, Vector3.down, out var h, 6, 1 << Layer.Ground) ? h.point.y : 0; } var way = (b - a).normalized; float far = (b - a).magnitude;
+            for (float t = 0; t < far; t += Time.deltaTime * .9f) { var p = a + way * t; p.y = H(p); f.transform.position = p; f.Drive(way * .9f, way, p + way * 8 + Vector3.up * 1.4f, 0); yield return null; }
+            float next = 0; while (f && !f.dead) { if (Time.time > next) next = Time.time + f.Act(action) + 1; f.Drive(Vector3.zero, way, f.transform.position + way * 8 + Vector3.up * 1.4f, 0); yield return null; }
         }
 
         // In play mode, in a town: the boss who stands there does this over and over ("" stops)
@@ -245,11 +256,35 @@ namespace ZB.Cast
         }
         static IEnumerator Looping(FoeBody f, string action) { while (f && !f.dead) { if (!f.bloom.Busy) f.Act(action); yield return null; } }
 
+        // Slip bloom walk 1.7 | turn 60: how far what stands on the ground slides, centimetres for each second it stands. walk: metres a second; turn: degrees a second, on the spot
+        public static string Slip(string who, string how = "walk", float speed = 1)
+        {
+            Studio("day"); float sum = 0, worst = 0, time = 0, most = 0, round = 0; int seeds = who == "bloom" ? 3 : 8; bool bm_ = who == "bloom";
+            for (int s = 1; s <= seeds; s++)
+            {
+                Clear(); var b = (Person)Bring(who, s, Vector3.zero, 0); var bm = (b as FoeBody)?.bloom; int n = bm != null ? 6 : 2; var was = new Vector3[n]; var on_ = new bool[n]; var run = new float[n]; float slid = 0, stood = 0, yaw = b.transform.eulerAngles.y;
+                for (float t = 0; t < 7; t += 1 / 60f)
+                {
+                    if (how == "walk") Go(b, Vector3.forward * speed); else { var d = Quaternion.Euler(0, t * speed, 0) * Vector3.forward; b.Drive(Vector3.zero, d, b.transform.position + d * 8 + Vector3.up * 1.4f, 0); } CastSystem.Step(1 / 60f); if (t > 1.5f) round += Mathf.Abs(Mathf.DeltaAngle(yaw, b.transform.eulerAngles.y)); yaw = b.transform.eulerAngles.y;
+                    for (int k = 0; k < n; k++)
+                    {
+                        Vector3 p; bool stands; if (bm != null) stands = bm.Stands(k, out p); else { p = b.bones[k == 0 ? Rig.FootL : Rig.FootR].position; stands = CastSystem.Planted(b.slot, k); }
+                        if (t > 1.5f && stands && on_[k]) { float q = new Vector2(p.x - was[k].x, p.z - was[k].z).magnitude; slid += q; stood += 1 / 60f; run[k] += q; most = Mathf.Max(most, run[k]); } else run[k] = 0; on_[k] = stands; was[k] = p;
+                    }
+                }
+                float c = stood > 0 ? slid / stood * 100 : 0; sum += c; worst = Mathf.Max(worst, c); time += stood;
+            }
+            Clear(); return who + " " + how + " " + speed + ": mean " + (sum / seeds).ToString("0.0") + " worst " + worst.ToString("0.0") + " cm/s, longest slide in one stand " + (most * 100).ToString("0.0") + " cm; each foot stands " + (time / seeds / (bm_ ? 6 : 2) / 5.5f * 100).ToString("0") + " % of the time, body turned " + (round / seeds / 5.5f).ToString("0") + " degrees a second";
+        }
+        // Sizes: what the pictures in use weigh on the graphics card, here and in each town
+        public static string Sizes() { var sb = new StringBuilder(); foreach (var t in new[] { "saint-roch", "les-serres", "port-des-cendres" }) { Studio("day"); Clear(); Wardrobe.Forget(); Wardrobe.Town(t); CastPool.theme = t; for (int i = 0; i < 40; i++) CastPool.Foe(i % 3 == 0 ? "spitter" : "walker", i); CastPool.Foe(t == "saint-roch" ? "warden" : t == "les-serres" ? "bloom" : "dredger", 1); sb.Append(t + ": " + Wardrobe.Weigh() + "\n"); } CastPool.theme = ""; Clear(); return sb.ToString(); }
+        public static string Slim(string onoff) { Studio("day"); Clear(); Wardrobe.Forget(); CastSlim.on = onoff == "on"; return "slim " + CastSlim.on; }
+
         // Cost bloom roots: milliseconds one body takes per frame, and how far the soles of a boss stand from the ground
         public static string Cost(string who, string action = "")
         {
-            Studio("day"); Clear(); var b = Bring(who, 1, Vector3.zero, 0); Run(1); if (action == "walk") Run(1, _ => Go(b, Vector3.forward * 1.7f)); else if (action != "") b.Act(action);
-            var w = System.Diagnostics.Stopwatch.StartNew(); Run(2, _ => Go(b, action == "walk" ? Vector3.forward * 1.7f : Vector3.zero)); double ms = w.Elapsed.TotalMilliseconds / 120; Clear(); w.Restart(); Run(2); return who + " " + action + " " + (ms - w.Elapsed.TotalMilliseconds / 120).ToString("0.000") + " ms per frame";
+            Studio("day"); Clear(); var b = Bring(who, 1, Vector3.zero, 0); Run(1); string lands = ""; if (action == "walk") Run(1, _ => Go(b, Vector3.forward * 1.7f)); else if (action != "") { float len = b.Act(action); lands = " lands at " + ((FoeBody)b).ContactTime(action).ToString("0.00") + " of " + len.ToString("0.00") + " s"; }
+            var w = System.Diagnostics.Stopwatch.StartNew(); Run(2, _ => Go(b, action == "walk" ? Vector3.forward * 1.7f : Vector3.zero)); double ms = w.Elapsed.TotalMilliseconds / 120; Clear(); w.Restart(); Run(2); return who + " " + action + " " + (ms - w.Elapsed.TotalMilliseconds / 120).ToString("0.000") + " ms per frame" + lands;
         }
 
         // how far a planted foot slips, for many seeds: centimetres per second of contact

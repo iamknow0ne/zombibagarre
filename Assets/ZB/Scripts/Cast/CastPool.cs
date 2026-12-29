@@ -62,10 +62,19 @@ namespace ZB.Cast
         // Builds everything a wave needs, a little per frame.
         public static IEnumerator Warm(int perLook = 2)
         {
-            CastSystem.Ready(); Gore.Warm(); yield return null; var done = new HashSet<string>();
-            string here = theme != "" ? theme : Run.town, master = here == "port-des-cendres" ? "dredger" : here == "les-serres" ? "bloom" : "warden"; foreach (var kv in Kinds) if (kv.Key == master || kv.Key != "warden" && kv.Key != "dredger" && kv.Key != "bloom") foreach (var l in Looks(kv.Key))   // each town warms its own boss
+            string here = theme != "" ? theme : Run.town, master = here == "port-des-cendres" ? "dredger" : here == "les-serres" ? "bloom" : "warden";
+            CastSystem.Ready(); if (Leave(master)) yield return Resources.UnloadUnusedAssets(); Wardrobe.Town(here); Gore.Warm(); yield return null; var done = new HashSet<string>();
+            foreach (var kv in Kinds) if (kv.Key == master || kv.Key != "warden" && kv.Key != "dredger" && kv.Key != "bloom") foreach (var l in Looks(kv.Key))   // each town warms its own boss
             { if (!done.Add(l)) continue; Wardrobe.Look(l); yield return null; int n = l == master ? 1 : Looks(kv.Key).Length > 6 ? perLook : perLook * 2 + 1; for (int i = free.TryGetValue(l, out var ready) ? ready.Count : 0; i < n; i++)   // rare looks turn up more often each; asked again after a journey, it only adds who is missing
                 { Return(FoeBody.Make(Wardrobe.Look(l), 0)); yield return null; } }
+        }
+
+        // Those who only live in the town left behind go, with their pictures: another town's boss, another district's people.
+        static bool Leave(string master)
+        {
+            string here = Wardrobe.District, to = master == "bloom" ? "garden" : ""; var ids = new List<string>(); bool any = here != to && here != "";
+            foreach (var kv in free) { CastLook l = null; foreach (var b in kv.Value) if (b) { l = b.look; break; } if (!l) continue; bool boss = kv.Key == "warden" || kv.Key == "dredger" || kv.Key == "bloom"; if (boss ? kv.Key != master : !string.IsNullOrEmpty(l.district) && l.district != to) ids.Add(kv.Key); }
+            foreach (var id in ids) { CastLook l = null; foreach (var b in free[id]) if (b) { l = b.look; Object.Destroy(b.gameObject); } free.Remove(id); if (id == "bloom") BloomMother.Forget(); if (l) Wardrobe.Drop(l, l.set != "foe"); any = true; } return any;
         }
 
         // ---- the dead ----

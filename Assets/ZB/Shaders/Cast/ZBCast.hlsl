@@ -207,6 +207,11 @@ void CastSurf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV0, 
                 float t = _TimeParameters.x; float4 cv = zbNoise(rest * 2.3 + float3(.13, .4, .7)), cf = zbNoise(rest * 6.5 + float3(0, t * .02, 0)); float3 V2 = normalize(GetWorldSpaceNormalizeViewDir(GetCameraRelativePositionWS(POS))); float rim = 1 - saturate(dot(N, V2));
                 float room = smoothstep(.32, .72, cv.r + (cf.r - .5) * .35) * (1 - .75 * smoothstep(.70, .95, cv.g)); float wave = saturate(beat.y * 1.4 - abs(to.y * 5 + .4 - beat.y) * .35); float thin = room * (.45 + .75 * wave) + rim * rim * .55; float3 skin2 = c.rgb * c.rgb;
                 Emis += gc2 * skin2 * thin * lp.w * 1.9 * GetInverseCurrentExposureMultiplier(); alb = lerp(alb, alb * float3(.80, .52, .50), smoothstep(.55, .9, cv.g) * .6); bump += (zbNoise(rest * 4 + float3(0, -t * .10, t * .06)).rgb - .5) * .55; sm = .90;
+                if (beat.z > .001)
+                {   // a sac with something in it: dark and bright below the line where the sap stands, a thin lit skin above
+                    float line_ = lp.y + beat.w + .006 * sin(rest.x * 60 + t * 3) + (cv.b - .5) * .03, full = smoothstep(line_ + .012, line_ - .012, rest.y), brim = exp(-abs(rest.y - line_) * 90);
+                    Emis = gc2 * (.05 + skin2 * 1.4) * lp.w * GetInverseCurrentExposureMultiplier() * (lerp(.10, .55 + .75 * thin, full) + brim * .35); alb = lerp(alb * float3(1.15, 1.1, .9), alb * float3(.55, .50, .25), full);
+                }
             }
         } }
     // ---- charred, frozen, electrified ----
