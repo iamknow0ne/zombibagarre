@@ -16,7 +16,7 @@ namespace ZB
 
         public static string Ride(string id = "saloon", int colour = 0)
         {
-            var h = Hero.I; if (!h) return "no hero"; if (h.Riding) h.Leave(); if (!Spot(h.Pos, 4, 14, out var p, out float yaw)) return "no room"; var c = Car.Create(id, p, yaw, Car.Paints[colour % Car.Paints.Length]); if (!c) return "no model"; h.Place(c.Pos - c.transform.right * (c.Half.x + .7f)); return h.Board(c) + " " + p;
+            var h = Hero.I; if (!h) return "no hero"; Controls.feed = feed; feed.Clear(); if (h.Riding) h.Leave(); if (!Spot(h.Pos, 4, 14, out var p, out float yaw)) return "no room"; var c = Car.Create(id, p, yaw, Car.Paints[colour % Car.Paints.Length]); if (!c) return "no model"; h.Place(c.Pos - c.transform.right * (c.Half.x + .7f)); return h.Board(c) + " " + p;
         }
         // A free piece of street, with the direction in which it runs furthest.
         static bool Spot(Vector3 from, float near, float far, out Vector3 at, out float yaw)
@@ -26,6 +26,7 @@ namespace ZB
         }
         static float Reach(Vector3 g, float yaw) { return Physics.SphereCast(g + Vector3.up * 1.1f, .7f, Geo.FromYaw(yaw), out var r, 60, Layer.Solid & ~(1 << Layer.Ground)) ? r.distance : 60; }
 
+        public static string Hands(bool off = true) { feed.Clear(); Controls.feed = off ? feed : null; if (Run.phase == "pause") Cmd.Resume(); return Run.phase; }
         public static string Ready() { return Game.Ready ? "ready" : "loading"; }
         public static string Cars() { string s = ""; foreach (var c in Car.all) s += c.kind.id + " " + c.Pos.ToString("0.0") + " " + (int)c.health + "/" + (int)c.fuel + " stage " + c.stage + (c.driven ? " driven" : "") + (c.wrecked ? " wrecked" : "") + "\n"; return s; }
         public static string To(int i) { if (i >= Car.all.Count) return "only " + Car.all.Count; var c = Car.all[i]; Hero.I.Place(c.Pos - c.transform.right * (c.Half.x + .6f)); Hero.I.facing = c.transform.right; Cams.Face(Geo.Yaw(c.Heading)); return c.Pos.ToString("0.0"); }
@@ -36,12 +37,12 @@ namespace ZB
         public static string Blood(int n) { Hero.I.car.Test(n); return "ok"; }
         public static string Hit(float n) { var c = Hero.I.car; if (!c) return "on foot"; c.Wear(n); return c.health + " stage " + c.stage; }
         public static string Drive(float x, float y, float seconds, bool brake = false) { Host.StartCoroutine(Hold(x, y, seconds, brake)); return "ok"; }
-        static IEnumerator Hold(float x, float y, float s, bool brake) { Controls.feed = feed; for (float t = 0; t < s; t += Time.deltaTime) { feed.Clear(); feed.move = new Vector2(x, y); feed.Hold(Do.Dodge, brake); yield return null; } feed.Clear(); Controls.feed = null; }
+        static IEnumerator Hold(float x, float y, float s, bool brake) { Controls.feed = feed; for (float t = 0; t < s; t += Time.deltaTime) { feed.Clear(); feed.move = new Vector2(x, y); feed.Hold(Do.Dodge, brake); yield return null; } feed.Clear(); /* the feed stays: an editor without a window still hears the real keyboard and pads of the Mac */ }
 
         public static string Line(string kind = "walker", int n = 6, float ahead = 14) { var c = Hero.I.car; if (!c) return "on foot"; int made = 0; for (int i = 0; i < n; i++) if (Waves.Extra(kind, c.Pos + c.Heading * (ahead + i * 1.3f) + c.transform.right * ((i % 3 - 1) * .8f))) made++; return made + " made"; }
         // Straight ahead whatever the view, for so many seconds; then pictures from the first blow on.
         public static string Ram(float seconds, string name = "ram", int n = 6, float every = .12f) { Host.StartCoroutine(Ramming(seconds)); if (n > 0) Host.StartCoroutine(OnBlow(name, n, every)); return "ok"; }
-        static IEnumerator Ramming(float s) { Controls.feed = feed; for (float t = 0; t < s && Hero.I && Hero.I.car; t += Time.deltaTime) { feed.Clear(); var d = Hero.I.car.Heading; var f = Cams.Forward; feed.move = Run.view == View.Top ? new Vector2(d.x * f.z - d.z * f.x, d.x * f.x + d.z * f.z) : Vector2.up; yield return null; } feed.Clear(); Controls.feed = null; }
+        static IEnumerator Ramming(float s) { Controls.feed = feed; for (float t = 0; t < s && Hero.I && Hero.I.car; t += Time.deltaTime) { feed.Clear(); var d = Hero.I.car.Heading; var f = Cams.Forward; feed.move = Run.view == View.Top ? new Vector2(d.x * f.z - d.z * f.x, d.x * f.x + d.z * f.z) : Vector2.up; yield return null; } feed.Clear(); /* the feed stays: an editor without a window still hears the real keyboard and pads of the Mac */ }
         static IEnumerator OnBlow(string name, int n, float every) { float was = Hero.I.car.health; int k = Car.runOver; for (float t = 0; t < 8 && Hero.I.car && Hero.I.car.health > was - 3 && Car.runOver == k; t += Time.deltaTime) yield return null; yield return Rolling(name, n, every); }
         public static string Still(string file) { Eye.file = file; return file; }
         public static string Film(string name, int n, float every) { Host.StartCoroutine(Rolling(name, n, every)); return "rolling"; }
@@ -53,7 +54,7 @@ namespace ZB
         public static string Lap(string view = "top", float seconds = 40, string id = "", int crowd = 8) { if (lap != null) Host.StopCoroutine(lap); lap = Host.StartCoroutine(Round(view, seconds, id, crowd)); return "driving"; }
         static IEnumerator Round(string view, float seconds, string id, int crowd)
         {
-            report = "driving"; trail = ""; jams.Clear(); Car.cost = Car.worst = 0; Car.counted = 0; float trailAt = 0; var h = Hero.I; Cmd.SwitchView(view); Controls.feed = feed; feed.Clear(); if (id != "") { Ride(id); yield return new WaitForSeconds(.8f); } else yield return Fetch(h); if (!h.Riding) { Controls.feed = null; report = "never got in"; yield break; }
+            report = "driving"; trail = ""; jams.Clear(); Car.cost = Car.worst = 0; Car.counted = 0; float trailAt = 0; var h = Hero.I; Cmd.SwitchView(view); Controls.feed = feed; feed.Clear(); if (id != "") { Ride(id); yield return new WaitForSeconds(.8f); } else yield return Fetch(h); if (!h.Riding) { /* the feed stays: an editor without a window still hears the real keyboard and pads of the Mac */ report = "never got in"; yield break; }
             float t = 0, far = 0, top = 0, worst = 0, stood = 0, longest = 0, sum = 0; int turns = 0, frames = 0, killed = Car.runOver; var goals = Goals(h.Pos); int g = 0; var last = h.Pos; NavPath(h.Pos, goals[0]); bool spawned = false; float reverse = 0, stuck = 0; var car = h.car; float full = car.health; int wedged = 0;
             while (t < seconds && h && h.Riding && h.Alive)
             {
@@ -67,7 +68,7 @@ namespace ZB
                 yield return null;
             }
             bool blew = !h.Riding; feed.Clear(); if (h && h.Riding) { for (int i = 0; i < 90 && h.car && Mathf.Abs(h.car.speed) > .5f; i++) { feed.Hold(Do.Dodge, true); yield return null; } feed.Clear(); yield return null; feed.Hold(Do.Interact, true); yield return null; yield return null; feed.Clear(); yield return new WaitForSeconds(.3f); }
-            Controls.feed = null; report = view + ": " + t.ToString("0") + " s, " + far.ToString("0") + " m, top " + top.ToString("0.0") + " m/s, goals " + turns + ", standing at most " + longest.ToString("0.0") + " s, backed out " + wedged + ", run over " + (Car.runOver - killed) + ", car " + (car ? (int)car.health + " of " + (int)full + " stage " + car.stage + " fuel " + (int)car.fuel : "gone") + ", hero " + (h ? (int)h.health : 0) + ", out " + (h && !h.Riding) + (blew ? " (thrown out)" : "") + ", frame " + (sum / Mathf.Max(1, frames) * 1000).ToString("0.0") + " ms, worst " + (worst * 1000).ToString("0") + " ms, the car itself " + (Car.cost / Mathf.Max(1, Car.counted) * 1000).ToString("0.00") + " ms, worst " + (Car.worst * 1000).ToString("0.0") + ", backed out from: " + string.Join(", ", jams); report = Run.town + " " + (car ? car.kind.id : id) + " " + report; Directory.CreateDirectory("Captures"); File.AppendAllText("Captures/laps.txt", report + "\n");
+            /* the feed stays: an editor without a window still hears the real keyboard and pads of the Mac */ report = view + ": " + t.ToString("0") + " s, " + far.ToString("0") + " m, top " + top.ToString("0.0") + " m/s, goals " + turns + ", standing at most " + longest.ToString("0.0") + " s, backed out " + wedged + ", run over " + (Car.runOver - killed) + ", car " + (car ? (int)car.health + " of " + (int)full + " stage " + car.stage + " fuel " + (int)car.fuel : "gone") + ", hero " + (h ? (int)h.health : 0) + ", out " + (h && !h.Riding) + (blew ? " (thrown out)" : "") + ", frame " + (sum / Mathf.Max(1, frames) * 1000).ToString("0.0") + " ms, worst " + (worst * 1000).ToString("0") + " ms, the car itself " + (Car.cost / Mathf.Max(1, Car.counted) * 1000).ToString("0.00") + " ms, worst " + (Car.worst * 1000).ToString("0.0") + ", backed out from: " + string.Join(", ", jams); report = Run.town + " " + (car ? car.kind.id : id) + " " + report; Directory.CreateDirectory("Captures"); File.AppendAllText("Captures/laps.txt", report + "\n");
         }
         // What a driver's eyes do: of the ways near the one wanted, the one with the most room.
         static Vector3 Way(Car c, Vector3 to, float gap)
