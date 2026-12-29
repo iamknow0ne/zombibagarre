@@ -27,6 +27,7 @@ namespace ZB
         static float Reach(Vector3 g, float yaw) { return Physics.SphereCast(g + Vector3.up * 1.1f, .7f, Geo.FromYaw(yaw), out var r, 60, Layer.Solid & ~(1 << Layer.Ground)) ? r.distance : 60; }
 
         public static string On(bool yes = true) { Garage.on = yes; return "driving " + yes; }
+        public static string Device(string d) { Run.device = d; return d; }
         public static string Ready() { return Game.Ready ? "ready" : "loading"; }
         public static string Cars() { string s = ""; foreach (var c in Car.all) s += c.kind.id + " " + c.Pos.ToString("0.0") + " " + (int)c.health + "/" + (int)c.fuel + " stage " + c.stage + (c.driven ? " driven" : "") + (c.wrecked ? " wrecked" : "") + "\n"; return s; }
         public static string To(int i) { if (i >= Car.all.Count) return "only " + Car.all.Count; var c = Car.all[i]; Hero.I.Place(c.Pos - c.transform.right * (c.Half.x + .6f)); Hero.I.facing = c.transform.right; Cams.Face(Geo.Yaw(c.Heading)); return c.Pos.ToString("0.0"); }

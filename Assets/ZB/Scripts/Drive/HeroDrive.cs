@@ -12,9 +12,10 @@ namespace ZB.Play
         public float Boarded => Mathf.Clamp01(boarding / BoardTime);
 
         // ---------- in ----------
+        // No line can be thrown from the seat: Heights, which looks for the hook, is not called while riding.
         public bool Board(Car c)
         {
-            if (car || !Alive || !c || !c.Runs || c.driven || move != Move.Free || swing != null || throwing || OnRoof || sinking) return false; hookReady = false; Mark(false, false);      // no line can be thrown from the seat: Heights is not called while riding car = c; c.driven = true; boarding = 0; boardFrom = Pos; boardTurn = transform.rotation; velocity = Vector3.zero; aimAmount = 0; StopPreview(); feet.enabled = false; stuckIn = 0; stuckAt = c.Pos;
+            if (car || !Alive || !c || !c.Runs || c.driven || move != Move.Free || swing != null || throwing || OnRoof || sinking) return false; hookReady = false; Mark(false, false); car = c; c.driven = true; boarding = 0; boardFrom = Pos; boardTurn = transform.rotation; velocity = Vector3.zero; aimAmount = 0; StopPreview(); feet.enabled = false; stuckIn = 0; stuckAt = c.Pos;
             ownRadius = body.radius; body.radius = c.Half.x + .12f; c.Door(DoorSide(c), true); c.hazards = false; c.lights = true; body.Act("interact"); c.Taken(); Sitting.Down(this); rumble.Play(.1f, .3f, 80); return true;
         }
         float DoorSide(Car c) { return Vector3.Dot(Pos - c.Pos, c.transform.right) < 0 ? -1 : 1; }
