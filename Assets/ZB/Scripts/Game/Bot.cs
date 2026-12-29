@@ -22,13 +22,13 @@ namespace ZB
         public static string Stop() { on = false; Controls.feed = null; feed.Clear(); Clock.pace = 1; return lastLine; }
         static void Heard(string text, string trace, LogType type) { if (type != LogType.Exception && type != LogType.Error && type != LogType.Assert) return; errors++; if (lastError == "") lastError = text + " " + trace.Split('\n')[0]; }
 
-        // The finished app can play by itself to prove that it works:  -zbbot top carbine 0.7 60   (view, weapon, skill, seconds). It writes bot.txt beside its saves and quits.
+        // The finished app can play by itself to prove that it works:  -zbbot top carbine 0.7 60   (view, weapon, skill, seconds, then if wanted pace, number of nights, town). It writes bot.txt beside its saves and quits.
         public static readonly bool Asked = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-zbbot") >= 0; static float quitAt = -1; static int frames; static float clock, slowest, shotAt; static int shots;
         static void Autoplay()
         {
             var a = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(a, "-zbbot"); string Arg(int n, string other) { return i + n < a.Length ? a[i + n] : other; } float F(string s, float o) { return float.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v) ? v : o; }
-            if (quitAt < 0 && Run.phase == "menu" && Game.Ready) { Go(Arg(1, "top"), Arg(2, "carbine"), F(Arg(3, ""), .7f), 1, 99); quitAt = Time.realtimeSinceStartup + F(Arg(4, ""), 60); GameDev.Times(); QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; }
-            if (quitAt < 0) return; if (Time.realtimeSinceStartup > shotAt) { shotAt = Time.realtimeSinceStartup + 14; if (shots > 0) { if (Application.isBatchMode) Ui.UiDev.Frame(Application.persistentDataPath + "/bot/shot" + shots + ".jpg"); else ScreenCapture.CaptureScreenshot(Application.persistentDataPath + "/bot/shot" + shots + ".png"); } shots++; }
+            if (quitAt < 0 && Run.phase == "menu" && Game.Ready) { string town = Arg(7, ""); if (town != "") { if (!Progress.P.towns.Contains(town)) Progress.P.towns.Add(town); Progress.P.town = town; } Go(Arg(1, "top"), Arg(2, "carbine"), F(Arg(3, ""), .7f), F(Arg(5, ""), 1), (int)F(Arg(6, ""), 99)); quitAt = Time.realtimeSinceStartup + F(Arg(4, ""), 60); GameDev.Times(); QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; }
+            if (quitAt < 0) return; if (!on) quitAt = Mathf.Min(quitAt, Time.realtimeSinceStartup); if (Time.realtimeSinceStartup > shotAt) { shotAt = Time.realtimeSinceStartup + 14; if (shots > 0) { if (Application.isBatchMode) Ui.UiDev.Frame(Application.persistentDataPath + "/bot/shot" + shots + ".jpg"); else ScreenCapture.CaptureScreenshot(Application.persistentDataPath + "/bot/shot" + shots + ".png"); } shots++; }
             if (Run.phase == "play") { frames++; clock += Time.unscaledDeltaTime; slowest = Mathf.Max(slowest, Time.unscaledDeltaTime); } if (Time.realtimeSinceStartup < quitAt) return;
             string s = GameDev.State() + "\n" + GameDev.Times() + "\nframes " + frames + ", average " + (clock / Mathf.Max(1, frames) * 1000).ToString("0.0") + " ms, slowest " + (slowest * 1000).ToString("0") + " ms\n"; Debug.Log("BOT " + s); File.WriteAllText(Application.persistentDataPath + "/bot/bot.txt", s); quitAt = float.MaxValue; Application.Quit();
         }
@@ -55,7 +55,7 @@ namespace ZB
         static void End(string how)
         {
             runsLeft--; int hits = GameDev.hitsTaken; lastLine = "{\"end\":\"" + how + "\",\"view\":\"" + view + "\",\"weapon\":\"" + weapon + "\",\"skill\":" + skill + ",\"difficulty\":\"" + Run.difficulty + "\",\"wave\":" + Run.wave + ",\"seconds\":" + Mathf.RoundToInt(Run.time) + ",\"kills\":" + Run.kills + ",\"hits\":" + hits + ",\"hurt\":" + Mathf.RoundToInt(Match.damageTaken) + ",\"shots\":" + GameDev.shots + ",\"score\":" + Run.score + ",\"errors\":" + errors + ",\"horde_ms\":" + GameDev.worstHorde.ToString("0.00") + ",\"hurt_by_wave\":\"" + string.Join(" ", System.Array.ConvertAll(GameDev.perWave, x => x.ToString("0"))) + "\",\"spawn_ms\":" + Horde.spawnWorst.ToString("0.00") + "}";
-            Directory.CreateDirectory("Captures"); File.AppendAllText("Captures/bot.jsonl", lastLine + "\n"); if (bothViews) view = view == View.Top ? View.Shoulder : View.Top; if (runsLeft <= 0) { Stop(); } Cmd.Quit();
+            string folder = Application.isEditor ? "Captures" : Application.persistentDataPath + "/bot"; Directory.CreateDirectory(folder); File.AppendAllText(folder + "/bot.jsonl", lastLine + "\n"); if (bothViews) view = view == View.Top ? View.Shoulder : View.Top; if (runsLeft <= 0) { Stop(); } Cmd.Quit();
         }
 
         // ---------- playing ----------
