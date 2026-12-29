@@ -178,7 +178,7 @@ namespace ZB
         {
             before = held; ulong now = 0; move = look = stick = Vector2.zero; weaponKey = -1;
             if (listenFor.HasValue) { Capture(); held = 0; return; }
-            if (feed == null || !feed.alone) ReadDevices(ref now, aiming);
+            if (!GameDev.deaf && (feed == null || !feed.alone)) ReadDevices(ref now, aiming);
             if (feed != null) ReadFeed(ref now);
             held = now; if (leftTriggerFires) aimLatch = false; else Latch(Do.Aim, "aimHold", ref aimLatch); Latch(Do.Sprint, "sprintHold", ref sprintLatch);
             clock += Mathf.Min(Time.unscaledDeltaTime, .034f); for (int i = 0; i < count; i++) if (Down((Do)i)) pressedAt[i] = clock;

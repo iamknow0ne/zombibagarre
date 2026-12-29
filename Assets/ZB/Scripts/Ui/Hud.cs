@@ -43,7 +43,7 @@ namespace ZB.Ui
             BuildMarks(host); pinHost = Kit.Div(host, "fill");
             var frame = Kit.Div(host, "fill frame"); frame.style.left = s.x; frame.style.top = s.y; frame.style.right = s.z; frame.style.bottom = s.w;
             BuildNight(frame); BuildBody(frame); BuildHands(frame); BuildMiddle(frame);
-            slips = Kit.Div(frame, "slips"); pins = new Pins(pinHost, night.e); Listen(true);
+            slips = Kit.Div(frame, "slips"); pins = new Pins(pinHost, night.e); Dashboard(frame); Listen(true);
         }
         public void Shut() { Listen(false); }
 

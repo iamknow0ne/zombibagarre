@@ -45,6 +45,7 @@
 
 ## Workshop
 - Keys, editor and test builds only: F2 start, first card, restart or go on; F5 next wave; F6 no damage; F7 foes stop; F8 everything unlocked.
+- An editor without a window, and an app started to play by itself, are **deaf**: `GameDev.deaf` keeps the Mac's real keyboard, mouse and pads out of the game, the pause key and the menus. Otherwise whoever works or plays on the Mac steers the bot. `GameDev.Hands(false)` makes them listen again.
 - `Assets/ZB/Editor/Game/up.sh` opens the editor, `gd.sh build | run | shot name | 'GameDev.State'` asks it things without compiling. `gd.sh 'GameDev.Jump 4'`, `Spawn brute 3`, `Give katana 3`, `God`, `Freeze`, `Feel top`, `Cost`, `NavCost`, `Strip name 8 10`.
 - `Bot.Go view weapon skill pace runs untilWave` (view `top shoulder both`, skill 0..1) writes one line a run to `Captures/bot.jsonl`. `soak.sh` runs a list. `Trials.Go weapons | throw | cards | moves | foes | inputs | all` writes `Captures/trials.txt`.
 
