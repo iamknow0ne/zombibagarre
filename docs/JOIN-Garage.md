@@ -50,6 +50,9 @@ No new `Do`. Interact gets in and out, Dodge is the handbrake, Melee or Throw is
 - `CarMarks.cs` names the web material's pictures `_BaseMap` and `_MaskMap`. Check these two names against the web materials.
 - `DriveImport` makes HDRP/Lit materials with `_d _n _k` pictures, one 2048 atlas set per vehicle, plus `vitre_auto` and `car_lens`. They need the same treatment as the weapons.
 
+## How strong a car is meant to be
+Six cars at most a night, each with 50 to 60 s of fuel, and they do not come back. A bot that only drives and never shoots kills 14 to 34 infected with one or two cars, and then dies: no wave has been won that way (waves 3 and 6, both towns, built app). Numbers: `CarKind.All` (speed, health, fuel), `CarBody.Shield` (what gets through to the driver), `CarFoes.Strike` (what a body costs).
+
 ## Trying it
 In play mode through the tool bridge: `DriveDev.Ride("saloon"|"van"|"patrol"|"lorry")`, `DriveDev.Lap("top"|"shoulder", seconds, id, crowd)` then `DriveDev.Report()`, `DriveDev.Hit(n)` for damage, `DriveDev.Look(...)` for a camera round the car. Results of laps are added to `Captures/laps.txt`.
 
