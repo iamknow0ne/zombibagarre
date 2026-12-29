@@ -82,7 +82,15 @@ namespace ZB.Play
             if (!Rooftops.on || !OnRoof || !feet.isGrounded) return false;
             if (Rooftops.Across(Pos, dir, dodging ? 4.4f : 3.8f, out var land)) { StartVault(Pos + Vector3.up * (.9f + Mathf.Max(0, land.y - Pos.y)), land); moveLength = Mathf.Clamp(Geo.FlatDistance(Pos, land) / 6.6f, .4f, .72f); return true; }
             if (Rooftops.Climb(Pos, dir, 2.1f, out land)) { StartVault(new Vector3(Pos.x, land.y + .35f, Pos.z), land); moveLength = Mathf.Clamp((land.y - Pos.y) * .32f, .38f, .7f); return true; }
+            if (!dodging && Rail(dir, out land)) { StartVault(new Vector3(Pos.x, Pos.y + 1.45f, Pos.z), land); moveLength = .5f; return true; }
             return false;
+        }
+        // A railing or a parapet with nothing behind it: whoever runs at it goes over, and down. Nobody stays shut in on a tower.
+        bool Rail(Vector3 dir, out Vector3 land)
+        {
+            land = Pos + dir * 1.5f; if (!Physics.SphereCast(Pos + Vector3.up * .6f, .15f, dir, out var w, .75f, Layer.Solid, QueryTriggerInteraction.Ignore) || Mathf.Abs(w.normal.y) > .5f) return false;
+            if (Physics.SphereCast(Pos + Vector3.up * 1.75f, .22f, dir, out _, 1.6f, Layer.Solid, QueryTriggerInteraction.Ignore)) return false; land = Pos + dir * (w.distance + 1.05f);
+            return !Physics.Raycast(land + Vector3.up * 1.2f, Vector3.down, 2.4f, Layer.Solid, QueryTriggerInteraction.Ignore) && !Physics.CheckCapsule(land + Vector3.up * .4f, land + Vector3.up * 1.4f, .28f, Layer.Solid, QueryTriggerInteraction.Ignore);
         }
 
         // ---------- falling ----------

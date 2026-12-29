@@ -126,7 +126,7 @@ namespace ZB
         static IEnumerator EdgesRun(float x, float z)
         {
             running = true; say.Clear(); feed = new Feed { alone = true, device = "gamepad" }; Controls.feed = feed; Rooftops.on = Launcher.lent = true; GameDev.Quiet(); GameDev.god = false; GameDev.View("top"); GameDev.At(x, z); yield return new WaitForSeconds(.6f); var h = Hero.I; Anchor best = default;
-            for (int a = 0; a < 360; a += 15) if (Rooftops.Find(h.Pos, Geo.FromYaw(a), out var c) && c.house && c.land.y - h.Pos.y > (best.on ? best.land.y - h.Pos.y : 2)) best = c;
+            for (int a = 0; a < 360; a += 15) if (Rooftops.Find(h.Pos, Geo.FromYaw(a), out var c) && c.land.y - h.Pos.y > (best.on ? best.land.y - h.Pos.y : 2)) best = c;
             if (!best.on) { report = "no roof near"; running = false; yield break; } var street = -best.dir; float lost;
             void Way(Vector3 d) { var f = Cams.Forward; feed.move = new Vector2(Vector3.Dot(d, new Vector3(f.z, 0, -f.x)), Vector3.Dot(d, f)); }
             string Now() => "stands at " + h.Pos.ToString("0.0") + ", roof " + h.OnRoof + ", " + (lost - h.health).ToString("0") + " lost";
@@ -140,7 +140,7 @@ namespace ZB
                 if (cut) { wall = GameObject.CreatePrimitive(PrimitiveType.Cube); wall.layer = LayerMask.NameToLayer("Default"); wall.transform.position = h.Pos + Vector3.up * 3.2f; wall.transform.localScale = new Vector3(4, .4f, 4); Physics.SyncTransforms(); } else { feed.Hold(Do.Hook, true); yield return null; yield return null; feed.Clear(); }
                 yield return new WaitForSeconds(1.6f); Line((cut ? "blocked " : "let go  ") + "at " + at.ToString("0.0") + " m, " + Now() + ", path " + Nav.Sample(h.Pos, out _, 1)); if (wall) Object.Destroy(wall);
             }
-            yield return Up(); Game.I.StartCoroutine(best.house.Fall()); float low = 0; for (float t = 0; t < 6; t += Time.deltaTime) { low = Mathf.Min(low, h.Pos.y); yield return null; } Line("house   " + Now() + ", never below " + low.ToString("0.0")); Way(street); yield return new WaitForSeconds(3); Line("out     " + Now() + ", path " + Nav.Sample(h.Pos, out _, 1));
+            if (!best.house) { feed.Clear(); Controls.feed = null; report = say.ToString(); running = false; yield break; } yield return Up(); Game.I.StartCoroutine(best.house.Fall()); float low = 0; for (float t = 0; t < 6; t += Time.deltaTime) { low = Mathf.Min(low, h.Pos.y); yield return null; } Line("house   " + Now() + ", never below " + low.ToString("0.0")); Way(street); yield return new WaitForSeconds(3); Line("out     " + Now() + ", path " + Nav.Sample(h.Pos, out _, 1));
             feed.Clear(); Controls.feed = null; report = say.ToString(); running = false;
         }
 
@@ -176,7 +176,7 @@ namespace ZB
         static IEnumerator WheelsRun(float x, float z)
         {
             running = true; say.Clear(); feed = new Feed { alone = true, device = "gamepad" }; Controls.feed = feed; Rooftops.on = Launcher.lent = true; Garage.on = true; GameDev.Quiet(); GameDev.god = true; GameDev.View("top"); var h = Hero.I; GameDev.At(x, z); yield return new WaitForSeconds(4); if (Car.all.Count == 0) { report = "no cars"; running = false; yield break; }
-            Anchor best = default; for (int a = 0; a < 360; a += 15) if (Rooftops.Find(h.Pos, Geo.FromYaw(a), out var c) && c.house && c.land.y - h.Pos.y > (best.on ? best.land.y - h.Pos.y : 2)) best = c; if (!best.on) { report = "no roof"; running = false; yield break; }
+            Anchor best = default; for (int a = 0; a < 360; a += 15) if (Rooftops.Find(h.Pos, Geo.FromYaw(a), out var c) && c.land.y - h.Pos.y > (best.on ? best.land.y - h.Pos.y : 2)) best = c; if (!best.on) { report = "no roof"; running = false; yield break; }
             // where they stand: on a pad one button drives and throws, the car goes first
             for (int i = 0; i < Mathf.Min(3, Car.all.Count); i++)
             {

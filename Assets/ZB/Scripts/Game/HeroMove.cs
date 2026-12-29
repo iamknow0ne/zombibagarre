@@ -59,7 +59,7 @@ namespace ZB.Play
             if (asked > .5f && speed < asked * kickOff) velocity = want * kickOff;
             float rate = asked < .1f ? slowDown : Vector3.Dot(velocity, want) < 0 ? speedUp * turnBoost : speed > asked + .3f ? slowDown * .6f : speedUp;
             velocity = Vector3.MoveTowards(velocity, want, rate * dt);
-            Face(wish, dt); if (OnRoof) velocity = Brinked(Slates(velocity)); if (Sprinting && speed > 4 && Aloft(wish.normalized, false)) return;
+            Face(wish, dt); if (OnRoof) velocity = Brinked(Slates(velocity)); if (Sprinting && (speed > 4 || OnRoof) && Aloft(wish.normalized, false)) return;
             if (Sprinting && speed > 4.5f && Nav.Over(Pos, wish.normalized, .75f, 1.25f, out var top, out var land)) StartVault(top, land);
         }
 

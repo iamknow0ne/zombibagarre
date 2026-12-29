@@ -12,7 +12,11 @@ namespace ZB.Play
         // Each town: eight waves, a warden in the fourth and the eighth, extraction, then the next town opens and this one can be held for ever.
         public const int TownWaves = 8;
         // The third town: false in everything that is published until it is ready. "-zbserres" opens it in a built app.
-        public static readonly bool Serres = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-zbserres") >= 0;
+#if ZB_WEB
+        public static readonly bool Serres = false;                                  // until it has been tried in a browser
+#else
+        public static readonly bool Serres = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-zbnoserres") < 0;
+#endif
         public static readonly District[] Districts =
         {
             new District { id = "saint-roch", boss = "warden", built = true }, new District { id = "port-des-cendres", boss = "dredger", level = 3, built = true },
