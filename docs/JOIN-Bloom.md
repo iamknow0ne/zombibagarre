@@ -19,6 +19,16 @@ Others: `arrive` 5.6 s (comes out of the soil; beats at .78, 2.24 and 4.48 s, th
 
 A blow keeps running if you start another `Act`, so wait for `Busy` to end, or use `stagger` and `reel` to break it on purpose.
 
+`sink` 1.5 s lets the ground have her; she then stays under until `rise` 2.6 s (lands at 1.17 s: first the flower shows, then all of her comes up). Move her between the two.
+
+## Her fight
+`Scripts/Game/Bloom.cs` (class `Bloom`, a `Boss` like `Warden` and `Dredge`; `BloomGround` in the same file keeps pods, sap and standing roots). Numbers are in `FoeKind` and at the top of the file.
+- Roots under where the hero is heading, through walls, never on ground she cannot reach; they stand a few seconds and scratch. Seeds land in a fan, lie .65 s, burst, and leave sap (`Hero.mired`). Brood: three, at most four alive. Sweep within 4.7 m. From above she does nothing while she is out of the picture: she walks, or sinks and comes up 5 to 7 m from the hero where the mark shows.
+- One rule for rounds, blades and blasts (`Bark`): the heart counts from the front only; everything else is bark, three tenths. Fire always bites.
+- Half health: `opening`. Then blows in pairs, roots three in a row, and after each pair `reel` for 2.1 s, double damage at the heart.
+- Try it: `gd.sh 'GameDev.Spawn bloom 1 9'`, then `gd.sh 'GameDev.Boss roots | three | seeds | brood | sweep | dive | spent'`. After a fight, `gd.sh 'get Bloom.report'` says how long it took and what hit.
+- In the workshop the town opens with `Temp/town.txt` = `les-serres`, written before play starts. `WorldRemote` slows the editor to 6 frames a second when nobody asks it anything: send it `wait 100000` before a bot run.
+
 ## Events on `bloom`
 - `Beat(name, index, position)`: every moment above when something lands. Hang sound, shake and damage on it.
 - `Footfall(position)`: a root sets down.

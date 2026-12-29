@@ -14,8 +14,10 @@ namespace ZB.Play
     public sealed class Bloom : Boss
     {
         enum Step { Arrive, Stalk, Roots, Seeds, Brood, Sweep, Sink, Under, Rise, Rest, Crack }
-        const float Claw = 1.65f, Arm = 5.2f, Wide = 112, Maw = 2.7f, Reach = 16;
-        Step step, last; int count, chain, pair, beat; float whole, away, diveWait, barked; Vector3 spot; bool under; readonly List<Foe> brood = new List<Foe>(6); readonly object seeds = new object(); readonly List<Vector3> beds = new List<Vector3>(8);
+        const float Claw = 1.85f, Arm = 5.4f, Wide = 112, Maw = 2.8f, Reach = 16;
+        // Set while tuning (gd.sh 'set Bloom.fierce 1.2'); what stands here is what the game plays.
+        static float bulk = 1, fierce = 1, sure = .42f, chase = 4.6f, shut = 1.05f, bare = 1.25f, spentBite = 2, haste = 1, tight = 3.4f, side = 3.3f;
+        Step step, last; int count, chain, pair, beat; float whole, away, diveWait, barked; Vector3 spot; bool under; readonly List<Foe> brood = new List<Foe>(6); readonly object seeds = new object(); readonly List<Vector3> beds = new List<Vector3>(8); readonly object flank = new object(); readonly Tell[] flanks = new Tell[2]; Vector3 across;
         ZB.Cast.BloomMother Rig => (body as ZB.Cast.FoeBody)?.bloom;
 
         protected override bool Idle => step == Step.Stalk; protected override string Ram => "sweep";
@@ -24,16 +26,23 @@ namespace ZB.Play
         // ---------- what the tests ask ----------
         static readonly string[] moves = { "roots", "seeds", "brood", "sweep", "rise" }; static readonly int[] thrown = new int[5], landed = new int[5]; static float began, broke, hurtBefore; public static string report = "";
         void Threw(int m, bool caught) { thrown[m]++; if (caught && (m == 1 || m == 2 || Hero.I.LastHurtLanded)) landed[m]++; }
+        static readonly Dictionary<string, float> from = new Dictionary<string, float>();
+        public override float Soak(float amount, ref Blow b)
+        {
+            float left = base.Soak(amount, ref b); if (left > 0) { string k = b.type + (b.limb == Limb.Chest ? "/heart" : "/bark") + (b.weapon == null ? "/thrown" : ""); from.TryGetValue(k, out float n); from[k] = n + left; } return left;
+        }
+        static float Taken => Run.wave < GameDev.perWave.Length ? GameDev.perWave[Run.wave] : Match.damageTaken;      // armour included, and what her brood does
         static void Report(string how)
         {
-            report = how + " after " + (Time.time - began).ToString("0") + " s, cage closed for " + ((broke > 0 ? broke : Time.time) - began).ToString("0") + " s, hero hurt " + (Match.damageTaken - hurtBefore).ToString("0") + ";"; for (int i = 0; i < 5; i++) report += " " + moves[i] + " " + landed[i] + "/" + thrown[i]; Debug.Log("BLOOM wave " + Run.wave + " " + Run.view + " " + report);
+            report = how + " after " + (Time.time - began).ToString("0") + " s, cage closed for " + ((broke > 0 ? broke : Time.time) - began).ToString("0") + " s, hero hurt " + (Taken - hurtBefore).ToString("0") + ";"; for (int i = 0; i < 5; i++) report += " " + moves[i] + " " + landed[i] + "/" + thrown[i]; report += "; taken"; foreach (var kv in from) report += " " + kv.Key + " " + kv.Value.ToString("0"); report += "; cards"; foreach (var c in Run.owned) report += " " + c.id; Debug.Log("BLOOM wave " + Run.wave + " " + Run.view + " " + report);
         }
 
         public override void Begin(FoeKind k, int seed, Vector3 at, float healthScale)
         {
-            base.Begin(k, seed, at, healthScale); step = Step.Arrive; last = Step.Rest; t = 3.2f; body.Act("arrive", 5.6f / t); count = chain = beat = 0; pair = 2; away = barked = 0; diveWait = 5; brood.Clear(); beds.Clear(); under = false; agent.baseOffset = 0;
-            began = Time.time + t; broke = 0; hurtBefore = Match.damageTaken; for (int i = 0; i < 5; i++) thrown[i] = landed[i] = 0; BloomGround.Ready();
+            base.Begin(k, seed, at, healthScale * bulk); damage *= fierce; step = Step.Arrive; last = Step.Rest; t = 3.2f; body.Act("arrive", 5.6f / t); count = chain = beat = 0; pair = 2; away = barked = 0; diveWait = 5; brood.Clear(); beds.Clear(); under = false; agent.baseOffset = 0;
+            began = Time.time + t; broke = 0; from.Clear(); hurtBefore = Taken; for (int i = 0; i < 5; i++) thrown[i] = landed[i] = 0; BloomGround.Ready(); BloomGround.Beats(this); if (Rig != null) Rig.Footfall = at => BloomGround.Sound("bloom_step", at, .9f, 5, .05f);
         }
+        public Vector3 HeartAt => Rig != null && Rig.heart ? Rig.heart.position : base.Chest; public float Bared => cracked ? 1 : Rig != null ? Rig.Bare : 0; public bool Second => cracked; public bool Gone => under || !Alive;
 
         public override void Think()
         {
@@ -50,8 +59,8 @@ namespace ZB.Play
                 case Step.Stalk:
                     Turn(to, 74); away = d > 12.5f || !Shown || !sees && d > 7 ? away + dt : Mathf.Max(0, away - dt * 2);
                     wantSpeed = d < 4.4f ? .2f : d > 9 || !Shown ? kind.rush : kind.speed * (Raging ? 1.25f : 1); if (t <= 0) Choose(d); break;
-                case Step.Roots: Turn(to, 46); if (t > .55f && Bed(Heading(t), out var next)) { spot = Vector3.MoveTowards(spot, next, 3.2f * dt); Tells.Aim(this, spot, Vector3.forward); } if (t <= 0) Rooted(); break;
-                case Step.Seeds: if (t <= 0) Sown(); break;
+                case Step.Roots: Turn(to, 46); if (t > sure && Bed(Heading(t), out var next)) { spot = Vector3.MoveTowards(spot, next, chase * dt); Tells.Aim(this, spot, Vector3.forward); Spread(); } if (t <= 0) Rooted(); break;
+                case Step.Seeds: Turn(to, 46); if (t <= 0) Sown(); break;
                 case Step.Brood: if (beat < 3 && whole - t >= whole * (.45f + .15f * beat)) Heave(); if (t <= whole * .1f) Done(); break;
                 case Step.Sweep: if (t > .3f) { Turn(to, 46); Tells.Aim(this, pos, face); } if (t <= 0) { Threw(3, Sweeps(Arm, Wide, "chain")); Done(); } break;
                 case Step.Sink: if (t <= 0) { step = Step.Under; under = true; t = .35f; agent.baseOffset = -6; } break;
@@ -73,7 +82,7 @@ namespace ZB.Play
         void Done()
         {
             last = step; Tells.Cancel(this); if (cracked && --pair <= 0) { Spent(returned ? 1.8f : 2.1f); return; }
-            open = false; step = Step.Rest; t = cracked ? .2f : returned ? .7f : 1; mind = Mind.Recover;
+            open = false; t = (last == Step.Seeds || cracked ? .15f : returned ? .5f : .75f) / haste; step = Step.Rest; mind = Mind.Recover;      // while the pods lie there, the next blow is already on its way
         }
         void Spent(float seconds)
         {
@@ -87,9 +96,9 @@ namespace ZB.Play
             if (!Shown || d > Reach) { t = .2f; return; }                                    // walk, or dive when the time comes
             count++; for (int i = brood.Count - 1; i >= 0; i--) if (!brood[i] || !brood[i].Alive) brood.RemoveAt(i);
             if (d < Arm - .5f && last != Step.Sweep) { step = Step.Sweep; Tell("sweep", Raging ? .95f : 1.08f); Tells.Fan(this, pos, face, Arm, Wide, t); return; }
-            int turn = count % 5; if (turn == 3 && last != Step.Brood && brood.Count < 3 && Horde.alive.Count < 11) { Brood(); return; }
+            int turn = count % 5; if (turn == 3 && last != Step.Brood && brood.Count < 3 && Horde.alive.Count < 13) { Brood(); return; }
             if ((turn == 2 || turn == 4 || last == Step.Roots && cracked) && sees && last != Step.Seeds) { Sow(); return; }
-            Root(Raging ? .95f : 1.1f, cracked ? 2 : returned ? 1 : 0);
+            Root(Raging ? .95f : 1.05f, cracked ? 2 : returned || count % 2 == 0 ? 1 : 0);
         }
 
         // Ground the hero can stand on and she can reach from below. No bed, no blow.
@@ -99,30 +108,36 @@ namespace ZB.Play
         // For looking at one thing at a time.
         public void Force(string what)
         {
-            Tells.Cancel(this); switch (what) { case "roots": Root(1.1f, 0); break; case "three": Root(.95f, 2); break; case "seeds": Sow(); break; case "brood": Brood(); break; case "sweep": step = Step.Sweep; Tell("sweep", 1.08f); Tells.Fan(this, pos, face, Arm, Wide, t); break; case "dive": Dive(); break; case "spent": Spent(3); break; case "stalk": Stalk(9); break; }
+            Tells.Cancel(this); Tells.Cancel(flank); switch (what) { case "roots": Root(1.1f, 0); break; case "three": Root(.95f, 2); break; case "seeds": Sow(); break; case "brood": Brood(); break; case "sweep": step = Step.Sweep; Tell("sweep", 1.08f); Tells.Fan(this, pos, face, Arm, Wide, t); break; case "dive": Dive(); break; case "spent": Spent(3); break; case "stalk": Stalk(9); break; }
         }
 
         // ---------- the roots ----------
         void Root(float seconds, int more)
         {
             if (!Bed(Heading(seconds), out spot) && !Bed(Hero.I.Pos, out spot)) { Stalk(.4f); return; }
-            step = Step.Roots; chain = more; Tell("roots", seconds); Tells.Disc(this, spot, Claw, t);
+            step = Step.Roots; chain = more; Tell("roots", seconds); Tells.Disc(this, spot, Claw, t); BloomGround.Sound("root_creep", spot, 1, 8); flanks[0] = flanks[1] = null;
+            // The last of a volley comes with one on either side: a line across the way one was going.
+            if (more > 0 && !lined) return; var h = Hero.I; var way = h.velocity.sqrMagnitude > 1 ? Geo.Flat(h.velocity).normalized : Geo.FlatDir(pos, h.Pos, face); across = new Vector3(way.z, 0, -way.x);
+            for (int i = 0; i < 2; i++) flanks[i] = Tells.Disc(flank, spot, Claw * .85f, t); Spread();
         }
+        static bool lined;                                                                 // for tests: every root of a volley has its two
+        void Spread() { for (int i = 0; i < 2; i++) { var f = flanks[i]; if (f == null) continue; if (Bed(spot + across * (i == 0 ? -side : side), out var p)) f.at = p; else { f.live = false; flanks[i] = null; } } }
         void Rooted()
         {
-            Tells.Cancel(this); float stay = Raging ? 4.5f : 3.4f; ZB.Cast.BloomMother.Erupt(spot, stay, .9f); Threw(0, Slam(spot, Claw, damage)); BloomGround.Thorn(spot, stay); Ev.Blast(spot, 1.3f, Dmg.Blunt); Cams.Bump(spot, 4, .5f);
-            if (chain > 0) Root(.9f, chain - 1); else Done();
+            Tells.Cancel(this); float stay = Raging ? 4.5f : 3.4f; ZB.Cast.BloomMother.Erupt(spot, stay, .9f); Threw(0, Slam(spot, Claw, damage)); BloomGround.Thorn(spot, stay); BloomGround.Boom("root_burst", spot, 1.3f); Cams.Bump(spot, 4, .5f);
+            for (int i = 0; i < 2; i++) { var f = flanks[i]; flanks[i] = null; if (f == null || f.owner != flank) continue; f.live = false; ZB.Cast.BloomMother.Erupt(f.at, stay, .75f); if (Slam(f.at, Claw * .85f, damage)) Threw(0, true); BloomGround.Thorn(f.at, stay); }
+            if (chain > 0) Root(.85f, chain - 1); else Done();
         }
 
         // ---------- the seeds ----------
-        void Sow()
-        {
-            step = Step.Seeds; Tell("seeds", Raging ? 1 : 1.15f); var aim = Heading(.9f); face = Geo.FlatDir(pos, aim, face); int n = Raging ? 7 : 5; float d = Mathf.Clamp(Geo.FlatDistance(pos, aim), 5, 13), apart = Mathf.Min(27, 3.8f / d * Mathf.Rad2Deg); beds.Clear();
-            for (int i = 0; i < n; i++) { var p = pos + Geo.FromYaw(Geo.Yaw(face) + (i - (n - 1) / 2f) * apart) * (d + (i % 2 == 0 ? -.4f : 1.9f)); if (!Bed(p, out p)) continue; beds.Add(p); Tells.Disc(seeds, p, BloomGround.Burst, t + BloomGround.Flight + BloomGround.Fuse); }
-        }
+        // The petals folding back are the first warning; the marks come when the pods leave, 1.4 s before the first bursts, and lie where one is going then.
+        void Sow() { step = Step.Seeds; Tell("seeds", Raging ? 1 : 1.15f); }
         void Sown()
         {
-            for (int i = 0; i < beds.Count; i++) { Vector3 from = pos + face * 1.4f + Vector3.up * 3.4f; if (Rig != null) Rig.Seed(i, beds.Count, 100, out from, out _); BloomGround.Pod(this, from, beds[i], damage * .75f, Raging ? 10 : 7.5f); }
+            var aim = Heading(BloomGround.Flight + BloomGround.Fuse); var way = Geo.FlatDir(pos, aim, face); int n = Raging ? 7 : 5; float d = Mathf.Clamp(Geo.FlatDistance(pos, aim), 4, 14), apart = Mathf.Min(27, tight / d * Mathf.Rad2Deg); beds.Clear();
+            for (int i = 0; i < n; i++) { var p = pos + Geo.FromYaw(Geo.Yaw(way) + (i - (n - 1) / 2f) * apart) * (d + (i % 2 == 0 ? 0 : i % 4 == 1 ? 2.4f : -2.2f)); if (Bed(p, out p)) beds.Add(p); }
+            BloomGround.Sound("pod_throw", HeartAt, 1, 8);
+            for (int i = 0; i < beds.Count; i++) { Vector3 from = pos + face * 1.4f + Vector3.up * 3.4f; if (Rig != null) Rig.Seed(i, beds.Count, 100, out from, out _); Tells.Disc(seeds, beds[i], BloomGround.Burst, BloomGround.Flight + BloomGround.Fuse); BloomGround.Pod(this, from, beds[i], damage * .8f, Raging ? 10 : 8); }
             beds.Clear(); Done();
         }
         public void Popped(bool caught) { Threw(1, caught); }
@@ -131,16 +146,16 @@ namespace ZB.Play
         void Brood() { step = Step.Brood; beat = 0; Tell("brood", 1.4f, "roar"); t = whole = t / FoeKind.Contact; }
         void Heave()
         {
-            beat++; Cams.Bump(pos, 5, .35f); if (beat == 1 && !Raging) return; if (brood.Count >= 4 || Horde.alive.Count >= Horde.Most) return;      // two, or three when she is angry
+            beat++; Cams.Bump(pos, 5, .35f); if (brood.Count >= 4 || Horde.alive.Count >= Horde.Most) return;      // three heaves, three of them
             for (int i = 0; i < 6; i++)
             {
                 var p = pos + Geo.FromYaw(Geo.Yaw(face) + (beat - 2) * 80 + Rng.Range(-35f, 35f) + i * 50) * Rng.Range(3f, 5f); if (!Nav.Sample(p, out p, 1) || Geo.FlatDistance(p, Hero.I.Pos) < 3.5f) continue;
-                var f = Waves.Extra(beat == 3 && Raging ? "runner" : "walker", p); if (!f) continue; brood.Add(f); f.Wake(); Ev.Impact(p, Vector3.up, Vector3.down, Surf.Dirt, Dmg.Blunt); Ev.Blast(p, .8f, Dmg.Blunt); Threw(2, true); break;
+                var f = Waves.Extra(beat == 3 || beat == 2 && Raging ? "runner" : "walker", p); if (!f) continue; brood.Add(f); f.Wake(); Ev.Impact(p, Vector3.up, Vector3.down, Surf.Dirt, Dmg.Blunt); BloomGround.Boom("root_burst", p, .8f, .6f); Threw(2, true); break;
             }
         }
 
         // ---------- under the ground ----------
-        void Dive() { step = Step.Sink; Tells.Cancel(this); t = 1.25f; mind = Mind.Charge; body.Act("sink", 1.5f / t); Ev.Voice(body, "attack"); }
+        void Dive() { step = Step.Sink; Tells.Cancel(this); t = 1.25f; mind = Mind.Charge; body.Act("sink", 1.5f / t); Ev.Voice(body, "attack"); BloomGround.Sound("root_sink", pos, 1, 8); }
         void Surface()
         {
             var h = Hero.I; var way = Run.view == View.Shoulder ? Cams.Forward : h.velocity.sqrMagnitude > 4 ? Geo.Flat(h.velocity).normalized : Geo.FlatDir(h.Pos, pos, h.facing); spot = pos; bool found = false;
@@ -149,10 +164,10 @@ namespace ZB.Play
                 var p = h.Pos + Quaternion.Euler(0, (i + 1) / 2 * (i % 2 == 0 ? -36 : 36), 0) * way * (pass == 0 ? 5.5f : 7.5f); if (!Nav.Sample(p, out p, 1.5f, kind.radius) || Geo.FlatDistance(p, h.Pos) < 3.6f || Mathf.Abs(p.y - h.Pos.y) > 1.2f || !Watched(p) || !Nav.Reaches(p, kind.radius)) continue; spot = p; found = true;
             }
             under = false; agent.baseOffset = 0; agent.Warp(spot); pos = spot; face = Geo.FlatDir(spot, h.Pos, face); transform.rotation = Quaternion.LookRotation(face);
-            step = Step.Rise; Tell("rise", 1.3f); Tells.Disc(this, spot, Maw, t); diveWait = Raging ? 7 : 9; away = 0;
+            step = Step.Rise; Tell("rise", 1.3f); Tells.Disc(this, spot, Maw, t); BloomGround.Sound("root_creep", spot, 1, 9); diveWait = Raging ? 7 : 9; away = 0;
         }
         
-        void Surfaced() { Tells.Cancel(this); Threw(4, Slam(pos, Maw, damage * 1.1f)); Ev.Blast(pos, 2.4f, Dmg.Blunt); Cams.Bump(pos, 7, .7f); last = Step.Rise; step = Step.Rest; t = Raging ? .9f : 1.2f; mind = Mind.Recover; }
+        void Surfaced() { Tells.Cancel(this); Threw(4, Slam(pos, Maw, damage * 1.1f)); BloomGround.Boom("root_burst", pos, 2.4f); Ev.Voice(body, "roar"); Cams.Bump(pos, 7, .7f); last = Step.Rise; step = Step.Rest; t = Raging ? .9f : 1.2f; mind = Mind.Recover; }
 
         // ---------- being hit ----------
         // One rule for rounds, blades and blasts: the heart is reached from the front; from anywhere else it is bark.
@@ -161,24 +176,24 @@ namespace ZB.Play
         protected override float Bite(ref Blow b)
         {
             if (b.type == Dmg.Fire) return cracked ? open ? 2.4f : 1.7f : 1.35f;
-            if (!Bark(b.limb, b.dir)) return cracked ? open ? 2 : 1.25f : .8f;
+            if (!Bark(b.limb, b.dir)) return cracked ? open ? spentBite : bare : shut;
             if (!b.periodic) { Ev.Impact(b.point, b.normal, b.dir, Surf.Wood, b.type); if (!cracked && (barked += b.amount) > 260 && barked < 9999) { barked = 99999; Ev.Note("Bark stops everything||L’écorce arrête tout", "The heart, between the ribs||Le cœur, entre les côtes"); } }
             return b.limb == Limb.Head ? .55f : .3f;
         }
         protected override void Crack()
         {
-            step = Step.Crack; t = 3; pair = 2; count = 0; last = Step.Rest; if (beds.Count > 0) { Tells.Cancel(seeds); beds.Clear(); } body.Act("opening", 4.4f / t); broke = Time.time; Ev.Note("The heart opens||Le cœur s’ouvre", "");
+            step = Step.Crack; t = 3; pair = 2; count = 0; last = Step.Rest; Tells.Cancel(flank); flanks[0] = flanks[1] = null; body.Act("opening", 4.4f / t); broke = Time.time; BloomGround.Sound("bloom_open", HeartAt, 1, 9, 0, 4.4f / 3); Ev.Note("The heart opens||Le cœur s’ouvre", "");
         }
-        public override void Fall(in Hit h) { if (beds.Count > 0) { Tells.Cancel(seeds); beds.Clear(); } agent.baseOffset = 0; BloomGround.Wither(); Report("fell"); base.Fall(h); }
+        public override void Fall(in Hit h) { Tells.Cancel(seeds); Tells.Cancel(flank); agent.baseOffset = 0; BloomGround.Wither(); Report("fell"); base.Fall(h); }
         public static void HeroFell() { if (Run.boss && Run.bossName == "bloom") Report("won"); }
     }
 
     // What she leaves on the ground, and what is still in the air: pods, sap that holds the feet, roots that stand and scratch.
     public sealed class BloomGround : MonoBehaviour
     {
-        public const float Burst = 1.45f, Flight = .75f, Fuse = .65f; const float Sap = 1.9f, Scratch = 1.15f;
-        struct Seed { public Bloom by; public GameObject look; public Vector3 from, to, spin; public float t, damage, stay; }
-        struct Patch { public Vector3 at; public float radius, left, tick; public bool thorns; public Tell mark; }
+        public const float Burst = 1.45f, Flight = .75f, Fuse = .65f; const float Sap = 2.1f, Scratch = 1.2f;
+        struct Seed { public Bloom by; public GameObject look; public Vector3 from, to, spin; public float t, damage, stay; public bool lies; }
+        struct Patch { public Vector3 at; public float radius, left, tick; public bool thorns, sank; public Tell mark; }
         static BloomGround I; static readonly List<Seed> seeds = new List<Seed>(16); static readonly List<Patch> patches = new List<Patch>(16); static readonly Stack<GameObject> spare = new Stack<GameObject>(); static readonly object key = new object();
 
         public static void Ready() { if (!I) { I = new GameObject("bloom ground").AddComponent<BloomGround>(); Ev.HeroDied -= Bloom.HeroFell; Ev.HeroDied += Bloom.HeroFell; } Clear(); }
@@ -186,6 +201,24 @@ namespace ZB.Play
         static void Clear() { for (int i = seeds.Count - 1; i >= 0; i--) Drop(i); for (int i = patches.Count - 1; i >= 0; i--) Lift(i); }
         static void Drop(int i) { var g = seeds[i].look; if (g) { g.SetActive(false); spare.Push(g); } seeds.RemoveAt(i); }
         static void Lift(int i) { var m = patches[i].mark; if (m != null && m.owner == key) m.live = false; patches.RemoveAt(i); }
+
+        // ---------- what one hears ----------
+        // Quiet where a build has no such sound. Boom is a blow out of the earth: dust and her own noise, or, without it, the one the others make.
+        public static void Sound(string name, Vector3 at, float loud = 1, int priority = 7, float gap = 0, float pitch = 1) { if (ZB.Audio.Mixer.I && ZB.Audio.Bank.Has(name)) ZB.Audio.Mixer.I.Play(name, at, loud, ZB.Audio.Group.Effects, priority, .05f, gap, 0, 0, pitch); }
+        public static void Boom(string name, Vector3 at, float radius, float loud = 1) { if (ZB.Audio.Mixer.I && ZB.Audio.Bank.Has(name)) { Fx.Slam(at, radius); Sound(name, at, loud, 8); } else Ev.Blast(at, radius, Dmg.Blunt); }
+        // Her heart: slow behind the ribs, twice as fast in the open, and gone while she is under the ground.
+        static readonly ZB.Audio.Voice[] beat = new ZB.Audio.Voice[2]; static Bloom heart;
+        public static void Beats(Bloom of)
+        {
+            Hush(); heart = of; var mix = ZB.Audio.Mixer.I; if (!mix || !of) return;
+            for (int i = 0; i < 2; i++) { var c = ZB.Audio.Beds.Loop(i == 0 ? "bloom_heart" : "bloom_heart2"); if (c) beat[i] = mix.Hold(c, ZB.Audio.Group.Effects, .25f, 26); }
+        }
+        static void Hush() { heart = null; for (int i = 0; i < 2; i++) { if (beat[i] != null && ZB.Audio.Mixer.I) ZB.Audio.Mixer.I.Release(beat[i]); beat[i] = null; } }
+        static void Listen(float dt)
+        {
+            if (!heart || !heart.Alive || !heart.gameObject.activeInHierarchy) { if (heart) Hush(); return; }
+            for (int i = 0; i < 2; i++) { var v = beat[i]; if (v == null || !v.s) continue; v.s.transform.position = heart.HeartAt; float want = heart.Gone || heart.Second != (i == 1) ? 0 : .5f + .5f * heart.Bared; v.level = Mathf.MoveTowards(v.level, want, dt * 1.5f); }
+        }
 
         public static void Pod(Bloom by, Vector3 from, Vector3 to, float damage, float stay)
         {
@@ -202,12 +235,12 @@ namespace ZB.Play
 
         void Update()
         {
-            var h = Hero.I; if (!h || Run.phase == "menu") { Clear(); return; } float dt = Time.deltaTime; if (dt <= 0 || Horde.frozen) return;
-            for (int i = seeds.Count - 1; i >= 0; i--) { var s = seeds[i]; s.t += dt; seeds[i] = s; if (!Fly(s)) continue; Pop(s, h); Drop(i); }
+            var h = Hero.I; if (!h || Run.phase == "menu") { Clear(); Hush(); return; } float dt = Time.deltaTime; if (dt <= 0) return; Listen(dt); if (Horde.frozen) return;
+            for (int i = seeds.Count - 1; i >= 0; i--) { var s = seeds[i]; s.t += dt; if (!s.lies && s.t >= Flight) { s.lies = true; Sound("pod_land", s.to, .9f, 5, .03f); } seeds[i] = s; if (!Fly(s)) continue; Pop(s, h); Drop(i); }
             for (int i = patches.Count - 1; i >= 0; i--)
             {
-                var p = patches[i]; p.left -= dt; p.tick -= dt; if (p.left <= 0 || p.mark.owner != key) { Lift(i); continue; }
-                if (p.tick <= 0 && h.Alive && !h.Untouchable && Geo.FlatDistance(h.Pos, p.at) < p.radius && Mathf.Abs(h.Pos.y - p.at.y) < .8f) { p.tick = .3f; if (p.thorns) h.Seep(3, Dmg.Blunt); else h.mired = .35f; }
+                var p = patches[i]; p.left -= dt; p.tick -= dt; if (p.thorns && !p.sank && p.left < .1f) { p.sank = true; Sound("root_sink", p.at, .8f, 4, .05f); } if (p.left <= 0 || p.mark.owner != key) { Lift(i); continue; }
+                if (p.tick <= 0 && h.Alive && !h.Untouchable && Geo.FlatDistance(h.Pos, p.at) < p.radius && Mathf.Abs(h.Pos.y - p.at.y) < .8f) { p.tick = .3f; if (p.thorns) h.Seep(4, Dmg.Blunt); else h.mired = .35f; }
                 patches[i] = p;
             }
         }
@@ -220,7 +253,7 @@ namespace ZB.Play
         static void Pop(in Seed s, Hero h)
         {
             bool caught = h.Alive && Geo.FlatDistance(h.Pos, s.to) < Burst && Mathf.Abs(h.Pos.y - s.to.y) < 1.4f; if (caught) { var way = Geo.FlatDir(s.to, h.Pos, h.facing); bool safe = h.Untouchable; h.Hurt(new Hit { amount = s.damage, force = 120, type = Dmg.Blunt, point = h.Pos + Vector3.up * .6f, dir = way, normal = -way, weapon = "", by = s.by ? s.by.body : null }); caught = !safe && h.LastHurtLanded; } if (s.by) s.by.Popped(caught);
-            Ev.Blast(s.to, 1.2f, Dmg.Blunt); Ev.Impact(s.to, Vector3.up, Vector3.down, Surf.Flesh, Dmg.Blunt);
+            Boom("pod_burst", s.to, 1.2f, .9f); Ev.Impact(s.to, Vector3.up, Vector3.down, Surf.Flesh, Dmg.Blunt);
             for (int i = 0; i < 16; i++) { var o = Geo.FromYaw(Rng.Range(0f, 360f)); FxDust.Emit(i % 5 == 0 ? Puff.Glow : Puff.Drop, s.to + Vector3.up * .3f, o * Rng.Range(1.5f, 4.5f) + Vector3.up * Rng.Range(1.5f, 4.5f), i % 5 == 0 ? .16f : Rng.Range(.03f, .08f), Rng.Range(.35f, .8f), new Color(.95f, .62f, .14f, .9f)); }
             ZB.Cast.SapDrop.Fall(s.to, Sap * 1.9f, s.stay); Lay(s.to, Sap, s.stay, false);
         }

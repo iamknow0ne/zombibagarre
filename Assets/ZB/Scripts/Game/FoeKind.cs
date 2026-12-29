@@ -27,7 +27,7 @@ namespace ZB.Play
             Add(new FoeKind { id = "armored", name = "Armoured", health = 185, damage = 18, speed = 1.9f, rush = 3.1f, poise = 95, windup = .62f, lunge = 1.35f, reach = .85f, recover = .7f, wait = 1.3f, score = 300, mass = 1.8f, radius = .38f, xp = 18, coins = 6 });
             Add(new FoeKind { id = "volatile", name = "Volatile", health = 55, damage = 24, speed = 3.0f, rush = 5.6f, poise = 45, windup = .65f, reach = 1.3f, recover = 9, wait = 9, score = 200 });
             Add(new FoeKind { id = "dredger", name = "The Dredger", health = 6400, damage = 32, speed = 1.7f, rush = 3.5f, poise = 9999, windup = 1.15f, reach = 3.1f, recover = 1.8f, wait = .5f, score = 3200, mass = 9, radius = 1.1f, elite = true, boss = true, xp = 230, coins = 90 });
-            Add(new FoeKind { id = "bloom", name = "The Bloom Mother", health = 6000, damage = 30, speed = 1.5f, rush = 2.4f, poise = 9999, windup = 1.1f, reach = 5, recover = 1.8f, wait = .5f, score = 3800, mass = 9, radius = 1.1f, elite = true, boss = true, xp = 280, coins = 110 });
+            Add(new FoeKind { id = "bloom", name = "The Bloom Mother", health = 5600, damage = 30, speed = 1.5f, rush = 2.4f, poise = 9999, windup = 1.1f, reach = 5, recover = 1.8f, wait = .5f, score = 3800, mass = 9, radius = 1.1f, elite = true, boss = true, xp = 280, coins = 110 });
             Add(new FoeKind { id = "warden", name = "The Bell Warden", health = 5000, damage = 30, speed = 1.9f, rush = 2.7f, poise = 9999, windup = 1.1f, reach = 3, recover = 1.8f, wait = .5f, score = 2500, mass = 8, radius = 1.05f, elite = true, boss = true, xp = 180, coins = 70 });
         }
         // Bodies the cast does not have yet are lent by another (see Join).
