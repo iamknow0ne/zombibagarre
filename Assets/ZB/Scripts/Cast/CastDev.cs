@@ -35,12 +35,16 @@ namespace ZB.Cast
             {   // a sodium lamp ahead, cold moon from behind, a red sign to one side
                 L(LightType.Spot, new Vector3(-2.6f, 5.2f, 2.2f), new Vector3(0, 0, 0), 300, new Color(1, .68f, .38f), 14, 110); L(LightType.Directional, Vector3.zero, new Vector3(.45f, -.8f, 1f), 1.6f, new Color(.60f, .74f, 1)); L(LightType.Spot, new Vector3(4.5f, 2.6f, -1.5f), new Vector3(0, 1, 0), 26, new Color(1, .20f, .12f), 10, 80); L(LightType.Spot, new Vector3(-4.8f, 2.5f, -3f), new Vector3(0, 1.1f, 0), 24, new Color(.35f, 1, .65f), 10, 80);
             }
+            else if (light == "tall")
+            {   // for giants: a low sun through cloud, cold sky behind, nothing that sits at the height of a street lamp
+                L(LightType.Directional, Vector3.zero, new Vector3(.75f, -.62f, -.7f), 4.2f, new Color(1, .86f, .68f)); L(LightType.Directional, Vector3.zero, new Vector3(-.7f, -.45f, .75f), 3.4f, new Color(.55f, .72f, 1)).shadows = LightShadows.None; L(LightType.Directional, Vector3.zero, new Vector3(-.9f, -.2f, -.3f), .5f, new Color(.6f, .85f, .7f)).shadows = LightShadows.None;
+            }
             else { L(LightType.Directional, Vector3.zero, new Vector3(.55f, -.75f, -.6f), 9, new Color(1, .95f, .88f)); L(LightType.Directional, Vector3.zero, new Vector3(-.7f, -.25f, -.35f), 2.2f, new Color(.7f, .82f, 1)).shadows = LightShadows.None; L(LightType.Directional, Vector3.zero, new Vector3(-.3f, -.5f, 1), 5f, new Color(.95f, .97f, 1)).shadows = LightShadows.None; }
             var v = set.AddComponent<Volume>(); v.isGlobal = true; v.priority = 40; var p = v.profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            var env = p.Add<VisualEnvironment>(true); env.skyType.Override((int)SkyType.Gradient); env.skyAmbientMode.Override(SkyAmbientMode.Dynamic); var sky = p.Add<GradientSky>(true); float k = night ? .055f : 1.1f; sky.top.Override(new Color(.45f, .55f, .75f) * k); sky.middle.Override(new Color(.42f, .45f, .52f) * k); sky.bottom.Override(new Color(.20f, .19f, .19f) * k);
-            var ex = p.Add<Exposure>(true); ex.mode.Override(ExposureMode.Fixed); ex.fixedExposure.Override(night ? -2.3f : .3f); var tm = p.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES); p.Add<Bloom>(true).intensity.Override(.12f); p.Add<MotionBlur>(true).intensity.Override(0);
+            var env = p.Add<VisualEnvironment>(true); env.skyType.Override((int)SkyType.Gradient); env.skyAmbientMode.Override(SkyAmbientMode.Dynamic); var sky = p.Add<GradientSky>(true); float k = night ? .055f : light == "tall" ? .28f : 1.1f; sky.top.Override(new Color(.45f, .55f, .75f) * k); sky.middle.Override(new Color(.42f, .45f, .52f) * k); sky.bottom.Override(new Color(.20f, .19f, .19f) * k);
+            var ex = p.Add<Exposure>(true); ex.mode.Override(ExposureMode.Fixed); ex.fixedExposure.Override(night ? -2.3f : light == "tall" ? -.5f : .3f); var tm = p.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES); p.Add<Bloom>(true).intensity.Override(.12f); p.Add<MotionBlur>(true).intensity.Override(0);
             var ao = p.Add<ScreenSpaceAmbientOcclusion>(true); ao.intensity.Override(1.1f); ao.radius.Override(.6f); var sh = p.Add<HDShadowSettings>(true); sh.maxShadowDistance.Override(40); if (night) { var r = p.Add<ScreenSpaceReflection>(true); r.enabled.Override(true); }
-            CastSystem.devWet = night ? .85f : 0; var cg = new GameObject("cam"); cg.transform.SetParent(set.transform); cam = cg.AddComponent<Camera>(); cam.allowHDR = true; cam.nearClipPlane = .05f; cam.farClipPlane = 120; var hd = cg.AddComponent<HDAdditionalCameraData>(); hd.antialiasing = HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing; hd.TAAQuality = HDAdditionalCameraData.TAAQualityLevel.High; hd.clearColorMode = HDAdditionalCameraData.ClearColorMode.Color; hd.backgroundColorHDR = night ? new Color(.010f, .013f, .02f) : new Color(.16f, .165f, .175f); cam.enabled = false; return light;
+            CastSystem.devWet = night ? .85f : light == "tall" ? .4f : 0; var cg = new GameObject("cam"); cg.transform.SetParent(set.transform); cam = cg.AddComponent<Camera>(); cam.allowHDR = true; cam.nearClipPlane = .05f; cam.farClipPlane = 120; var hd = cg.AddComponent<HDAdditionalCameraData>(); hd.antialiasing = HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing; hd.TAAQuality = HDAdditionalCameraData.TAAQualityLevel.High; hd.clearColorMode = HDAdditionalCameraData.ClearColorMode.Color; hd.backgroundColorHDR = night ? new Color(.010f, .013f, .02f) : new Color(.16f, .165f, .175f); cam.enabled = false; return light;
         }
 
         // ---- cameras: the two the game has, and a portrait lens ----
@@ -103,18 +107,18 @@ namespace ZB.Cast
         }
         static void Run(float seconds, System.Action<float> each = null) { for (float t = 0; t < seconds; t += 1 / 60f) { each?.Invoke(t); CastSystem.Step(1 / 60f); } }
 
-        static bool Big(string names) { return names.Contains("warden") || names.Contains("dredger"); }
+        static bool Big(string names) { return names.Contains("warden") || names.Contains("dredger") || names.Contains("bloom"); }
         // LineUp night front "postman suit:runner rook"
         public static IEnumerator LineUp(string light, string view, string names)
         {
             Studio(light); Clear(); var l = names.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries); float gap = Big(names) ? 2.6f : view == "top" ? 1.5f : .95f;
             for (int i = 0; i < l.Length; i++) { var t = l[i].Split('@'); Bring(t[0], i + 1, new Vector3((i - (l.Length - 1) / 2f) * gap, 0, 0), t.Length > 1 ? float.Parse(t[1]) : 0); }   // name@degrees turns someone round
-            Run(.6f); yield return null; Look(view, Big(names) ? Vector3.up : Vector3.zero, 0, view == "top" ? 1 : l.Length > 6 ? l.Length / 6.3f : Mathf.Max(Big(names) ? 3 : 1, l.Length / 3.6f)); yield return l.Length > 6 && view != "top" ? Snap("lineup_" + light + "_" + view, 1600, 520) : Snap("lineup_" + light + "_" + view);
+            Run(.6f); yield return null; Look(view, names.Contains("bloom") && view != "top" ? Vector3.up * 2.2f : Big(names) ? Vector3.up : Vector3.zero, 0, view == "top" ? 1 : l.Length > 6 ? l.Length / 6.3f : Mathf.Max(names.Contains("bloom") ? 4.6f : Big(names) ? 3 : 1, l.Length / 3.6f)); yield return l.Length > 6 && view != "top" ? Snap("lineup_" + light + "_" + view, 1600, 520) : Snap("lineup_" + light + "_" + view);
         }
         // Close day head "postman" 20
         public static IEnumerator Close(string light, string part, string who, float yaw = 0, float far = 1)
         {
-            Studio(light); Clear(); var b = Bring(who, 1, Vector3.zero, 0); if (part == "lamp") b.Act("open"); Run(part == "lamp" ? 1.2f : .5f); yield return null; var t = part == "head" ? b.head.position + Vector3.up * .07f : part == "hand" ? b.handR.position : part == "handL" ? b.handL.position : part == "lamp" ? ((FoeBody)b).dredger.lamp.position : part == "feet" ? new Vector3(0, .15f, 0) : b.chest.position; Look("portrait", t, yaw, far); yield return Snap("close_" + part + "_" + who.Replace(':', '_'), 1200, 900);
+            Studio(light); Clear(); var b = Bring(who, 1, Vector3.zero, 0); if (part == "lamp") b.Act("open"); Run(part == "lamp" ? 1.2f : .5f); yield return null; var t = part == "head" ? b.head.position + Vector3.up * .07f : part == "hand" ? b.handR.position : part == "handL" ? b.handL.position : part == "heart" ? ((FoeBody)b).bloom.heart.position : part == "lamp" ? ((FoeBody)b).dredger.lamp.position : part == "feet" ? new Vector3(0, .15f, 0) : b.chest.position; Look("portrait", t, yaw, far); yield return Snap("close_" + part + "_" + who.Replace(':', '_'), 1200, 900);
         }
 
         // Strip day side walker 3 attack 10

@@ -100,7 +100,7 @@ def write(c, slices, lookmeta=None):
         if p.W.shape[1] < total: p.W = np.concatenate([p.W, np.zeros((len(p.V), total - p.W.shape[1]))], 1)
     ao = shade(c.parts); ground = getattr(c, 'ground', None); ground = min(p.V[:, 1].min() for p in c.parts) if ground is None else ground; M = np.array([-1., 1, 1])
     A = {k: [] for k in ('pos', 'nor', 'uv0', 'uv1', 'uv2', 'col', 'bi', 'bw')}; I = [[], []]; base = 0
-    limb = np.array([limbof(i) for i in range(len(NAMES))] + [3 if n[:4] == 'tail' else 1 for n, _, _ in extra])
+    limb = np.array([limbof(i) for i in range(len(NAMES))] + [getattr(c, 'limbs', {}).get(n.rstrip('0123456789'), 3 if n[:4] == 'tail' else 1) for n, _, _ in extra])
     for p, a in zip(c.parts, ao):
         N = mh.normals(p.V, p.F); key = {}; vi, ti = [], []; F = []
         for f, t in zip(p.F, p.FT):

@@ -210,4 +210,5 @@ def strands(c):
 
 def warden_look(): import warden; return warden.warden_look()
 def dredger_look(): import dredger; return dredger.dredger_look()
-HEROES = dict(rook=rook_look, saint=saint_look, torque=torque_look, vesper=vesper_look, warden=warden_look, dredger=dredger_look)
+def bloom_look(): import bloom; return bloom.bloom_look()
+HEROES = dict(rook=rook_look, saint=saint_look, torque=torque_look, vesper=vesper_look, warden=warden_look, dredger=dredger_look, bloom=bloom_look)

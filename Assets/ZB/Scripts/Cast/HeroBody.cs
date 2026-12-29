@@ -302,7 +302,7 @@ namespace ZB.Cast
             var l = p.look; var done = new HashSet<int>(); var all = new List<Sway>();
             for (int i = 0; i < l.extraNames.Length; i++)
             {
-                int b = Rig.Count + i; if (done.Contains(b) || l.extraNames[i].StartsWith("rope") || l.extraNames[i].StartsWith("flap") || l.extraNames[i] == "lamp") continue; var c = new List<int> { b }; done.Add(b); for (int j = i + 1; j < l.extraNames.Length; j++) if (l.extraParents[j] == c[c.Count - 1]) { c.Add(Rig.Count + j); done.Add(Rig.Count + j); }
+                int b = Rig.Count + i; if (done.Contains(b) || l.extraNames[i].StartsWith("rope") || l.extraNames[i].StartsWith("flap") || l.extraNames[i] == "lamp" || l.id == "bloom" && !l.extraNames[i].StartsWith("vine")) continue; var c = new List<int> { b }; done.Add(b); for (int j = i + 1; j < l.extraNames.Length; j++) if (l.extraParents[j] == c[c.Count - 1]) { c.Add(Rig.Count + j); done.Add(Rig.Count + j); }
                 string n = l.extraNames[i]; bool tail = n.StartsWith("tail"); all.Add(new Sway { bones = c.ToArray(), at = new Vector3[c.Count], vel = new Vector3[c.Count], cloth = tail, stiff = tail ? 38 : n.StartsWith("kit") ? 160 : 34, damp = tail ? 5.5f : n.StartsWith("kit") ? 14 : 5, heavy = tail ? 7 : 6 });
             }
             return all.ToArray();

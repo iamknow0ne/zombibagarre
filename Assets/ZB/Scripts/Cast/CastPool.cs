@@ -21,6 +21,7 @@ namespace ZB.Cast
             ["armored"] = new Kind { looks = new[] { "riot", "soldier" }, scale = 1.02f, width = 1.15f, uniform = true, tatter = .5f, crooked = .6f },
             ["volatile"] = new Kind { looks = new[] { "swollen", "blister" }, scale = 1.08f, width = 1.25f, glow = 1, glowColour = Ember, nerves = 2, blood = .6f },
             ["warden"] = new Kind { looks = new[] { "warden" }, scale = 2.05f, width = 1.5f, heavy = true, uniform = true, crooked = .25f, nerves = .4f, tatter = .9f, blood = .8f, sick = .8f, eyes = 1.4f, glow = .07f, glowColour = Ember },
+            ["bloom"] = new Kind { looks = new[] { "bloom" }, scale = 2.25f, width = 1.7f, heavy = true, uniform = true, crooked = 0, nerves = 0, tatter = .5f, blood = .2f, sick = .8f, eyes = .4f, glow = .02f, glowColour = Ember },
             ["dredger"] = new Kind { looks = new[] { "dredger" }, scale = 2.1f, width = 1.7f, heavy = true, uniform = true, crooked = .1f, nerves = .4f, tatter = .6f, blood = .25f, sick = 1, eyes = 1, glow = .02f, glowColour = Ember },
         };
 
@@ -60,8 +61,8 @@ namespace ZB.Cast
         public static IEnumerator Warm(int perLook = 2)
         {
             CastSystem.Ready(); Gore.Warm(); yield return null; var done = new HashSet<string>();
-            bool port = (theme != "" ? theme : Run.town) == "port-des-cendres"; foreach (var kv in Kinds) if (kv.Key != (port ? "warden" : "dredger")) foreach (var l in Looks(kv.Key))   // each town warms its own boss
-            { if (!done.Add(l)) continue; Wardrobe.Look(l); yield return null; int n = l == "warden" || l == "dredger" ? 1 : Looks(kv.Key).Length > 6 ? perLook : perLook * 2 + 1; for (int i = free.TryGetValue(l, out var ready) ? ready.Count : 0; i < n; i++)   // rare looks turn up more often each; asked again after a journey, it only adds who is missing
+            string here = theme != "" ? theme : Run.town, master = here == "port-des-cendres" ? "dredger" : here == "les-serres" ? "bloom" : "warden"; foreach (var kv in Kinds) if (kv.Key == master || kv.Key != "warden" && kv.Key != "dredger" && kv.Key != "bloom") foreach (var l in Looks(kv.Key))   // each town warms its own boss
+            { if (!done.Add(l)) continue; Wardrobe.Look(l); yield return null; int n = l == master ? 1 : Looks(kv.Key).Length > 6 ? perLook : perLook * 2 + 1; for (int i = free.TryGetValue(l, out var ready) ? ready.Count : 0; i < n; i++)   // rare looks turn up more often each; asked again after a journey, it only adds who is missing
                 { Return(FoeBody.Make(Wardrobe.Look(l), 0)); yield return null; } }
         }
 

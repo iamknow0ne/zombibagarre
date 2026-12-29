@@ -186,7 +186,7 @@ void CastSurf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV0, 
         float4 lp = zbRow(Row, 52);   // a lamp inside the body lights what is around it, as strongly by day as by night
         if (lp.w > .01) { float3 to = lp.xyz - rest; float q = dot(to, to); Emis += gc.rgb * (alb + .03) * lp.w * 7 / (1 + q * 150) * saturate(1.15 - q * 7) * GetInverseCurrentExposureMultiplier(); }
     }
-    if (r1.w > .01 && kind == K_EYE) { float4 lp = zbRow(Row, 52); float3 to = lp.xyz - rest; if (lp.w > .01 && dot(to, to) < .02) Emis += (zbRow(Row, 51).rgb + .01) * lp.w * .85 * GetInverseCurrentExposureMultiplier(); }
+    if (r1.w > .01 && kind == K_EYE) { float4 lp = zbRow(Row, 52); float3 to = lp.xyz - rest; float reach = max(.14, zbRow(Row, 53).x); if (lp.w > .01 && dot(to, to) < reach * reach) Emis += (zbRow(Row, 51).rgb + .01) * lerp(1, c.rgb * c.rgb * 1.5, step(.15, reach)) * lp.w * .85 * GetInverseCurrentExposureMultiplier(); }
     // ---- charred, frozen, electrified ----
     if (r1.x > .01)
     {
