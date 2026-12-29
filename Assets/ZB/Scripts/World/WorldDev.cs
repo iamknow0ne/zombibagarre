@@ -83,6 +83,7 @@ namespace ZB
             string dots = ""; if (still != "") { var t = new Texture2D(2, 2); t.LoadImage(System.IO.File.ReadAllBytes("Captures/" + still + ".jpg")); int k = 0; var px = t.GetPixels32(); foreach (var c in px) if (c.r > 70 && c.b > 70 && c.g < c.r / 3 && c.g < c.b / 3) k++; dots = $", {100f * k / px.Length:0.0}% of the still is magenta"; Object.Destroy(t); }
             return $"{n} materials asked, {(bad.Count == 0 ? "all sound" : string.Join(" | ", bad.Take(12)))}{dots}";
         }
+        public static string Tufts(bool cull) { var l = Object.FindObjectsByType<LODGroup>(FindObjectsSortMode.None); foreach (var g in l) g.enabled = cull; return l.Length + " groups " + (cull ? "cull" : "always drawn"); }
         // Which shapes cost most: triangles of one, how many stand about, all together.
         public static string Heavy(int n = 24) { long all = 0; var by = new Dictionary<string, (long one, int count)>(); foreach (var f in Town.I.GetComponentsInChildren<MeshFilter>()) { var m = f.sharedMesh; if (!m) continue; long t = 0; for (int i = 0; i < m.subMeshCount; i++) t += m.GetIndexCount(i) / 3; by.TryGetValue(m.name, out var q); by[m.name] = (System.Math.Max(t, q.one), q.count + 1); all += t; } return $"{all / 1000}k in {by.Values.Sum(x => x.count)}: " + string.Join(", ", by.OrderByDescending(x => x.Value.one * x.Value.count).Take(n).Select(x => $"{x.Key} {x.Value.one}x{x.Value.count}")); }
 

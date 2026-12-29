@@ -34,7 +34,7 @@ namespace ZB
         public static Thing Make(string name, Transform parent, Vector3 at, float yaw, float scale)
         {
             if (!defs.TryGetValue(name, out var d)) { defs[name] = d = new Def { part = name, way = Way.Fixed, ghost = false }; }
-            var part = Kit.Get(d.part, (int)(at.x * 7 + at.z * 13)); if (part == null) return null; var g = Kit.Put(part, parent, at, Quaternion.Euler(0, yaw, 0), Vector3.one * scale * d.scale, !Small.Contains(name)); g.name = name; if (d.ghost) return null; g.layer = Layer.Prop; var b = part.mesh.bounds;
+            var part = Kit.Get(d.part, (int)(at.x * 7 + at.z * 13)); if (part == null) return null; var g = Kit.Put(part, parent, at, Quaternion.Euler(0, yaw, 0), Vector3.one * scale * d.scale, !Small.Contains(name)); g.name = name; if (Garden.I && Small.Contains(name)) { var lod = g.AddComponent<LODGroup>(); lod.SetLODs(new[] { new LOD(.024f * QualitySettings.lodBias, new[] { g.GetComponent<Renderer>() }) }); lod.RecalculateBounds(); } /* tufts and ferns need not be drawn across the whole garden */ if (d.ghost) return null; g.layer = Layer.Prop; var b = part.mesh.bounds;
             if (d.post) { var c = g.AddComponent<CapsuleCollider>(); c.radius = .2f; c.height = b.size.y; c.center = Vector3.up * b.size.y / 2; } else if (d.shape) { var c = g.AddComponent<MeshCollider>(); c.sharedMesh = part.mesh; } else { var c = g.AddComponent<BoxCollider>(); c.center = b.center; c.size = Vector3.Max(b.size - new Vector3(.04f, 0, .04f), Vector3.one * .08f); }
             var t = g.AddComponent<Thing>(); t.def = d; t.health = d.health; t.rs = new[] { g.GetComponent<Renderer>() }; All.Add(t); return t;
         }
