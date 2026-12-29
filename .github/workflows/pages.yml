@@ -39,6 +39,8 @@ jobs:
           echo '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=../classic/retro/play.html"><a href="../classic/retro/play.html">Night Shift</a>' > site/retro/play.html
           cp dist/retro/zombie-bagarre.sfc site/retro/ 2>/dev/null || true
           du -sh site
+      - name: Keep arcade Cloud pairing and installation in the Unity site
+        run: python3 .github/arcade/prepare.py site
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: site
