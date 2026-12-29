@@ -61,7 +61,7 @@ namespace ZB.Cast
         {
             CastSystem.Ready(); Gore.Warm(); yield return null; var done = new HashSet<string>();
             bool port = (theme != "" ? theme : Run.town) == "port-des-cendres"; foreach (var kv in Kinds) if (kv.Key != (port ? "warden" : "dredger")) foreach (var l in Looks(kv.Key))   // each town warms its own boss
-            { if (!done.Add(l)) continue; Wardrobe.Look(l); yield return null; int n = l == "warden" || l == "dredger" ? 1 : Looks(kv.Key).Length > 6 ? perLook : perLook * 2 + 1; for (int i = 0; i < n; i++)   // rare looks turn up more often each
+            { if (!done.Add(l)) continue; Wardrobe.Look(l); yield return null; int n = l == "warden" || l == "dredger" ? 1 : Looks(kv.Key).Length > 6 ? perLook : perLook * 2 + 1; for (int i = free.TryGetValue(l, out var ready) ? ready.Count : 0; i < n; i++)   // rare looks turn up more often each; asked again after a journey, it only adds who is missing
                 { Return(FoeBody.Make(Wardrobe.Look(l), 0)); yield return null; } }
         }
 

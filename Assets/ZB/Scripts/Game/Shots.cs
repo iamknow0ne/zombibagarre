@@ -55,7 +55,7 @@ namespace ZB.Play
                 var f = Combat.FoeOf(hits[i].collider); if (!f || !f.Alive || passed.Contains(f)) continue;
                 var h = hits[i]; if (h.distance <= 0) { h.point = hits[i].collider.bounds.ClosestPoint(from); h.normal = -dir; }
                 var limb = Combat.LimbOf(h.collider); int at = line.FindIndex(x => x.foe == f);
-                if (at < 0) line.Add((f, h, limb)); else if (Vital(limb) > Vital(line[at].limb)) line[at] = (f, h, limb);
+                if (at < 0) line.Add((f, h, limb)); else if (f is Dredge d ? d.Rather(limb, line[at].limb) : Vital(limb) > Vital(line[at].limb)) line[at] = (f, h, limb);
             }
         }
         static int Vital(Limb l) { return l == Limb.Head ? 3 : l == Limb.Chest || l == Limb.Belly ? 2 : 1; }

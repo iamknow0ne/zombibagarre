@@ -18,7 +18,7 @@ namespace ZB.Joined
         static void Plug()
         {
             var g = new GameObject("join"); DontDestroyOnLoad(g); I = g.AddComponent<Join>();
-            Game.ownsPause = Game.ownsPointer = false; Game.Loading.Clear(); Game.Loading.Add(WarmCast); Game.Loading.Add(WarmArms); Game.Swept = Swept;
+            Game.ownsPause = Game.ownsPointer = false; Game.Loading.Clear(); Game.Loading.Add(WarmCast); Game.Loading.Add(WarmArms); Game.Swept = Swept; Game.Newcomers = () => CastPool.Warm(2);
             Play.Nav.Adopt = () => (Ways.Small, Ways.Large);
 
             Horde.TakeAway = b => { if (b is Person p) CastPool.Return(p); else Destroy(b.gameObject); };

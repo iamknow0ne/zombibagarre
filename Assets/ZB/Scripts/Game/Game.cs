@@ -52,10 +52,11 @@ namespace ZB
             Physics.SyncTransforms(); Run.loading = share; yield return Nav.Bake(town); yield return Folk.Arrive(); town.Hour(Campaign.Now.hour);
         }
         // Leaves one town for another: the old one is taken down and its memory given back before the new one is read.
+        public static Func<IEnumerator> Newcomers;                                   // the people and the master of the new town
         IEnumerator Travel(string to, string hero, string weapon)
         {
             building = true; Ready = false; Sweep(); Enter("loading"); Run.loading = 0; yield return null; Folk.Leave(); Nav.Clear(); if (Town.I) Destroy(Town.I.gameObject); yield return null; yield return null; Town.I = null; yield return Resources.UnloadUnusedAssets(); GC.Collect(); yield return null;
-            Run.town = to; yield return Raise(.94f); Cams.ForgetDrift(); Cams.Drift(.02f); for (int i = 0; i < 8; i++) yield return null; Run.loading = 1; building = false; Ready = true; if (hero != null) StartRun(hero, weapon); else Enter("menu");
+            Run.town = to; yield return Raise(.88f); if (Newcomers != null) yield return Newcomers(); Run.loading = .94f; Cams.ForgetDrift(); Cams.Drift(.02f); for (int i = 0; i < 8; i++) yield return null; Run.loading = 1; building = false; Ready = true; if (hero != null) StartRun(hero, weapon); else Enter("menu");
         }
 
         // Everything that appears for the first time costs a pause: let it happen once behind the loading page, in front of the real lens.

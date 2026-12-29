@@ -94,7 +94,7 @@ void CastSurf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV0, 
     int tint = (int)(VC.a * 8 + .5); if (tint > 0) { float4 t = zbRow(Row, 2 + tint); alb = lerp(alb, t.rgb * alb / .36, t.a); }
     if (kind == K_CLOTH || kind == K_LEATHER)   // what a survivor has put on: cloth dyed by height, its folds and seams kept
     {
-        float4 dye = zbRow(Row, rest.y > 1.52 ? 54 : rest.y > .93 ? 52 : 53); if (dye.a > .01) { float l = dot(alb, float3(.3, .59, .11)); alb = lerp(alb, dye.rgb * (.30 + 5.5 * l), dye.a * (kind == K_LEATHER ? .45 : 1)); }
+        float4 dye = zbRow(Row, rest.y > 1.52 ? 57 : rest.y > .93 ? 55 : 56); if (dye.a > .01) { float l = dot(alb, float3(.3, .59, .11)); alb = lerp(alb, dye.rgb * (.30 + 5.5 * l), dye.a * (kind == K_LEATHER ? .45 : 1)); }
     }
     alb *= VC.rgb * 2; float4 r7 = zbRow(Row, 7);
     if (kind == K_LEATHER) sm += .18;

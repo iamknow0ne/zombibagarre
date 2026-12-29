@@ -20,8 +20,8 @@ for l in open(best).read().splitlines():
         if 'Assets/ZB/Scripts/' not in l: lines.append('"' + W + l.strip('"') + '"')
         continue
     if re.match(r'^[-/](out|refout|analyzer|additionalfile|generatedfilesout)', l): continue
-    l = re.sub(r'^([-/]r(?:eference)?:"?)(?!/)', lambda m: m[1] + W, l); lines.append(l)
+    l = re.sub(r'^([-/]r(?:eference)?:"?)(?!["/])', lambda m: m[1] + W, l); lines.append(l)
 lines += ['"' + f + '"' for f in files] + ['-out:"' + out + '/a.dll"']; open(out + '/a.rsp', 'w').write('\n'.join(lines))
 E = '/Applications/Unity/Hub/Editor/6000.5.1f1/Unity.app/Contents/Resources/Scripting/DotNetSdk/'
 r = subprocess.run([E + 'dotnet', 'exec', glob.glob(E + 'sdk/*/Roslyn/bincore/csc.dll')[0], '/nostdlib', '/noconfig', '@' + out + '/a.rsp'], capture_output=True, text=True, cwd=W)
-bad = sorted({re.sub(r'^.*?webcheck\w+/', '', l) for l in r.stdout.splitlines() if ' error ' in l}); print('\n'.join(b[:230] for b in bad[:25]) or 'browser build compiles, ' + str(len(files)) + ' scripts'); shutil.rmtree(out)
+bad = sorted({re.sub(r'^.*?webcheck\w+/', '', l) for l in r.stdout.splitlines() if ' error ' in l}); print('\n'.join(b[:230] for b in bad[:25]) or (r.stdout + r.stderr)[-600:] if r.returncode else 'browser build compiles, ' + str(len(files)) + ' scripts'); shutil.rmtree(out)

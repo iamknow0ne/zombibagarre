@@ -24,7 +24,7 @@ namespace ZB.Play
         static readonly Dictionary<string, float> clipLength = new Dictionary<string, float>();
 
         public Vector3 Pos => pos;
-        public Vector3 Chest => body && body.chest ? body.chest.position : pos + Vector3.up * (crawl ? .35f : body.height * .62f);
+        public virtual Vector3 Chest => body && body.chest ? body.chest.position : pos + Vector3.up * (crawl ? .35f : body.height * .62f);
         public Vector3 Head => body && body.head ? body.head.position : pos + Vector3.up * (crawl ? .4f : body.height * .92f);
         public bool Slowed => slow > 0 || chill > 0;
         public bool Staggered => mind == Mind.Stagger || mind == Mind.Down || stun > 0 || held > 0;

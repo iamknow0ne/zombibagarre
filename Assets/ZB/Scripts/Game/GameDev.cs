@@ -30,6 +30,13 @@ namespace ZB
         public static string Memory() { return "meshes " + Resources.FindObjectsOfTypeAll<Mesh>().Length + ", textures " + Resources.FindObjectsOfTypeAll<Texture>().Length + ", materials " + Resources.FindObjectsOfTypeAll<Material>().Length + ", objects " + UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length + ", allocated " + UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576 + " MB, graphics " + UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver() / 1048576 + " MB, things " + Thing.All.Count; }
         public static string At(float x, float z, float yaw = 0) { var p = new Vector3(x, 0, z); p.y = Town.I.Height(p); if (Nav.Sample(p, out var q, 6)) p = q; Hero.I.Place(p); Hero.I.facing = Geo.FromYaw(yaw); Cams.Face(yaw); return p.ToString(); }
         public static string View(string v) { Cmd.SwitchView(v); return v; }
+        public static string Boss(string what) { foreach (var f in Horde.alive) if (f is Dredge d) { d.Force(what); return what; } return "no such boss"; }
+        // What a shot at chest height meets first, all round the boss.
+        public static string Lamp()
+        {
+            Foe b = null; foreach (var f in Horde.alive) if (f.kind.boss) b = f; if (!b) return "nobody"; var s = ""; foreach (float y in new[] { 1.35f, 1.7f }) foreach (int a in new[] { -60, -30, -10, 0, 10, 30, 60 }) { var from = b.Pos + Quaternion.Euler(0, a, 0) * b.transform.forward * 6 + Vector3.up * y; s += a + ":" + (Physics.Raycast(from, b.Chest - from, out var h, 12, Layer.Solid | 1 << Layer.Limb, QueryTriggerInteraction.Collide) ? h.collider.gameObject.layer == Layer.Limb ? Combat.LimbOf(h.collider) + "" : h.collider.name : "nothing") + "  "; }
+            return s + " chest at " + (b.Chest - b.Pos).ToString("0.00");
+        }
         public static string God(bool on = true) { god = on; return "god " + on; }
         public static string Freeze(bool on = true) { Horde.frozen = on; return "frozen " + on; }
         public static string Quiet() { Waves.Stop(); Horde.Clear(); Shots.Clear(); Tells.Clear(); Run.lull = 0; return "quiet"; }

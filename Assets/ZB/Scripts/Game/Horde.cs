@@ -25,8 +25,8 @@ namespace ZB.Play
         {
             var kind = FoeKind.Get(id); if (!Nav.Sample(at, out at, 5, kind.radius) || !Nav.Reaches(at, kind.radius)) return null;
             int seed = Rng.Range(1, 1000000); double from = Worked(); var body = Make.Foe(FoeKind.BodyOf(id), seed); if (!body) return null;
-            var f = body.GetComponent<Foe>(); if (f && f is Warden != kind.boss) { Object.Destroy(f); f = null; }     // bodies come back from the pool with their old mind
-            if (!f) f = kind.boss ? body.gameObject.AddComponent<Warden>() : body.gameObject.AddComponent<Foe>(); f.enabled = true;
+            var f = body.GetComponent<Foe>(); if (f && !Boss.Fits(f, kind)) { Object.Destroy(f); f = null; }     // bodies come back from the pool with their old mind
+            if (!f) f = Boss.Awaken(body.gameObject, kind); f.enabled = true;
             f.Begin(kind, seed, at, healthScale); alive.Add(f); if (Run.time > 3) spawnWorst = Mathf.Max(spawnWorst, (float)(Worked() - from)); return f;
         }
 

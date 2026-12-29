@@ -34,7 +34,7 @@ namespace ZB.Cast
 
         // One of the town who never fell ill: the same clothes, a warm skin, clean hands.
         public void Living(Color skin, Color hair) { Rows.Set(row, 0, new Vector4(0, 0, .25f, .37f)); Rows.Set(row, 7, new Vector4(skin.r, skin.g, skin.b, 0)); Rows.Set(row, 6, new Vector4(hair.r, hair.g, hair.b, 1)); Rows.Set(row, 2, new Vector4(0, 1, 0, -1)); }
-        public void Dye(Color upper, Color lower, Color head, bool on) { float k = on ? .8f : 0; Rows.Set(row, 52, new Vector4(upper.r, upper.g, upper.b, k)); Rows.Set(row, 53, new Vector4(lower.r, lower.g, lower.b, k)); Rows.Set(row, 54, new Vector4(head.r, head.g, head.b, k)); }
+        public void Dye(Color upper, Color lower, Color head, bool on) { float k = on ? .8f : 0; Rows.Set(row, 55, new Vector4(upper.r, upper.g, upper.b, k)); Rows.Set(row, 56, new Vector4(lower.r, lower.g, lower.b, k)); Rows.Set(row, 57, new Vector4(head.r, head.g, head.b, k)); }
 
         // ---- what the game asks for ----
         public override void Hold(WeaponModel r, WeaponModel l)
