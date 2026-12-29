@@ -16,7 +16,7 @@ namespace ZB.Play
         enum Step { Arrive, Stalk, Roots, Seeds, Brood, Sweep, Sink, Under, Rise, Rest, Crack }
         const float Claw = 1.85f, Arm = 5.4f, Wide = 112, Maw = 2.8f, Reach = 16;
         // Set while tuning (gd.sh 'set Bloom.fierce 1.2'); what stands here is what the game plays.
-        static float bulk = 1, fierce = 1, sure = .42f, chase = 4.6f, shut = 1.05f, bare = 1.25f, spentBite = 2, haste = 1, tight = 3.4f, side = 3.3f;
+        static float bulk = 1, fierce = 1, sure = .34f, chase = 6.5f, shut = 1.05f, bare = 1.25f, spentBite = 2, haste = 1, tight = 3.4f, side = 3.3f;
         Step step, last; int count, chain, pair, beat; float whole, away, diveWait, barked; Vector3 spot; bool under; readonly List<Foe> brood = new List<Foe>(6); readonly object seeds = new object(); readonly List<Vector3> beds = new List<Vector3>(8); readonly object flank = new object(); readonly Tell[] flanks = new Tell[2]; Vector3 across;
         ZB.Cast.BloomMother Rig => (body as ZB.Cast.FoeBody)?.bloom;
 
@@ -164,7 +164,7 @@ namespace ZB.Play
                 var p = h.Pos + Quaternion.Euler(0, (i + 1) / 2 * (i % 2 == 0 ? -36 : 36), 0) * way * (pass == 0 ? 5.5f : 7.5f); if (!Nav.Sample(p, out p, 1.5f, kind.radius) || Geo.FlatDistance(p, h.Pos) < 3.6f || Mathf.Abs(p.y - h.Pos.y) > 1.2f || !Watched(p) || !Nav.Reaches(p, kind.radius)) continue; spot = p; found = true;
             }
             under = false; agent.baseOffset = 0; agent.Warp(spot); pos = spot; face = Geo.FlatDir(spot, h.Pos, face); transform.rotation = Quaternion.LookRotation(face);
-            step = Step.Rise; Tell("rise", 1.3f); Tells.Disc(this, spot, Maw, t); BloomGround.Sound("root_creep", spot, 1, 9); diveWait = Raging ? 7 : 9; away = 0;
+            step = Step.Rise; Tell("rise", 1.3f); Tells.Disc(this, spot, Maw, t); BloomGround.Sound("root_creep", spot, 1, 9); diveWait = Raging ? 9 : 10; away = 0;
         }
         
         void Surfaced() { Tells.Cancel(this); Threw(4, Slam(pos, Maw, damage * 1.1f)); BloomGround.Boom("root_burst", pos, 2.4f); Ev.Voice(body, "roar"); Cams.Bump(pos, 7, .7f); last = Step.Rise; step = Step.Rest; t = Raging ? .9f : 1.2f; mind = Mind.Recover; }
@@ -184,8 +184,8 @@ namespace ZB.Play
         {
             step = Step.Crack; t = 3; pair = 2; count = 0; last = Step.Rest; Tells.Cancel(flank); flanks[0] = flanks[1] = null; body.Act("opening", 4.4f / t); broke = Time.time; BloomGround.Sound("bloom_open", HeartAt, 1, 9, 0, 4.4f / 3); Ev.Note("The heart opens||Le cœur s’ouvre", "");
         }
-        public override void Fall(in Hit h) { Tells.Cancel(seeds); Tells.Cancel(flank); agent.baseOffset = 0; BloomGround.Wither(); Report("fell"); base.Fall(h); }
-        public static void HeroFell() { if (Run.boss && Run.bossName == "bloom") Report("won"); }
+        public override void Fall(in Hit h) { Tells.Cancel(seeds); Tells.Cancel(flank); agent.baseOffset = 0; BloomGround.Wither(); Report("she fell"); base.Fall(h); }
+        public static void HeroFell() { if (Run.boss && Run.bossName == "bloom") Report("hero fell"); }
     }
 
     // What she leaves on the ground, and what is still in the air: pods, sap that holds the feet, roots that stand and scratch.

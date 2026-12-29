@@ -76,7 +76,7 @@ namespace ZB.Play
                 case 5: return new WavePlan { title = "Heavy soil||Terre lourde", note = "Brutes charge in a straight line||Les brutes chargent tout droit", count = 60, together = 35, gap = .45f, weather = "clear", mix = new[] { ("walker", .4f, 45), ("runner", .24f, 11), ("spitter", .18f, 6), ("brute", .09f, 3), ("armored", .09f, 4) } };
                 case 6: return new WavePlan { title = "Under glass||Sous verre", note = "Gas and fertiliser burst together||Gaz et engrais sautent ensemble", count = 72, together = 40, gap = .39f, weather = "rain", mix = new[] { ("walker", .36f, 45), ("runner", .26f, 12), ("spitter", .17f, 6), ("volatile", .13f, 6), ("brute", .04f, 2), ("armored", .04f, 2) } };
                 case 7: return new WavePlan { title = "Nobody waters them||Personne ne les arrose", count = 90, together = 45, gap = .32f, weather = "fog", mix = new[] { ("walker", .36f, 45), ("runner", .28f, 15), ("spitter", .16f, 6), ("volatile", .1f, 6), ("brute", .05f, 3), ("armored", .05f, 3) } };
-                default: return new WavePlan { title = "Second flowering||Seconde floraison", note = "She has not forgotten||Elle n’a pas oublié", count = 26, together = 14, gap = 2, boss = "bloom", health = 1.4f, weather = "storm", mix = new[] { ("walker", .45f, 45), ("runner", .3f, 4), ("spitter", .13f, 2), ("volatile", .12f, 2) } };
+                default: return new WavePlan { title = "Second flowering||Seconde floraison", note = "She has not forgotten||Elle n’a pas oublié", count = 26, together = 14, gap = 2, boss = "bloom", health = 1.1f, weather = "storm", mix = new[] { ("walker", .45f, 45), ("runner", .3f, 4), ("spitter", .13f, 2), ("volatile", .12f, 2) } };
             }
         }
         static WavePlan Quarter(int w)
