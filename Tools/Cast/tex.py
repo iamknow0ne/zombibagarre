@@ -80,7 +80,7 @@ def paint(name):
 
 if __name__ == '__main__':
     st = sys.argv[1] if len(sys.argv) > 1 else 'foe'; sl = json.load(open(H + '/../out/slices.json' if st == 'foe' else H + f'/../out/slices_{st}.json')); only = sys.argv[2:]
-    if len(sys.argv) > 1 and st != 'foe': S = 2048
+    if len(sys.argv) > 1 and st not in ('foe', 'dredger'): S = 2048
     for n, i in sorted(sl.items(), key=lambda x: x[1]):
         f = [O + f'{st}_{k}_{i:02d}.png' for k in 'anm']; tag = O + f'{st}_{i:02d}.name'
         if only and not any(o in n for o in only): continue

@@ -68,7 +68,7 @@ namespace ZB.Cast
         public static string Snap(string name, int w = 1440, int h = 810) { return Save(Take(w, h), name); }
 
         // ---- people ----
-        public static void Clear() { foreach (var x in Resources.FindObjectsOfTypeAll<CapsuleBody>()) if (x.gameObject.scene.IsValid()) Object.DestroyImmediate(x.gameObject); foreach (var x in Resources.FindObjectsOfTypeAll<WeaponModel>()) if (x.gameObject.scene.IsValid() && !x.transform.parent) Object.DestroyImmediate(x.gameObject); foreach (var p in Resources.FindObjectsOfTypeAll<Person>()) if (p && p.gameObject.scene.IsValid() && !on.Contains(p)) { CastSystem.Leave(p); Object.DestroyImmediate(p.gameObject); } foreach (var b in on) if (b) { if (b is FoeBody f) { f.gameObject.SetActive(true); CastSystem.Leave(f); Object.DestroyImmediate(f.gameObject); } else Object.DestroyImmediate(b.gameObject); } on.Clear(); CastPool.Clear(); }
+        public static void Clear() { foreach (var x in Resources.FindObjectsOfTypeAll<CapsuleBody>()) if (x.gameObject.scene.IsValid()) Object.DestroyImmediate(x.gameObject); foreach (var x in Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None)) if (x.name == "severed" || x.name == "lump") x.gameObject.SetActive(false); foreach (var x in Resources.FindObjectsOfTypeAll<WeaponModel>()) if (x.gameObject.scene.IsValid() && !x.transform.parent) Object.DestroyImmediate(x.gameObject); foreach (var p in Resources.FindObjectsOfTypeAll<Person>()) if (p && p.gameObject.scene.IsValid() && !on.Contains(p)) { CastSystem.Leave(p); Object.DestroyImmediate(p.gameObject); } foreach (var b in on) if (b) { if (b is FoeBody f) { f.gameObject.SetActive(true); CastSystem.Leave(f); Object.DestroyImmediate(f.gameObject); } else Object.DestroyImmediate(b.gameObject); } on.Clear(); CastPool.Clear(); }
         static Body Bring(string who, int seed, Vector3 at, float yaw)
         {
             if (who.StartsWith("hero:")) { var w = who.Substring(5).Split('+'); var h = (HeroBody)HeroBody.Make(w[0]); h.transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); h.Drive(Vector3.zero, h.transform.forward, at + h.transform.forward * 8 + Vector3.up * 1.4f, 0); if (w.Length > 1) h.Hold(Prop(w[1]), w[1] == "pair" || w[1] == "dual" ? Prop(w[1]) : null); on.Add(h); return h; }
@@ -103,33 +103,34 @@ namespace ZB.Cast
         }
         static void Run(float seconds, System.Action<float> each = null) { for (float t = 0; t < seconds; t += 1 / 60f) { each?.Invoke(t); CastSystem.Step(1 / 60f); } }
 
+        static bool Big(string names) { return names.Contains("warden") || names.Contains("dredger"); }
         // LineUp night front "postman suit:runner rook"
         public static IEnumerator LineUp(string light, string view, string names)
         {
-            Studio(light); Clear(); var l = names.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries); float gap = names.Contains("warden") ? 2.6f : view == "top" ? 1.5f : .95f;
+            Studio(light); Clear(); var l = names.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries); float gap = Big(names) ? 2.6f : view == "top" ? 1.5f : .95f;
             for (int i = 0; i < l.Length; i++) { var t = l[i].Split('@'); Bring(t[0], i + 1, new Vector3((i - (l.Length - 1) / 2f) * gap, 0, 0), t.Length > 1 ? float.Parse(t[1]) : 0); }   // name@degrees turns someone round
-            Run(.6f); yield return null; Look(view, names.Contains("warden") ? Vector3.up : Vector3.zero, 0, view == "top" ? 1 : l.Length > 6 ? l.Length / 6.3f : Mathf.Max(names.Contains("warden") ? 2.4f : 1, l.Length / 3.6f)); yield return l.Length > 6 && view != "top" ? Snap("lineup_" + light + "_" + view, 1600, 520) : Snap("lineup_" + light + "_" + view);
+            Run(.6f); yield return null; Look(view, Big(names) ? Vector3.up : Vector3.zero, 0, view == "top" ? 1 : l.Length > 6 ? l.Length / 6.3f : Mathf.Max(Big(names) ? 3 : 1, l.Length / 3.6f)); yield return l.Length > 6 && view != "top" ? Snap("lineup_" + light + "_" + view, 1600, 520) : Snap("lineup_" + light + "_" + view);
         }
         // Close day head "postman" 20
         public static IEnumerator Close(string light, string part, string who, float yaw = 0, float far = 1)
         {
-            Studio(light); Clear(); var b = Bring(who, 1, Vector3.zero, 0); Run(.5f); yield return null; var t = part == "head" ? b.head.position + Vector3.up * .07f : part == "hand" ? b.handR.position : part == "handL" ? b.handL.position : part == "feet" ? new Vector3(0, .15f, 0) : b.chest.position; Look("portrait", t, yaw, far); yield return Snap("close_" + part + "_" + who.Replace(':', '_'), 1200, 900);
+            Studio(light); Clear(); var b = Bring(who, 1, Vector3.zero, 0); if (part == "lamp") b.Act("open"); Run(part == "lamp" ? 1.2f : .5f); yield return null; var t = part == "head" ? b.head.position + Vector3.up * .07f : part == "hand" ? b.handR.position : part == "handL" ? b.handL.position : part == "lamp" ? ((FoeBody)b).dredger.lamp.position : part == "feet" ? new Vector3(0, .15f, 0) : b.chest.position; Look("portrait", t, yaw, far); yield return Snap("close_" + part + "_" + who.Replace(':', '_'), 1200, 900);
         }
 
         // Strip day side walker 3 attack 10
         public static IEnumerator Strip(string light, string view, string who, int seed, string action, int frames = 10)
         {
             Studio(light); Clear(); var b = Bring(who, seed, Vector3.zero, 0); Run(.5f); var hit = new Hit { amount = 40, force = 60, dir = -Vector3.forward, normal = Vector3.forward, limb = Limb.Chest };
-            float len = 1.4f; Vector3 v = Vector3.zero; bool dies = false;
-            if (action.StartsWith("walk") || action.StartsWith("run")) { v = Vector3.forward * (action.StartsWith("walk") ? .8f : 3.6f); Run(.8f, _ => Go(b, v)); }
+            if (action.StartsWith("rage-")) { action = action.Substring(5); ((FoeBody)b).dredger.Rage = 1; Run(1.5f); } float len = 1.4f; Vector3 v = Vector3.zero; bool dies = false;
+            if (action == "crawl") { hit.type = Dmg.Blade; b.Sever(Limb.ThighL, hit); v = Vector3.forward * .35f; Run(1.6f, _ => Go(b, v)); len = 2.4f; } else if (action.StartsWith("walk") || action.StartsWith("run")) { v = Vector3.forward * (action.StartsWith("walk") ? .8f : 3.6f); Run(.8f, _ => Go(b, v)); }
             else if (action == "die") { Go(b, v = Vector3.forward * 1.2f); Run(.8f, _ => Go(b, v)); hit.point = b.chest.position; hit.force = 90; b.Die(hit); dies = true; len = 1.8f; }
             else if (action == "flinch") { hit.point = b.chest.position; hit.limb = Limb.ArmL; b.Flinch(hit); len = 1; }
             else len = b.Act(action);
-            const int W = 300, H = 400; var all = new Texture2D(W * frames, H, TextureFormat.RGB24, false); float at = 0;
+            int W = Big(who) ? 420 : 300, H = 400; var all = new Texture2D(W * frames, H, TextureFormat.RGB24, false); float at = 0;
             for (int i = 0; i < frames; i++)
             {
                 float until = len * i / (frames - 1); while (at < until) { Go(b, v); if (dies) Simulate(1 / 60f); CastSystem.Step(1 / 60f); at += 1 / 60f; }
-                yield return null; Look(view, dies ? new Vector3(b.chest.position.x, 0, b.chest.position.z) : b.transform.position, 0, .82f); cam.fieldOfView *= 1.1f; var t = Take(W, H, 5); all.SetPixels(i * W, 0, W, H, t.GetPixels()); Object.DestroyImmediate(t);
+                yield return null; Look(view, dies ? new Vector3(b.chest.position.x, 0, b.chest.position.z) : b.transform.position + (Big(who) ? Vector3.up * .9f : Vector3.zero), 0, .82f * (Big(who) ? 3.4f : 1)); cam.fieldOfView *= 1.1f; var t = Take(W, H, 5); all.SetPixels(i * W, 0, W, H, t.GetPixels()); Object.DestroyImmediate(t);
             }
             all.Apply(); yield return Save(all, "strip_" + who.Replace(':', '_') + "_" + action + "_" + view) + "  " + len.ToString("0.00") + " s";
         }
@@ -185,7 +186,7 @@ namespace ZB.Cast
         }
         // In play mode, through the same doors the game uses: warm up, a wave of every kind, wounds, limbs, deaths, pool, and a survivor's every action.
         public static string smoke = "not run";
-        public static string Smoke(string hero = "rook") { if (!Application.isPlaying) return "enter play mode first"; smoke = "running"; Clear(); CastSystem.Ready(); Object.FindAnyObjectByType<CastSystem>().StartCoroutine(Smoking(hero)); return "started"; }
+        public static string Smoke(string hero = "rook") { if (!Application.isPlaying) return "enter play mode first"; smoke = "running"; CastPool.theme = "port-des-cendres"; Clear(); CastSystem.Ready(); Object.FindAnyObjectByType<CastSystem>().StartCoroutine(Smoking(hero)); return "started"; }
         public static string SmokeResult() { return smoke; }
         static IEnumerator Smoking(string heroId)
         {
@@ -204,7 +205,17 @@ namespace ZB.Cast
                 }
                 for (int i = 0; i < foes.Count; i++) { var f = foes[i]; var hit = new Hit { amount = 50, force = 70, type = (Dmg)(i % 8), dir = f.transform.position.normalized, normal = -f.transform.position.normalized, point = f.chest.position, limb = Limb.Chest }; f.Flinch(hit); if (i % 5 == 0) f.Sever((Limb)(i % 11 + 1), hit); if (i % 3 == 0) f.Sever(Limb.Head, hit); f.Die(hit); if (i % 7 == 0) yield return null; } foes.Clear(); yield return new WaitForSeconds(3);
             }
-            var boss = Make.Foe("warden", 1); boss.transform.position = new Vector3(0, 0, 7); foreach (var x in new[] { "roar", "attack", "attack2", "leap", "stomp" }) { yield return new WaitForSeconds(boss.Act(x)); } var last = new Hit { force = 90, dir = Vector3.forward, point = boss.chest.position, limb = Limb.Chest }; boss.Die(last); h.Die(last); yield return new WaitForSeconds(3);
+            foreach (var who in new[] { "warden", "dredger" })
+            {
+                w.Restart(); var boss = Make.Foe(who, 1); sb.Append("; " + who + " " + w.Elapsed.TotalMilliseconds.ToString("0.0") + " ms"); boss.transform.position = new Vector3(0, 0, 7); ZB.Run.boss = boss; ZB.Run.bossPhase = 1; float low = 9;
+                foreach (var x in who == "warden" ? new[] { "roar", "attack", "attack2" } : new[] { "slam", "sweep", "charge", "wave", "summon", "open", "slam" })
+                {
+                    float end = Time.time + boss.Act(x), hitAt = Time.time + ((FoeBody)boss).ContactTime(x); if (x == "open") ZB.Run.bossPhase = 2; while (Time.time < end) { boss.Drive(x == "charge" && Time.time > hitAt ? boss.transform.forward * 6 : Vector3.zero, -boss.transform.position, Vector3.up, 0); if (x == "charge" && Time.time > hitAt) boss.transform.position += boss.transform.forward * 6 * Time.deltaTime; low = Mathf.Min(low, boss.chest.position.y); yield return null; }
+                }
+                int parts = 0; foreach (var kv in Body.Zones) if (kv.Key && kv.Key.transform.IsChildOf(boss.transform) && kv.Value == Limb.Chest) parts++; sb.Append(" chest zones " + parts + " lowest chest " + low.ToString("0.0"));
+                boss.Flinch(new Hit { amount = 60, force = 40, dir = Vector3.back, normal = Vector3.forward, point = boss.chest.position, limb = Limb.Chest }); boss.Die(new Hit { force = 300, dir = Vector3.forward, point = boss.chest.position, limb = Limb.Chest }); float t1 = Time.time; while (Time.time < t1 + 9 && !((Person)boss).Settled) yield return null; sb.Append(" at rest after " + (Time.time - t1).ToString("0.0") + " s, gap " + ((Person)boss).Gap().ToString("0.00")); ZB.Run.boss = null;
+            }
+            CastPool.theme = ""; h.Die(new Hit { force = 90, dir = Vector3.forward, point = h.chest.position, limb = Limb.Chest }); yield return new WaitForSeconds(2);
             Application.logMessageReceived -= note; smoke = sb + "; pooled spawn mean " + (sum / n).ToString("0.00") + " worst " + worst.ToString("0.00") + " ms; corpses " + CastPool.Corpses + "; errors " + errors; Debug.Log("cast smoke: " + smoke);
         }
 

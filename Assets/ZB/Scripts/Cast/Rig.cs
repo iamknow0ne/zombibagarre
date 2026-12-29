@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ZB.Cast
 {
     // The one skeleton everybody shares. In its T-pose every bone is unrotated, so a rotation in a
-    // motion clip means the same thing on a child-sized waiter and on a 2.3 m brute.
+    // motion clip means the same thing on a slight waiter and on a 2.3 m brute.
     // Names and order must match BONES in Tools/Cast/mh.py.
     public static class Rig
     {

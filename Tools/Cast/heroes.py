@@ -209,4 +209,5 @@ def strands(c):
         g = 1 if i % 2 else -1; f = i < 12; z = r.uniform(-.02, .035) if f else r.uniform(-.13, -.10); x = (.066 if f else r.uniform(.01, .05)) * g; p0 = np.array([x, e[1] + r.uniform(.02, .07) - (0 if f else .07), J(c, 'head')[2] + z]); L = r.uniform(.09, .17); pts = catmull([p0, p0 + [.012 * g, -L * .35, .004], p0 + [.014 * g + r.uniform(-.006, .006), -L * .7, r.uniform(-.01, .014)], p0 + [r.uniform(-.004, .016) * g, -L, r.uniform(-.012, .020)]], 14); p = sweep(pts, np.repeat([[g, 0, .4]], 14, 0), [(-.0035, 0), (0, .0012), (.0035, 0), (0, -.0008)], taper=np.linspace(1, .15, 14), name='strand', kind=CLOTH, detail=D_WOOL, col=(.020, .017, .018), bone='head'); c.parts.append(p)
 
 def warden_look(): import warden; return warden.warden_look()
-HEROES = dict(rook=rook_look, saint=saint_look, torque=torque_look, vesper=vesper_look, warden=warden_look)
+def dredger_look(): import dredger; return dredger.dredger_look()
+HEROES = dict(rook=rook_look, saint=saint_look, torque=torque_look, vesper=vesper_look, warden=warden_look, dredger=dredger_look)

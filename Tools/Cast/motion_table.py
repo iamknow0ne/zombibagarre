@@ -19,9 +19,10 @@ T('brun0', 'walk', 'zb_run*0', lo=.5, hi=2.5, min=2.2)
 for i, s in enumerate(['z_crawl*0', 'z_crawl2*0', 'z_crawl*1']): T('zcrawl%d' % i, 'walk', s, lo=1.0, hi=5, min=.18)
 for i, s in enumerate(['zi_sway*0', 'zi_twitch*0', 'zi_look*0', 'zi_sway*1', 'zi_twitch*1', 'zi_look*1']): T('zidle%d' % i, 'idle', s, lo=3)
 # what they do
-A = [('zq_lunge:0', .85, 2.35), ('zq_over:0', .75, 1.9), ('zq_lunge:1', .85, 2.3), ('zq_left:0', .6, 1.85), ('zq_bite:0', 0, 1.9), ('zq_two:0', .8, 2.3), ('za_claw:0', .3, 1.7)]
-for i, (s, a, b) in enumerate(A): T('zatk%d' % i, 'hit', s, a=a, b=b, square=1)
-T('bsmash', 'hit', 'zb_smash:0', a=1.5, b=3.7); T('bswipe', 'hit', 'zb_swipe:0', a=0, b=2.4, bones=('handR',)); T('broar', 'act', 'zb_roar:0', a=.4, b=3.6); T('bleap', 'act', 'zb_leap:0', a=1.2, b=3.4); T('bstomp', 'act', 'zq_stomp:0', a=.2, b=2.2)
+# at: when the blow lands, seconds after a, read off the stick figures by eye (motion_bake.py strip)
+A = [('zq_lunge:0', .85, 2.35, .80), ('zq_over:0', .75, 1.9, .50), ('zq_lunge:1', .85, 2.3, .75), ('zq_left:0', .6, 1.85, .75), ('zq_bite:0', 0, 1.9, .60), ('zq_two:0', 1.4, 2.6, .83), ('za_claw:0', 0, 1.6, .52)]
+for i, (s, a, b, h) in enumerate(A): T('zatk%d' % i, 'hit', s, a=a, b=b, square=1, at=h)
+T('bsmash', 'hit', 'zb_smash:0', a=1.5, b=3.7, at=1.15); T('bswipe', 'hit', 'zb_swipe:0', a=0, b=2.4, at=1.25); T('broar', 'act', 'zb_roar:0', a=.4, b=3.6); T('bleap', 'act', 'zb_leap:0', a=1.2, b=3.4); T('bstomp', 'act', 'zq_stomp:0', a=.2, b=2.2)
 T('zroar', 'act', 'za_scream:0', a=.4, b=2.6); T('zspit', 'act', 'za_vomit:1', a=.4, b=2.6); T('zvomit', 'act', 'za_vomit:0', a=.5, b=2.9); T('zburst', 'act', 'za_burst:0', a=.2, b=2.4); T('zleap', 'act', 'zq_jump:0', a=.35, b=2.1)
 T('zrise0', 'act', 'z_rise_f:0', a=1.0, b=5.2); T('zrise1', 'act', 'z_rise_b:0', a=2.2, b=5.4)
 for i, (s, a, b) in enumerate([('zh_front:0', .15, 1.6), ('zh_head:0', .15, 1.5), ('zh_left:0', .15, 1.5), ('zh_right:0', .15, 1.5), ('zh_leg:0', .45, 2.2)]): T('zhit%d' % i, 'act', s, a=a, b=b)
@@ -30,5 +31,6 @@ for i, (s, a, b) in enumerate([('zd_back:0', .5, 2.6), ('zd_front:0', .2, 2.2), 
 T('hroll', 'act', 'hx_rollr:0', a=.3, b=2.05); T('hdive', 'act', 'h_roll:0'); T('hdash', 'act', 'h_dash:0'); T('hthrow', 'hit', 'h_throw:0', bones=('handR',)); T('hkick', 'act', 'h_kick:0'); T('hpick', 'act', 'h_pick:0')
 T('hhit', 'act', 'h_hit:0', a=.1, b=1.4); T('hdie0', 'act', 'h_death:0', travel=1); T('hdie1', 'act', 'h_death2:0', travel=1)
 C = dict(katana1=(.35, 1.55), katana2=(.40, 1.70), katana3=(.35, 1.60), twin1=(.35, 1.45), twin2=(.35, 1.45), twin3=(.35, 1.55), axe1=(1.05, 2.6), axe2=(.30, 1.60), axe3=(1.25, 2.6),
-         spear1=(.50, 2.0), spear2=(.70, 2.1), spear3=(.25, 1.70), hammer1=(.15, 1.50), hammer2=(.30, 1.90), hammer3=(1.65, 3.2))
-for k, (a, b) in C.items(): T(k, 'hit', f's_{k}:0', a=a, b=b, bones=('handR', 'handL') if k[:4] == 'twin' else ('handR',))
+         spear1=(.50, 2.0), spear2=(.70, 2.1), spear3=(.25, 1.70), hammer1=(.45, 2.0), hammer2=(.45, 2.0), hammer3=(1.65, 3.2))
+HIT = dict(katana1=.60, katana2=.55, katana3=.62, twin1=.60, twin2=.62, twin3=.60, axe1=1.32, axe2=.80, axe3=1.13, spear1=.48, spear2=.50, spear3=.95, hammer1=.78, hammer2=.78, hammer3=1.08)
+for k, (a, b) in C.items(): T(k, 'hit', 's_hammer2:0' if k in ('hammer1', 'hammer2') else f's_{k}:0', a=a, b=b, at=HIT[k], mirror=k == 'hammer2')

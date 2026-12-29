@@ -5,10 +5,10 @@ using UnityEngine;
 namespace ZB.Cast
 {
     // One line of numbers per body, read by ZBCast.hlsl. Keeps every body on the same shader without extra material setup.
-    //  0 sick, old blood, dirt, seed        1 burnt, frost, shock, glow       2 tatter, takes rain, fading, -
+    //  0 sick, old blood, dirt, seed        1 burnt, frost, shock, glow       2 tatter, takes rain (above 1: always streaming), fading, rim
     //  3..6 tints 1..4 (rgb, strength)      7 skin tone, eye shine            8 cuts, wounds, mouth height, -
     //  9..20 wound (rest position, radius)  21..32 (direction, 1 = slash)
-    //  33..38 cut (point, 1 = clean)  39..44 (direction, reach)  45..50 (middle of the lost part)   51 glow colour
+    //  33..38 cut (point, 1 = clean)  39..44 (direction, reach)  45..50 (middle of the lost part)   51 glow colour   52 a lamp in the body (rest position, strength)
     public static class Rows
     {
         public const int Width = 64, Max = 224, Wounds = 12, Cuts = 6;

@@ -77,6 +77,13 @@ TOWN = {
  'lawyer':   (30, 'female_zed', 'bob02', dict(FEM, age=0.62, muscle=.4, weight=.45, height=0.55), ['toigo_female_double-breasted_suit', shoe('toigo_ballet_flats')], {}),
  'flapper':  (31, 'female_young', 'littleright_bobcut_hair', dict(FEM, age=0.60, muscle=.4, weight=.55, height=0.55), ['aethelraed_flapper_dress', shoe('toigo_mj_cloth_shoes')], {}),
  'farmer':   (32, 'male_beard', 'short01', dict(MALE, age=.7, muscle=.7, weight=.65, height=.5), [pl('male_casualsuit02', 1, detail=D_LINEN), shoe('shoes01')], dict(hat=('fedora01', '4a4034'))),
+ # Port des Cendres: the docks
+ 'oilskin':  (91, 'male_beard2', None, dict(MALE, age=.72, muscle=.6, weight=.65, height=.6), [man('Pants', 'own_man_down3_grey', col='8a6a22', kind=RUBBER, detail=D_CANVAS, girth=1.12), man('Shoes', 'own_man_down3_grey', col='26302a', kind=RUBBER, detail=D_LEATHER, girth=1.08), man('Jacket', 'own_man_up1_grey', col='a57f27', kind=RUBBER, detail=D_CANVAS, girth=1.10)], dict(harbour=('souwester', 'a57f27'), belt=1)),
+ 'waders':   (92, 'male_beard', None, dict(MALE, age=.6, muscle=.6, weight=.7, height=.55), [col('toigo_fisherman_sweater', '5b6470', detail=D_KNIT), man('Pants', 'own_man_down3_grey', col='3a4436', kind=RUBBER, detail=D_CANVAS, girth=1.16), man('Shoes', 'own_man_down3_grey', col='2a3228', kind=RUBBER, detail=D_LEATHER, girth=1.08)], dict(bib='3a4436', harbour=('beanie', '3b2f3a'))),
+ 'sailor':   (93, 'male_young', 'short03', dict(MALE, age=.48, muscle=.6, weight=.45, height=.65), [man('Pants', 'own_man_down2_grey', col='2a2f3a', detail=D_WOOL), man('Jacket', 'own_man_up1_grey', col='222a3a', detail=D_WOOL), man('Shoes', 'own_man_down2', kind=LEATHER, detail=D_LEATHER)], dict(harbour=('beanie', '7a2620'))),
+ 'stevedore':(94, 'male_afr', None, dict(MALE, age=.55, muscle=.85, weight=.55, height=.7, african=1, caucasian=0), [('toigo_fisherman_sweater', dict(tex='own_stripes', col='ffffff', detail=D_KNIT)), man('Pants', 'own_man_down2', detail=D_DENIM), man('Shoes', 'own_man_down2', kind=LEATHER, detail=D_LEATHER)], dict(belt=1, harbour=('beanie', '27303c'))),
+ 'hivis':    (95, 'female_zed', 'bob02', dict(FEM, age=0.66, muscle=.6, weight=.55, height=0.60), [col('toigo_fisherman_sweater', '4b5158', detail=D_KNIT), col('toigo_wool_pants', '39424e', detail=D_CANVAS), shoe('shoes01')], dict(vest=('d9531e', 'toigo_fisherman'), harbour=('hardhat', 'd8d4c8'))),
+ 'customs':  (96, 'male_mid', 'short04', dict(MALE, age=.62, muscle=.5, weight=.6, height=.6), [col('male_casualsuit01', '2b3445', detail=D_CANVAS), shoe('shoes04')], dict(belt=1, harbour=('peaked', '1d2535'))),
  # the ones that run
  'sprinter': (41, 'male_young', 'culturalibre_hair_05', dict(MALE, age=.4, muscle=.6, weight=.25, height=.65), [pl('elvs_crude_t-shirt_male', 1, detail=D_JERSEY), g('toigo_wool_pants', 2, detail=D_JERSEY), shoe('shoes05')], {}),
  'racer':    (42, 'female_young', 'elvs_unkempt_french_braid', dict(FEM, age=0.60, muscle=.7, weight=.25, height=0.60), [('female_sportsuit01', dict(tex='female_sportsuit01#nologo', tint=1, detail=D_JERSEY)), shoe('shoes06')], {}),
@@ -112,6 +119,7 @@ def town(id):
     extras(c, x); c.nude(hide=underneath(c)); c.eyes(c.eyetex)
     if hair: c.hair(hair)
     if x.get('hat'): n, h = x['hat']; c.wear(n, tex='own_canvas', kind=CLOTH, detail=D_CANVAS, dscale=5., col=lin(h), grow=.002, frays=False); c.parts[-1].T = c.parts[-1].T * .4
+    if x.get('harbour'): import harbour; getattr(harbour, x['harbour'][0])(c, lin(x['harbour'][1]))
     if x.get('glasses'): c.wear(x['glasses'], tex=None, kind=METAL, detail=D_LEATHER, col=(.10, .09, .08), frays=False)
     if x.get('mask'): c.wear('joepal_medical_mouth_protection', tex='own_canvas', kind=CLOTH, detail=D_POPLIN, col=lin('b9c7c9'), frays=False)
     return c
@@ -148,6 +156,8 @@ def extras(c, x):
         p = Part('apron', V, F, T, None, None, kind=CLOTH, tex='own_canvas', detail=D_CANVAS, dscale=5.); n = mh.normals(p.V, p.F)
         if n[:, 2].mean() < 0: p.F = [f[::-1] for f in p.F]; p.FT = [f[::-1] for f in p.FT]
         p.col = wr.worn(p.V, p.F, lin(x['apron']), .2); W = sk.w(p.V, 12); t = np.clip((h - .02 - p.V[:, 1]) / .3, 0, 1)[:, None]; H_ = np.zeros_like(W); H_[:, IDX['hips']] = .5; H_[:, IDX['thighL']] = .25; H_[:, IDX['thighR']] = .25; p.W = W * (1 - t) + H_ * t; c.parts.append(p)
+    if x.get('bib'): import harbour; harbour.bib(c, lin(x['bib']))
+    if x.get('vest'): import harbour; harbour.vest(c, lin(x['vest'][0]), x['vest'][1])
     if x.get('armour'): armour(c, x['armour'])
 
 def helmet(c, col):

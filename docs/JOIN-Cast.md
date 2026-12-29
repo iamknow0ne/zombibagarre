@@ -3,16 +3,16 @@
 ## Take
 In git:
 - `Assets/ZB/Scripts/Cast/`, `Assets/ZB/Editor/Cast/`, `Assets/ZB/Shaders/Cast/` (with their .meta files)
-- `Assets/ZB/Resources/Cast/motion.bytes`, `ZBCast.mat`, `Skin.asset` (+ .meta)
-- `Tools/Cast/`, this file, and the last lines of `.gitignore`
+- `Tools/Cast/` and this file
 
-Not in git because of their size; copy them with rsync from this folder, .meta files included:
-- `Assets/ZB/Resources/Cast/Looks/` (the bodies), `sheets_*.asset` (their texture arrays), `detail.asset`
+Not in git; copy with rsync, .meta files included. All of `Assets/ZB/Resources/Cast/`, or only what changed on 29 December:
+- `motion.bytes`, `sheets_foe.asset`, `sheets_dredger.asset` (new)
+- `Looks/`: `dredger oilskin waders sailor stevedore hivis customs` (new), `rook saint vesper` (changed)
 
 Nothing from `Assets/ThirdParty` is needed at run time. `Tools/out` and `Tools/dl` are only for rebuilding.
 
 ## Use
-- `Make.Hero("rook" | "saint" | "torque" | "vesper")`, `Make.Foe(kind, seed)` with walker, runner, brute, spitter, armored, volatile, warden. They plug themselves in before the first scene.
+- `Make.Hero("rook" | "saint" | "torque" | "vesper")`, `Make.Foe(kind, seed)` with walker, runner, brute, spitter, armored, volatile, warden, dredger. They plug themselves in before the first scene.
 - Start `CastPool.Warm()` as a coroutine during loading. Between runs call `CastPool.Clear()`.
 - The game moves `transform.position` and calls `Drive` every frame in `Update`. The cast turns the body and poses it in `LateUpdate` (order 5000). Read `muzzle` positions after that, or one frame late.
 - Foes are pooled. Do not `Destroy` one: call `Die`, or `CastPool.Return((ZB.Cast.Person)body)` to take it away. Put your brain on the same object with `GetComponent` first, `AddComponent` only if missing.
@@ -28,6 +28,23 @@ Nothing from `Assets/ThirdParty` is needed at run time. `Tools/out` and `Tools/d
 - `Resources/Cast/Looks` and `sheets_*.asset` changed on 28 December (Rook's small pack, Saint without epaulettes, Warden's arm chain): copy them again together with their .meta files.
 - Zones ignore each other and `Layer.Actor`; this is set in code (`CastSystem.Ready`).
 
+## The Dredger (boss of Port des Cendres)
+- `Make.Foe("dredger", seed)`: a `FoeBody` whose `dredger` field (`Dredger.cs`) poses the back, the bucket arm and the chain. Stands about 3.7 m, `radius` 1.1 m. Pooled; warmed instead of the Warden when the town is `port-des-cendres`.
+- `Act`, all landing at 45 %: `slam` (or `attack`) 2.3 s, bucket on the ground 2 to 4 m ahead; `sweep` (or `attack2`) 2.4 s, the grapnel goes round his front from his left to his right, about 5 m; `charge` 2.0 s, crouches and sets off at 45 %; `roar` or `wave` 3.0 s, a ring of water that runs outwards for 0.75 s at 11 m/s from the blow on; `summon` 2.6 s, beats the ground at 22, 45 and 70 %; `open` 3.4 s, reels with his ribs wide open: play it after a miss or a wall.
+- While he moves faster than about 2 m/s the bucket drags behind and throws sparks by itself, so for the run after `charge` just keep calling `Drive`.
+- **Weak point**: the lamp behind his ribs. `Limb.Chest` is that lamp alone; the rest of the trunk answers `Limb.Belly`, the bucket and the steel arm `Limb.ForearmR`. `dredger.lamp` is its Transform. It cannot be severed (`Sever` returns false).
+- **Second phase**: by itself when `Run.boss` is this body and `Run.bossPhase` is 2 (red lamp, cracks of light, raised buckets, more water), or set `dredger.Rage` 0..1. The lamp goes out when he dies.
+- Water and sparks use `FxDust.Emit`, `Fx.Sparks` and `Fx.Surface`; damage, dust, sound and camera shake are the game's.
+
+## Whose streets
+`CastPool.theme` ("" = `Run.town`) chooses who walks. `port-des-cendres` has six people of its own, `oilskin waders sailor stevedore hivis customs`, mixed with some of the town's. Set it before `CastPool.Warm()`. More towns go into `CastPool.Local`.
+
+## Changed on 29 December
+- Coats of rook, saint and vesper: cloth laid out at its real size, fine ripples ironed out, turned hems, skirts that bend between the legs.
+- **Blows land when they look like it.** The contact times of many recorded strikes were wrong (the brute's and Warden's `attack2` said .30 s and lands at 1.15 s; the hammer never swung). They were read again by eye, `ContactTime` follows, and hero blows always land at 34 % (29 % with two blades). A new `motion.bytes` goes with this.
+- Burning and shocked bodies glow in patches and follow the exposure.
+- `CastSystem.Max` 160 bodies.
+
 ## Look at it
 `zsh Tools/Cast/up.sh` starts the editor, then for example
 `python3 Tools/Cast/run.py CastDev.LineUp night front "walker runner brute"`,
@@ -35,7 +52,7 @@ Nothing from `Assets/ThirdParty` is needed at run time. `Tools/out` and `Tools/d
 `CastDev.Wounds day quarter postman`, `CastDev.Gait walker 12`, `CastDev.Bench 45 25`. Pictures go to `Captures/cast_*.jpg`.
 
 ## Rebuild
-`Tools/Cast/build.py all`, `tex.py foe`, `make.sh` (survivors and warden), then `CastImport.Material`, `CastImport.Looks`, `CastImport.Sheets <foe|rook|saint|torque|vesper|warden>`. Motions: `motion_table.py`, `motion_bake.py`.
+`Tools/Cast/build.py all`, `tex.py foe`, `make.sh` (survivors and warden), then `CastImport.Material`, `CastImport.Looks`, `CastImport.Sheets <foe|rook|saint|torque|vesper|warden|dredger>`. Python lives in `Tools/out/venv` (numpy scipy pillow trimesh embreex rtree); `mh_fetch.sh` brings the MakeHuman packs back. Motions: `motion_table.py`, `motion_bake.py`.
 
 ## Sources
 MakeHuman and its community packs marked CC0; Poly Haven fabrics (CC0); Adventure Character and MonsterMutant 7 (Unity Asset Store: ship inside the game only); Kevin Iglesias clips (Asset Store); performances generated on this Mac with NVIDIA Kimodo (NVIDIA Open Model License).
