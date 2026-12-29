@@ -81,6 +81,17 @@ float zcrown(float3 P)
     float keep = lerp(.1, 1, smoothstep(8, 13, length(P.xz - _ZBHero.xz))); return keep > zdither(zpixel(P)) ? 1 : 0;
 }
 
+// Over the shoulder no leaf may hang in front of the lens.
+float znear(float3 P)
+{
+#if defined(SHADERPASS) && defined(SHADERPASS_SHADOWS)
+#if SHADERPASS == SHADERPASS_SHADOWS
+    return 1;
+#endif
+#endif
+    if (_ZBHero.w < 1.5) return 1; float keep = smoothstep(1.5, 2.9, length(P - _WorldSpaceCameraPos)); return keep >= 1 || keep > zdither(zpixel(P)) ? 1 : 0;
+}
+
 // From above one looks at the backs of the houses this side of the street. Their walls are not drawn from behind, so nothing may hang there on its own.
 // `front` is the way the facade looks; fittings know it from their own axis, wall details carry it in the second uv.
 float zback(float2 front)
@@ -136,12 +147,19 @@ void zpane(float3 POS, float3 gN, float2 p, float2 sz, float4 v, float3 lamp, fl
     float2 f = abs(gN.x) > abs(gN.z) ? POS.zy : POS.xy; if (abs(gN.y) > .8) f = POS.xz; float id = v.r * 57.3, in_ = step(.5, v.b), t = _ZBClimate.z; float2 e2 = min(p, sz - p); float e = min(e2.x, e2.y), mid = zfbm(f * .8 + id), big = zfbm(f * .19 + 7), fine = znoise(p * 41 + id * 9);
     Metal = 0; AO = 1; Alp = 1; Emis = 0; float3 T = normalize(cross(float3(0, 1, .01), gN));
     float bar = step(e, .024); // the glazing bar this pane sits in
-    // steam: thick at the foot and in the corners, wiped by runs
-    float px_ = p.x + (znoise(float2(p.y * 2.3, id)) - .5) * .10; float run = smoothstep(.70, .78, znoise(float2(px_ * 19 + id, p.y * .8 + id * 3 + t * .012)) * .8 + znoise(float2(px_ * 43 + id, p.y * 2.3)) * .25), steam = saturate(.55 + .8 * (mid - .45) + .5 * smoothstep(.5, 0, p.y) + .3 * smoothstep(.12, 0, e)) * (1 - run * .85), algae = smoothstep(.50, .80, zfbm(f * 1.9 + 31) * .7 + .55 * smoothstep(.45, 0, p.y) + .25 * smoothstep(.10, 0, e)), dirt = smoothstep(.45, .8, zfbm(f * .45 + 13));
-    c = lerp(.012, lerp(.10, .30, in_), steam); c = lerp(c, float3(.050, .066, .022) * (.6 + .8 * fine), algae * .8); c = lerp(c, c * float3(.50, .46, .36), dirt * .7); Smooth = lerp(.965, .62, max(steam * .8, algae)); N = normalize(gN + (float3(znoise(f * 1.3), znoise(f * 1.7 + 9), znoise(f * 1.5 + 4)) - .5) * .06);
-    // what grows behind it throws its shadow on the steam
-    float leaf = smoothstep(.30, .62, zfbm(f * float2(.62, .5) + 3)) * smoothstep(.28, .55, znoise(f * float2(2.3, 1.7) + 17) * .6 + znoise(f * 5.1) * .4 + .10); float back = v.a * v.a * lerp(.10, 1, leaf) * lerp(.30, 1.2, steam) * lerp(1, .32, algae) * lerp(1, .5, dirt) * lerp(.55, 1.3, big) * (.75 + .5 * frac(id * 5.3)); /* no two panes alike */
-    Emis = lerp(lamp * lamp, lamp, saturate(back * 1.3)) * back * lerp(1, .22, in_); Alp = lerp(step(run * (1 - algae), .94), 1, step(3.2, POS.y - zground(POS.xz)));  // low down, a clean run lets the eye through
+    // steam lies thick on some panes and hardly on others; hands and leaves have wiped it, drops have run through it here and there
+    float own = frac(id * 5.3), own2 = frac(id * 11.7), thick = lerp(.25, 1, own); float2 w0 = p - sz * float2(.2 + .6 * own2, .25 + .5 * frac(id * 2.9)); float wipe = step(.62, own2) * smoothstep(.10, -.04, length(w0 * float2(1, .62)) - .20 - .30 * frac(id * 8.1) - .10 * znoise(p * 5 + id));
+    float run = step(.55, frac(id * 3.3)) * smoothstep(.74, .82, znoise(float2((p.x + (znoise(float2(p.y * 2.3, id)) - .5) * .12) * 17 + id, p.y * .7 + id * 3 + t * .012))) * smoothstep(sz.y * (.2 + .7 * own2), 0, sz.y - p.y - .1);
+    float steam = saturate(thick * (.55 + .9 * (mid - .45) + .45 * smoothstep(.5, 0, p.y)) + .35 * smoothstep(.16, 0, e + (mid - .5) * .12)) * (1 - .8 * run) * (1 - .92 * wipe);
+    // algae creep out of the bars, grime lies in the corners, moss on the lowest edge
+    float cr = e - .20 * zfbm(p * 3.1 + id) * (.3 + 1.3 * frac(id * 6.1)) - .16 * smoothstep(.5, 0, p.y) * big, algae = smoothstep(.05, -.07, cr + (fine - .5) * .05) * smoothstep(.25, .6, big + .25), dirt = smoothstep(.40, .75, zfbm(f * .45 + 13)) * (.5 + .5 * smoothstep(.3, .7, mid));
+    c = lerp(.012, lerp(.10, .30, in_), steam); c = lerp(c, float3(.050, .060, .024) * (.6 + .8 * fine), algae * .9); c = lerp(c, c * float3(.50, .46, .36), dirt * .7); Smooth = lerp(.965, .62, max(steam * .8, algae)); N = normalize(gN + (float3(znoise(f * 1.3), znoise(f * 1.7 + 9), znoise(f * 1.5 + 4)) - .5) * .06);
+    // what grows behind it throws its shadow on the steam: broad blades and their gaps, sharper where the plant touches the glass
+    float2 lf = f + (float2(znoise(f * .9), znoise(f * .9 + 7)) - .5) * 1.1; float leaf = smoothstep(.34, .58, zfbm(lf * .75 + 3)) * lerp(1, smoothstep(.36, .50, znoise(lf * 3.1 + 17) * .65 + znoise(float2(lf.x + lf.y, lf.x - lf.y) * 4.3) * .35), .75);
+    float back = v.a * v.a * lerp(.08, 1, leaf) * lerp(.16, 1.2, steam) * lerp(1, .16, algae) * lerp(1, .5, dirt) * lerp(.55, 1.3, big) * (.55 + .9 * frac(id * 9.1));
+    Emis = lerp(lamp * lamp, lamp, saturate(back * 1.3)) * back * lerp(1, .22, in_);
+    // low down thin steam lets the eye through: people and plants inside show as shapes
+    float low = 1 - smoothstep(2.6, 4.2, POS.y - zground(POS.xz)); Alp = lerp(1, smoothstep(.02, .55, steam + algae * 1.2) * .75 + .10, low) > zdither(zpixel(POS)) ? 1 : 0;
     float bead = wet * smoothstep(.74, .80, znoise(float2(p.x * 47, p.y * 33 - t * .3 * _ZBClimate.y))); N = normalize(N + bead * (float3(zhash(floor(p * 44)), .4, zhash(floor(p * 45))) - .5) * .5);
     [branch] if (v.g > .25)
     {
@@ -278,9 +296,17 @@ void SurfLeaf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV, f
 #if ZB_PREVIEW
     oAlb = Tint.rgb; oN = NRM; Metal = 0; Smooth = .3; AO = 1; Emis = 0; Alp = 1; Trans = .5;
 #else
+    [branch] if (Cut < -.5) // a leaf made of triangles: uv runs across it and along it, the rest is drawn here
+    {
+        float2 q = UV.xy; float3 g0 = normalize(NRM), O = GetAbsolutePositionWS(TransformObjectToWorld(float3(0, 0, 0))); float who = zhash(floor(O.xz * 3)), side = q.x - .5, half_ = abs(side) * 2, n1 = znoise(OPOS.xz * 3.1 + OPOS.y * 2.3 + who * 9), n2 = znoise(float2(q.x * 9, q.y * 21) + n1 * 5), age = saturate(znoise(OPOS.zx * 1.3 + OPOS.y + who * 31) * 1.2 - .35);
+        float vein = abs(frac(q.y * 15 - half_ * 2.4) - .5) * 2, rib = smoothstep(.10, .02, half_), ridge = smoothstep(.80, 1, vein) * (1 - half_ * .5); float rim = half_ + smoothstep(.72, 1, q.y) * .8, brown = smoothstep(1.10 - .55 * age, 1.32 - .55 * age, rim + (n2 - .5) * .55);
+        float3 lc = lerp(dot(Tint.rgb, .333).xxx, Tint.rgb, .75 + .5 * n1) * lerp(.55, 1.35, who * .5 + n1 * .5); lc = lerp(lc, lc * float3(1.9, 1.65, .75) + .01, smoothstep(.55, .85, znoise(OPOS.xz * .9 + 40 + who * 7)) * .55); lc *= lerp(1, .72, vein * vein * (1 - brown)); lc = lerp(lc, lc * 1.7 + .02, rib * .7 + ridge * .25); lc = lerp(lc, float3(.105, .062, .028) * (.5 + n2), brown);
+        oAlb = lc * VC.rgb; oN = normalize(g0 + (TAN * side * 1.1 + BIT * ((vein - .5) * .55 * (1 - rib))) * (1 - .4 * brown) + (n2 - .5) * .15); Metal = 0; float wetl = _ZBClimate.x * (1 - brown * .6); Smooth = lerp(.34, .80, wetl * (.55 + .45 * n2)); AO = lerp(.55, 1, saturate(q.y * 1.6)) * VC.a; Emis = 0; Trans = .22 + .35 * brown; float4 w1 = zwound(POS); oAlb *= 1 - .9 * saturate(w1.g * 1.4);
+        Alp = step(rim * age * (.6 + .8 * n2), 1.02) * step(w1.r, .45) * zsee(POS) * zcrown(POS) * znear(POS); return;
+    }
     float4 a = SAMPLE_TEXTURE2D(Alb.tex, REP, UV.xy), m = SAMPLE_TEXTURE2D(Msk.tex, REP, UV.xy); float3 n = zunpack(SAMPLE_TEXTURE2D(Nor.tex, REP, UV.xy), 1), gN = normalize(NRM);
     oN = normalize(n.x * TAN + n.y * BIT + n.z * gN); float v = znoise(POS.xz * 1.7 + POS.y); oAlb = lerp(dot(a.rgb, .333).xxx, a.rgb, Tint.a) * Tint.rgb * lerp(.7, 1.25, v) * VC.rgb; oAlb = lerp(oAlb, oAlb * float3(1.5, 1.0, .45), smoothstep(.62, .8, znoise(POS.xz * .9 + POS.y * 1.3 + 4)) * .7);
-    float4 w = zwound(POS); oAlb *= 1 - .9 * saturate(w.g * 1.4); Metal = 0; oAlb *= float3(.80, .82, .62); Smooth = lerp(.22, .40, _ZBClimate.x); AO = m.g * VC.a; Emis = 0; Trans = .10; Alp = step(Cut, a.a) * step(w.r, .45) * zsee(POS) * zcrown(POS);
+    float4 w = zwound(POS); oAlb *= 1 - .9 * saturate(w.g * 1.4); Metal = 0; oAlb *= float3(.80, .82, .62); Smooth = lerp(.22, .40, _ZBClimate.x); AO = m.g * VC.a; Emis = 0; Trans = .10; Alp = step(Cut, a.a) * step(w.r, .45) * zsee(POS) * zcrown(POS) * znear(POS);
 #endif
 }
 void VertLeaf_float(float3 OPOS, float3 ONRM, float Sway, out float3 oP, out float3 oNr)
