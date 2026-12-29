@@ -61,7 +61,7 @@ Roofs here are solid for bodies and bullets, but the walking map covers only wha
 - `Town.hlsl` is shared, so kinds 8 to 11 come along by themselves. They use no textures. `zhedge` calls `ddx`/`ddy` inside the branch on `Kind`, which is the same for a whole draw. If hedges cost too much on a phone, take its three layers down to two.
 - `patches.py`: `Garden.Mood` sets `Climate.TopLift = 1.3f`. It needs what `Harbour.cs` got there (about .3 to .4), and perhaps less `Moon`.
 - `WebFiles.All`: add `les-serres/` with the same nine names as the port.
-- `LightBake.cs`: 57 lamps, 26 lights under glass and in tents. `sync.py`: read this plan for its scans.
+- `LightBake.cs`: 52 lamps, 24 lights under glass and in tents. `sync.py`: read this plan for its scans.
 - `Tools/world/web/TownPollen.shader` goes to `Assets/Web/Resources/Sh/` (never compiled).
 - `Meadow` draws the grass with `Graphics.RenderMeshInstanced` (reach 21 m, `Meadow.Reach`): shorten it or leave it out on a phone, the ground below is painted as grass already.
 - Panes are one mesh a house with their state in the vertex colours, one material for each of three colours, opaque with a stipple: no transparency to sort.

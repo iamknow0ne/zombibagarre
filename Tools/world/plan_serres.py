@@ -143,7 +143,7 @@ row((-26, 70), (-74, 70), 8.4, 6.6, 8.4, (), (24,), (), (1, 1, 2)) if False else
 row((-74, 64), (-22, 64), 8.6, 6.4, 8.2, (None, 'GRAINETERIE'), (26,), (4,), (1, 1, 2)); H_[n_ave + 0]['shops'] = {}
 n_row = len(H_)
 for i, hb in enumerate(HUTS): x0, z0, x1, z1 = hb.bounds; house([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], [2, 0, 1, 0], 0, 2.9, 2.7, 'brique', 'tuile', i, None, True)
-for h in H_[n_ave:]: h['ivy'] = 1
+for h in H_[n_ave:n_row]: h['ivy'] = 1
 built = unary_union([Polygon(h['p']) for h in H_] + [solid_, indoor]); walls += [dict(p=[[-92, -80], [-92, 96]], h=2.9), dict(p=[[-92, 96], [92, 96]], h=2.9), dict(p=[[92, 96], [92, -80]], h=2.9), dict(p=[[-100, -80], [-92, -80]], h=2.9), dict(p=[[92, -80], [100, -80]], h=2.9), dict(p=[[-22, 64.4], [-12, 64.4], [-12, 78]], h=2.0)]
 ends += [[-99.5, -90, 90, 24], [99.5, -90, 90, 24]]
 
