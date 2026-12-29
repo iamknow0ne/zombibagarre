@@ -107,7 +107,7 @@ namespace ZB.Play
         }
         static void Boss()
         {
-            var at = Harbour.I ? Harbour.I.bossGate : Gate(18, 40); if (!Nav.Sample(at, out at, 12, 1.15f)) at = Town.I.start; var f = Horde.Spawn(plan.boss, at, plan.health * Difficulty.Now.health); if (!f) GameDev.Problem("the boss found no place to stand");
+            var at = Harbour.I ? Harbour.I.bossGate : Gate(18, 40); if (!Nav.Sample(at, out at, 12, 1.15f)) at = Town.I.start; var f = Horde.Spawn(plan.boss, at, plan.health * Difficulty.Now.health); if (!f) f = Horde.Spawn(plan.boss, Town.I.start, plan.health * Difficulty.Now.health); if (!f) GameDev.Problem("the boss found no place to stand");
         }
         // Called by the Warden and by GameDev: one more, outside the plan.
         public static Foe Extra(string kind, Vector3 at) { var f = Horde.Spawn(kind, at, HealthOf(Mathf.Max(1, Run.wave))); if (f && Fighting) { extras++; Run.foesTotal++; } return f; }
@@ -134,10 +134,26 @@ namespace ZB.Play
             string kind = bag[left - 1]; if (Alive(kind) >= Most(kind)) { int swap = bag.FindIndex(0, left, k => Alive(k) < Most(k)); if (swap < 0) { next = .6f; return; } (bag[swap], bag[left - 1]) = (bag[left - 1], bag[swap]); kind = bag[left - 1]; }
             if (packLeft <= 0) { packLeft = Rng.Range(2, 4 + Mathf.Min(6, Run.wave)); packGate = Gate(16, 46); }
             var at = packGate + new Vector3(Rng.Range(-2.2f, 2.2f), 0, Rng.Range(-2.2f, 2.2f)); if (Seen(at)) { packLeft = 0; next = .15f; return; }
-            if (!Horde.Spawn(kind, at, HealthOf(Run.wave))) { packLeft = 0; next = .2f; return; } left--; packLeft--;
+            float wide = FoeKind.Get(kind).radius; if (wide > .5f && !Fits(at, wide) && !BigGate(wide, out at)) { Another(kind); return; }
+            if (!Horde.Spawn(kind, at, HealthOf(Run.wave))) { packLeft = 0; next = .2f; if (++turnedAway >= 6) Another(kind); return; } turnedAway = 0; left--; packLeft--;
             // Hard-pressed players get a little air; those doing well get none.
             float ease = Run.health < Run.healthMax * .3f ? 1.6f : 1; next = (packLeft > 0 ? plan.gap * .35f : plan.gap * 2.4f) * Difficulty.Now.pace * ease * Rng.Range(.8f, 1.2f); if (alive < plan.together / 3) next *= .4f;
         }
+        // Somebody no way in lets through must not hold up the wave: another goes first, and he waits at the end of the line. Only when he is the last does a walker come instead.
+        static int turnedAway; public static int swapped, afar;
+        static void Another(string kind)
+        {
+            turnedAway = 0; packLeft = 0; next = .2f; swapped++; int other = bag.FindIndex(0, left, k => FoeKind.Get(k).radius <= .5f); if (other >= 0) (bag[other], bag[left - 1]) = (bag[left - 1], bag[other]); else bag[left - 1] = "walker";
+        }
+        // A way in for the big ones, however far away: they walk the rest, and are heard coming.
+        static bool BigGate(float radius, out Vector3 at)
+        {
+            var hero = Hero.I.Pos; at = hero; ways.Clear(); foreach (var g in Town.I.gates) { float d = Geo.FlatDistance(g, hero); if (d > 14 && !Seen(g)) ways.Add((Mathf.Abs(d - 24) + Rng.Range(0f, 10f), g)); } ways.Sort((a, b) => a.score.CompareTo(b.score));
+            for (int i = 0; i < Mathf.Min(8, ways.Count); i++) if (Fits(ways[i].at, radius)) { at = ways[i].at; afar++; return true; }
+            for (int i = 0; i < 8; i++) { var p = hero + Geo.FromYaw(Rng.Range(0f, 360f)) * Rng.Range(22f, 60f); if (!Town.I.bounds.Contains(new Vector3(p.x, Town.I.bounds.center.y, p.z)) || Seen(p) || !Fits(p, radius)) continue; at = p; afar++; return true; } return false;
+        }
+        static readonly List<(float score, Vector3 at)> ways = new List<(float, Vector3)>();
+        static bool Fits(Vector3 p, float radius) { return Nav.Sample(p, out p, 5, radius) && !Seen(p) && Nav.Reaches(p, radius); }
         static bool BossArriving() { foreach (var f in Horde.alive) if (f.kind.boss && f.Untouchable) return true; return false; }
         static int Alive(string kind) { int n = 0; foreach (var f in Horde.alive) if (f.Alive && f.kind.id == kind) n++; return n; }
         static int Most(string kind) { foreach (var (k, _, m) in plan.mix) if (k == kind) return m; return 45; }

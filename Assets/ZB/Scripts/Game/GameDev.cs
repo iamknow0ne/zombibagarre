@@ -69,7 +69,8 @@ namespace ZB
         public static void Began(string what) { if (Hero.I) began[what] = (Time.time, Time.frameCount, Hero.I.Pos); } public static void Ended(string what) { if (began.TryGetValue(what, out var b)) took[what] = (Time.time - b.t, Geo.FlatDistance(b.at, Hero.I.Pos)); }
         public static void Measure(float dt) { if (Run.time > 3) worstHorde = Mathf.Max(worstHorde, Horde.millis); if (sampling) Sample(dt); }
         static Unity.Profiling.ProfilerRecorder garbage, frame; public static long worstGarbage, sumGarbage; public static int frames, over; static float topHorde; public static float sumHorde;
-        public static void LateMeasure() { if (!garbage.Valid) garbage = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Memory, "GC Allocated In Frame"); if (Run.phase != "play") return; frames++; long g = garbage.LastValue; sumGarbage += g; sumHorde += Horde.millis; if (Horde.millis > 2) over++; topHorde = Mathf.Max(topHorde, Horde.millis); if (g > worstGarbage) worstGarbage = g; }
+        static bool askedGarbage;                                                    // a release build has no such counter: ask once
+        public static void LateMeasure() { if (!askedGarbage) { askedGarbage = true; garbage = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Memory, "GC Allocated In Frame"); } if (Run.phase != "play") return; frames++; long g = garbage.Valid ? garbage.LastValue : 0; sumGarbage += g; sumHorde += Horde.millis; if (Horde.millis > 2) over++; topHorde = Mathf.Max(topHorde, Horde.millis); if (g > worstGarbage) worstGarbage = g; }
         // Main-thread milliseconds the engine spends on walking the crowd (paths, avoidance), averaged over the last frames.
         static readonly List<(string name, Unity.Profiling.ProfilerRecorder rec)> walkers = new List<(string, Unity.Profiling.ProfilerRecorder)>();
         public static string NavCost()

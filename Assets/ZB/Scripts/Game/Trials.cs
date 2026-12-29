@@ -162,6 +162,15 @@ namespace ZB
             GameDev.Quiet(); Progress.SetCount("launcher", had); feed.Clear(); Controls.feed = null; report = say.ToString(); running = false;
         }
 
+        // A brute from thirteen places in town: how often the gate he is offered lets him through, and how far he then comes.
+        public static string Gates() { Game.I.StartCoroutine(GatesRun()); return "running"; }
+        static IEnumerator GatesRun()
+        {
+            running = true; say.Clear(); GameDev.god = true; int came = 0, places = 0; string far = ""; int swaps = Waves.swapped; var from = new System.Collections.Generic.List<Vector3>(Town.I.caches); from.Insert(0, Town.I.start);
+            foreach (var p in from) { if (places == 13) break; places++; GameDev.Quiet(); Hero.I.Place(p); yield return new WaitForSeconds(.4f); GameDev.Jump(5); Foe big = null; for (float t = 0; t < 40 && !big; t += Time.deltaTime) { foreach (var f in Horde.alive) if (f.kind.id == "brute") big = f; yield return null; } if (big) { came++; far += " " + Geo.FlatDistance(big.Pos, Hero.I.Pos).ToString("0"); } else far += " -"; }
+            Line("brutes in wave 5 from " + places + " places: came at " + came + ", metres" + far + "; sent back in line " + (Waves.swapped - swaps) + ", from a gate further away " + Waves.afar); GameDev.Quiet(); report = say.ToString(); running = false;
+        }
+
         // Hook and wheel: never both at once; a car under the roof he stands on; the horde climbing past parked cars.
         public static string Wheels(float x, float z) { Game.I.StartCoroutine(WheelsRun(x, z)); return "running"; }
         static IEnumerator WheelsRun(float x, float z)
