@@ -6,7 +6,7 @@ namespace ZB.Play
 {
     public sealed partial class Car
     {
-        Voice low_, high_, road, squeal, siren; float revs, noisyAt, screechFor; int gear;
+        Voice low_, high_, road, squeal, siren; float revs, noisyAt, screechFor; int gear; bool pulled;
         static AudioClip Clip(string n) { return Resources.Load<AudioClip>("Drive/Sound/" + n); }
 
         public void StartUp() { Prepare(); StartCoroutine(Soften()); if (!Mixer.I) return; Mixer.I.Play("car_start", at, .8f, Group.Effects, 7, .04f, 0, 0, .3f); Loops(); }
@@ -23,7 +23,7 @@ namespace ZB.Play
             // four gears: the note climbs, drops, climbs again
             float v = Mathf.Abs(speed) / kind.top, span = 1f / 3.4f; int g = speed < -.3f ? 0 : Mathf.Clamp((int)(v / span), 0, 3); if (g > gear || v / span < gear - .25f) gear = g; float within = Mathf.Clamp01((v - gear * span) / span), pull = Mathf.Abs(throttle); float want = Runs ? .16f + within * .72f + pull * .16f : 0; if (hand && pull > .2f) want = Mathf.Max(want, .8f); revs = Mathf.Lerp(revs, want, Geo.Ease(7, dt));
             float cough = fuel < 6 || stage >= 2 ? 1 - .5f * Mathf.Clamp01(Mathf.PerlinNoise(Time.time * 6, 8) * 2 - 1) : 1; float heavy = kind.mass > 1.5f ? .74f : 1; Put(low_, (.50f + pull * .2f) * (1 - revs * .75f) * cough * (Runs ? 1 : 0), (.62f + revs * 1.35f) * heavy); Put(high_, revs * (.35f + pull * .45f) * cough * (Runs ? 1 : 0), (.42f + revs * .80f) * heavy);
-            Put(road, Mathf.Clamp01(velocity.magnitude / 15) * .5f, .8f + velocity.magnitude * .02f); screechFor -= dt; bool slides = Mathf.Abs(slip) > 2 || hand && Mathf.Abs(speed) > 4 || braking && Mathf.Abs(speed) > 9; Put(squeal, Mathf.Clamp01((slides ? .30f : 0) + (screechFor > 0 ? .25f : 0)), 1 + Mathf.Abs(slip) * .02f); Put(siren, driven && Runs ? .22f : 0, 1);
+            Put(road, Mathf.Clamp01(velocity.magnitude / 15) * .5f, .8f + velocity.magnitude * .02f); if (hand && !pulled && Mathf.Abs(speed) > 1.5f && Mixer.I) Mixer.I.Play("car_handbrake", at + Vector3.up * .5f, .8f, Group.Effects, 6, .04f, .3f, 0, .3f); pulled = hand; screechFor -= dt; bool slides = Mathf.Abs(slip) > 2 || hand && Mathf.Abs(speed) > 4 || braking && Mathf.Abs(speed) > 9; Put(squeal, Mathf.Clamp01((slides ? .30f : 0) + (screechFor > 0 ? .25f : 0)), 1 + Mathf.Abs(slip) * .02f); Put(siren, driven && Runs ? .22f : 0, 1);
             if (driven && Time.time > noisyAt) { noisyAt = Time.time + .5f; Horde.Hear(at, 12 + revs * 22); }
         }
         void Put(Voice v, float loud, float pitch) { if (v == null || !v.s) return; v.level = Mathf.MoveTowards(v.level, loud, Time.deltaTime * 3.5f); v.pitch = pitch; v.s.transform.position = at + Vector3.up * .7f; }

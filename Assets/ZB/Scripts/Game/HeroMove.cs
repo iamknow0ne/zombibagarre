@@ -115,7 +115,7 @@ namespace ZB.Play
             if (dive) facing = Vector3.Slerp(facing, flatAim, Geo.Ease(20, dt));
             if (moveT < moveLength) return;
             // Roll straight into a run, or stop dead when nothing is held.
-            move = Move.Free; var wish = Cams.Flatten(Controls.move); velocity = wish.sqrMagnitude > .04f ? wish * Mathf.Min(dodgeTo, stats.speed) : dodgeDir * 1.5f; GameDev.Ended("dodge");
+            move = Move.Free; var wish = Cams.Flatten(Controls.move); velocity = wish.sqrMagnitude > .04f ? wish * Mathf.Min(dodgeTo, stats.speed) : dodgeDir * 1.5f; if (OnRoof) velocity = Brinked(velocity); GameDev.Ended("dodge");
         }
 
         // ---------- over a low wall ----------

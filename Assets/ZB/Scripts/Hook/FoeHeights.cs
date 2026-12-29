@@ -44,11 +44,11 @@ namespace ZB.Play
             if (high == 0 || mind == Mind.Leap || mind == Mind.Dead) return; if (high == 3) { Falling(dt); return; }
             if (high == 1) { if (mind != Mind.Climb) FallOff(); return; }                    // hit hard enough to lose its grip
             var h = Hero.I; float s = wantSpeed * speedScale * (crawl ? .38f : 1) * (Match.coldFor > 0 ? .3f : chill > 0 ? .3f : slow > 0 ? .55f : 1) * (flinch > 0 ? .35f : 1); float d = Geo.FlatDistance(pos, h.Pos);
-            bool level = h.OnRoof && Mathf.Abs(h.Pos.y - pos.y) < 9; var goal = level && !token && d < 5 && d > 1.3f ? Horde.Slot(this) : h.Pos; var way = Geo.FlatDir(pos, goal, face); if (Geo.FlatDistance(pos, goal) < .35f) s = 0;
+            bool level = h.OnRoof && Mathf.Abs(h.Pos.y - pos.y) < 9; bool under = h.Pos.y - pos.y > 1.7f && d < 3.2f; var goal = level && !under && !token && d < 5 && d > 1.3f ? Horde.Slot(this) : h.Pos; var way = Geo.FlatDir(pos, goal, face); if (Geo.FlatDistance(pos, goal) < .35f) s = 0;
             var v = way * s; foreach (var o in Horde.alive) { if (o == this || o.high != 2 || !o.Alive) continue; var off = Geo.Flat(pos - o.pos); float gap = kind.radius + o.kind.radius + .12f, m = off.magnitude; if (m < gap && m > .001f) v += off / m * (gap - m) * 6; }
             { var off = Geo.Flat(pos - h.Pos); float gap = kind.radius + h.body.radius, m = off.magnitude; if (m < gap && m > .001f && Mathf.Abs(h.Pos.y - pos.y) < 1.3f) v += off / m * (gap - m) * 9; }
             v += thrust + knock; if (knock.sqrMagnitude > .02f) knock *= Mathf.Exp(-6 * dt); else knock = Vector3.zero;
-            if (!Step(v * dt, knock.sqrMagnitude > 9)) { if (mind == Mind.Hunt) Onward(way, level, dt); } else lostUp = Mathf.Max(0, lostUp - dt);
+            if (!Step(v * dt, knock.sqrMagnitude > 9)) { if (mind == Mind.Hunt) Onward(way, level, dt); } else if (under) { lostUp += dt; if (mind == Mind.Hunt) Onward(way, level, 0); } else lostUp = Mathf.Max(0, lostUp - dt); if (high != 2 || mind == Mind.Leap) return;
             aloftFor += dt; if (!level && mind == Mind.Hunt && d < 30 || lostUp > 3.5f) Down(way);
         }
         // One step on the tiles. False at an edge or against a wall. Pushed hard it goes over.
@@ -56,6 +56,11 @@ namespace ZB.Play
         {
             var p = pos + by; if (by.sqrMagnitude > 1e-8f && Physics.Raycast(pos + Vector3.up * .8f, by.normalized, kind.radius + by.magnitude, Layer.Solid, QueryTriggerInteraction.Ignore)) p = pos;
             if (!Physics.Raycast(p + Vector3.up * 1.1f, Vector3.down, out var h, 2.4f, Layer.Solid, QueryTriggerInteraction.Ignore) || h.normal.y < .5f) { if (pushed || !Physics.Raycast(pos + Vector3.up * 1.1f, Vector3.down, 2.6f, Layer.Solid, QueryTriggerInteraction.Ignore)) FallOff(); return false; }
+            if (h.point.y < Town.I.Height(p) + 1)
+            {   // stepped down to the ground: back to ordinary walking, or, where no path leads (a yard, under a roof), not down there at all
+                if (Nav.Sample(h.point, out var street, 1.2f, kind.radius) && Nav.Reaches(street, kind.radius)) { high = 0; lostUp = 0; pos = street; transform.position = street; agent.enabled = true; agent.Warp(street); return true; }
+                if (pos.y > h.point.y + .5f) return false;
+            }
             bool moved = p != pos || by.sqrMagnitude < 1e-7f; p.y = Mathf.MoveTowards(pos.y, h.point.y, Time.deltaTime * 7); pos = p; transform.position = p; return moved;
         }
         void Onward(Vector3 way, bool level, float dt)
@@ -78,7 +83,7 @@ namespace ZB.Play
                     high = 0; lostUp = 0; vaulting = true; Jump(land, .6f, .45f + Mathf.Sqrt(Mathf.Max(0, pos.y - land.y)) * .24f); body.Act("leap", .8f); return;
                 }
             }
-            if (lostUp < 9 || Waves.Seen(pos)) return; if (Free(out var free)) { high = 0; lostUp = 0; pos = free; transform.position = free; agent.enabled = true; agent.Warp(free); }          // shut in up there, and nobody looking
+            if (lostUp < 9 || Waves.Seen(pos) && !(lostUp > 14 && Physics.Raycast(pos + Vector3.up * 1.9f, Vector3.up, 30, Layer.Solid, QueryTriggerInteraction.Ignore))) return; if (Free(out var free)) { high = 0; lostUp = 0; pos = free; transform.position = free; agent.enabled = true; agent.Warp(free); }          // shut in up there, and nobody looking
         }
 
         void FallOff() { Quit(); high = 3; drop = 0; climbGone = pos.y; agent.enabled = false; if (mind != Mind.Dead) { Drop(); mind = Mind.Down; clock = 9; } }
@@ -95,7 +100,7 @@ namespace ZB.Play
         // The spitter looks for a place from which the edge does not hide him, and lobs over it if there is none.
         void Snipe(float d)
         {
-            blind = sees ? Mathf.Max(0, blind - .5f) : blind + .12f; if (sees && d < 15) { if (d < 5) Go(goal = pos + Geo.FlatDir(Hero.I.Pos, pos, face) * 5); else Go(goal = pos); return; }
+            blind = sees ? Mathf.Max(0, blind - .5f) : blind + .12f; if (sees && d < 13) { if (d < 5) Go(goal = pos + Geo.FlatDir(Hero.I.Pos, pos, face) * 5); else Go(goal = pos); return; }
             if ((stanceIn -= .12f) <= 0) { stanceIn = 2.2f; stance = Hero.I.Pos; float best = -99; for (int i = 0; i < 10; i++) { var p = Hero.I.Pos + Geo.FromYaw(Rng.Range(0f, 360f)) * Rng.Range(8f, 14.5f); p.y = Town.I.Height(p); if (!Nav.Sample(p, out p, 3) || !Nav.Reaches(p)) continue; float s = (Geo.Clear(p + Vector3.up * 1.5f, Hero.I.Chest) ? 20 : 0) - Geo.FlatDistance(p, pos) * .5f; if (s > best) { best = s; stance = p; } } }
             Go(goal = stance);
         }

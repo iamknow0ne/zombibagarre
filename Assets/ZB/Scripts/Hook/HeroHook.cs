@@ -52,7 +52,7 @@ namespace ZB.Play
             if (hookPart == 1)
             {
                 float far = Vector3.Distance(hookFrom, hookBrink), v = PullSpeed * Mathf.Clamp01(.25f + hookT / .14f); var dir = (hookBrink - hookFrom) / Mathf.Max(.01f, far); float step = Mathf.Min(v * dt, far - hookGone);
-                if (step > 0 && Physics.CapsuleCast(Pos + Vector3.up * .55f, Pos + Vector3.up * 1.5f, .22f, dir, out var h, step + .02f, Layer.Solid, QueryTriggerInteraction.Ignore) && h.collider != hookAt.on) { LetGo(false); return; }      // something came into the way
+                if (step > 0 && Physics.CapsuleCast(Pos + Vector3.up * .55f, Pos + Vector3.up * 1.5f, .22f, dir, out var h, step + .02f, Layer.Solid, QueryTriggerInteraction.Ignore) && h.collider != hookAt.on) { Rooftops.stoppedBy = h.collider.name + " at " + h.point.ToString("0.0") + " after " + hookGone.ToString("0.0") + " m"; LetGo(false); return; }      // something came into the way
                 hookGone += step; velocity = dir * v; transform.position = hookFrom + dir * hookGone; rope.Pull(); if (hookGone < far - .01f) return;
                 hookPart = 2; hookT = 0; hopFrom = Pos; rope.In(); return;
             }
@@ -70,11 +70,11 @@ namespace ZB.Play
         // Walking stops at the edge of a roof; running and dodging go over it: across to the next one if it is near enough, else down.
         Vector3 Brinked(Vector3 v)
         {
-            if (!OnRoof || Sprinting || unseated > 0 || v.sqrMagnitude < .05f || !feet.isGrounded || Held(v)) return v;
+            if (!OnRoof || Sprinting || unseated > 0 || v.sqrMagnitude < .05f || !feet.isGrounded && footing.distance > 1.1f || Held(v)) return v;
             foreach (float a in slips) { var w = Quaternion.Euler(0, a, 0) * v * Mathf.Cos(a * Mathf.Deg2Rad); if (Held(w)) return w; } return Vector3.zero;
         }
         static readonly float[] slips = { 35, -35, 65, -65, 85, -85 };
-        bool Held(Vector3 v) { return Physics.Raycast(Pos + v.normalized * (move == Move.Dodge ? .7f : .42f) + Vector3.up * .9f, Vector3.down, 2.3f, Layer.Solid, QueryTriggerInteraction.Ignore); }
+        bool Held(Vector3 v) { return Physics.Raycast(Pos + v.normalized * (move == Move.Dodge ? .42f + v.magnitude * .035f : .42f) + Vector3.up * .9f, Vector3.down, 2.3f, Layer.Solid, QueryTriggerInteraction.Ignore); }
         // Over a gap, or up something within reach of the hands. True when the feet have been taken over.
         bool Aloft(Vector3 dir, bool dodging)
         {

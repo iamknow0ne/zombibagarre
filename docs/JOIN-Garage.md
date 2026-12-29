@@ -7,9 +7,9 @@ Everything of mine is in new files. The few lines below are the only changes to 
 |---|---|
 | `Assets/ZB/Scripts/Drive/`, `Assets/ZB/Editor/Garage/` | yes |
 | `Assets/ZB/Resources/Drive/` (prefabs, measures, sound loops) | yes |
-| `Assets/ZB/Resources/Ui/Icons/` car, handbrake, horn, getout | yes |
+| `Assets/ZB/Resources/Ui/Icons/` car, carhealth, handbrake, horn, getout | yes |
 | `Assets/ZB/Art/Drive/` (Mesh, Tex, M) with its `.meta` files | **no, copy by hand** |
-| `Assets/ZB/Resources/Audio/Fx/car_*.wav` with their `.meta` files | **no, copy by hand** (or run `Tools/.venv/bin/python Assets/ZB/Editor/Garage/sounds.py`) |
+| `Assets/ZB/Resources/Audio/Fx/car_*.wav` with their `.meta` files | **no, copy by hand** (21 recordings from `ZombieBagarre-sound`; delete older `car_*.wav` first) |
 
 Copy the `.meta` files too: the prefabs point at the meshes and materials by them. If a prefab ever comes up empty, run `ZB.Ed.DriveImport.All()` (menu ZB / Vehicles / Rebuild prefabs).
 

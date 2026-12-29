@@ -154,12 +154,13 @@ namespace ZB.Cast
         Vector3 Rope() { var d = Quaternion.Inverse(transform.rotation) * (line - transform.position) - P[Rig.L + Rig.Arm]; return d.sqrMagnitude < .1f ? Vector3.up : d.normalized; }
         void Legs()
         {
-            float k = Mathf.SmoothStep(0, 1, hang), t = breath * 5; var d = Rope(); var tilt = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, d), .62f * k) * Quaternion.Euler(0, 14 * k, 0);
+            float k = Mathf.SmoothStep(0, 1, hang), t = breath * 5; var d = Rope(); float over = Mathf.SmoothStep(0, 1, Mathf.Clamp01((.55f - d.y) / .9f)); if (d.y < .75f) d = new Vector3(d.x * (1 - over), .75f, Mathf.Abs(d.z) * (1 - over * .55f)).normalized;      // over the gutter: a vault on the left hand, knees up
+            var tilt = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, d), .62f * k) * Quaternion.Euler(0, 14 * k, 0);
             var mid = P[Rig.Upper]; G[0] = tilt * G[0]; Q[0] = G[0]; P[0] = mid + tilt * (P[0] - mid); From(Rig.Spine);
             void Bone(int b, Vector3 way, Vector3 rest) { var g = tilt * Quaternion.FromToRotation(rest.normalized, way.normalized); Set(b, Quaternion.Slerp(G[b], g, k)); From(b); }
             float a = Mathf.Sin(t) * .10f, c = Mathf.Sin(t * .9f + 1.4f) * .12f;
-            Bone(Rig.ThighL, new Vector3(-.10f, -.86f, .42f + a), look.offsets[Rig.ShinL]); Bone(Rig.ShinL, new Vector3(-.04f, -.62f, -.74f + a), look.offsets[Rig.FootL]); Bone(Rig.FootL, new Vector3(0, -.75f, .55f), new Vector3(0, -.35f, 1));
-            Bone(Rig.ThighR, new Vector3(.12f, -.98f, -.10f + c), look.offsets[Rig.ShinR]); Bone(Rig.ShinR, new Vector3(.06f, -.80f, -.58f + c), look.offsets[Rig.FootR]); Bone(Rig.FootR, new Vector3(0, -.85f, .40f), new Vector3(0, -.35f, 1));
+            Bone(Rig.ThighL, Vector3.Lerp(new Vector3(-.10f, -.86f, .42f + a), new Vector3(-.16f, -.30f, .95f), over), look.offsets[Rig.ShinL]); Bone(Rig.ShinL, new Vector3(-.04f, -.62f, -.74f + a), look.offsets[Rig.FootL]); Bone(Rig.FootL, new Vector3(0, -.75f, .55f), new Vector3(0, -.35f, 1));
+            Bone(Rig.ThighR, Vector3.Lerp(new Vector3(.12f, -.98f, -.10f + c), new Vector3(.14f, -.62f, .70f), over), look.offsets[Rig.ShinR]); Bone(Rig.ShinR, new Vector3(.06f, -.80f, -.58f + c), look.offsets[Rig.FootR]); Bone(Rig.FootR, new Vector3(0, -.85f, .40f), new Vector3(0, -.35f, 1));
         }
         void Reach()
         {

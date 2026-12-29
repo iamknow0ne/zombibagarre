@@ -917,3 +917,9 @@
 .phone.wide .title-left, .phone.wide .pause-left { left: 10px; }
 .phone.wide .notice { right: 120px; }
 .phone.wide .best { right: 12px; }
+
+/* the hook: what it may bite, in the picture */
+.hooktag { position: absolute; left: 0; top: 0; flex-direction: row; align-items: center; }
+.hooktag-icon { width: 46px; height: 46px; padding: 7px; -unity-background-scale-mode: scale-to-fit; background-color: rgba(10, 9, 8, 0.72); border-width: 2px; border-color: rgb(240, 205, 120); border-radius: 23px; -unity-background-image-tint-color: rgb(240, 205, 120); }
+.hooktag-key { margin-left: 4px; }
+.masterbelow .night { opacity: 0.35; }

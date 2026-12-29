@@ -46,7 +46,8 @@ namespace ZB.Play
         // For someone at this place: the nearest one that is not yet full. Nobody queues for ever: a crowd spreads round the house.
         public static Ladder For(Vector3 pos, bool walks)
         {
-            Ladder best = null; float least = 1e9f; foreach (var l in ladders) { if (l.street != walks) continue; float s = Geo.FlatDistance(pos, l.foot) + l.taken * 2.2f + Geo.FlatDistance(l.edge, Hero.I.Pos) * .35f; if (s < least) { least = s; best = l; } } return best;
+            Ladder best = null; float least = 1e9f, sly = Mathf.Lerp(3, 14, held / 45); var eyes = Hero.I.facing;        // the longer he sits there, the more of them come up behind him
+            foreach (var l in ladders) { if (l.street != walks) continue; float s = Geo.FlatDistance(pos, l.foot) + l.taken * 2.2f + Geo.FlatDistance(l.edge, Hero.I.Pos) * .35f + Vector3.Dot(Geo.FlatDir(Hero.I.Pos, l.edge, eyes), eyes) * sly; if (s < least) { least = s; best = l; } } return best;
         }
         // The foot of the wall closest to him, for those who batter it.
         public static bool Wall(Vector3 pos, float radius, out Vector3 foot, out Vector3 way)

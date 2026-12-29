@@ -40,6 +40,7 @@ namespace ZB.Play
             else { yaw = Geo.Yaw(h.flatAim); pitch = 7; back = 2.1f; }
         }
         public static void Face(float to) { yaw = to; pitch = 6; follow = Hero.I.Pos; height = Hero.I.Pos.y; topYaw = Mathf.Round(to / 90) * 90; }      // stills
+        public static Vector3? stand; public static Vector3 standAt;                    // stills: from here, looking there
         public static void SwapSide() { side = -side; }
 
         // ---------- turning, before anything else this frame ----------
@@ -67,6 +68,7 @@ namespace ZB.Play
             var focus = Vector3.Lerp(a.focus, s.focus, b); float y = Mathf.LerpAngle(a.yaw, s.yaw, b), p = Mathf.Lerp(a.pitch, s.pitch, b), d = a.back * Mathf.Pow(s.back / a.back, b), l = Mathf.Lerp(a.lens, s.lens, b), off = s.side * b;
             var turn = Quaternion.Euler(p, y, 0); var at = focus + turn * new Vector3(off, 0, -d);
             Shake(b, out var shakeTurn, out var shakeMove); rig.SetPositionAndRotation(at + turn * shakeMove + push * (1 - b), turn * shakeTurn); cam.fieldOfView = l * (1 - .035f * (1 - Clock.focus) / .68f);
+            if (stand.HasValue) rig.SetPositionAndRotation(stand.Value, Quaternion.LookRotation(standAt - stand.Value));
             Feet(h, b < .5f && !h.Riding); Veil(b > .5f);
             h.body.Hidden(b > .5f && Vector3.Distance(rig.position, h.Pos + Vector3.up * 1.5f) < .5f && h.Alive);
         }

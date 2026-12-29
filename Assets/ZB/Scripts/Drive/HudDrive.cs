@@ -10,7 +10,7 @@ namespace ZB.Ui
         // Hooked in with one line at the end of the constructor; it looks after itself from there.
         void Dashboard(VisualElement frame)
         {
-            bool phone = Run.device == "touch"; var box = Kit.Div(frame, "dash"); Pin(box, UiRoot.Tall || phone); box.Seen(false); Kit.Pic(box, "Art/soft", "soft"); var icon = Kit.Icon(box, "car", "disc-icon"); icon.style.width = 44; icon.style.height = 30; icon.style.marginRight = 14; icon.style.flexShrink = 0;
+            bool phone = Run.device == "touch"; var box = Kit.Div(frame, "dash"); Pin(box, UiRoot.Tall || phone); box.Seen(false); Kit.Pic(box, "Art/soft", "soft"); var icon = Kit.Icon(box, "carhealth", "disc-icon"); icon.style.width = 40; icon.style.height = 40; icon.style.marginRight = 14; icon.style.flexShrink = 0;
             var bars = Kit.Div(box, "dash-bars"); bars.style.flexGrow = 1; var hull = new Paint(bars, "health", true); hull.style.marginBottom = 4; hull.style.flexGrow = 0; var tank = new Paint(bars, "armour"); var word = Kit.Text(box, "", "night-left"); word.style.marginLeft = 12; word.style.marginBottom = 0; word.style.fontSize = 19; word.style.minWidth = 74;
             float a = 0; Car last = null; box.schedule.Execute(() =>
             {

@@ -55,7 +55,8 @@ namespace ZB.Joined
         static string ArmsName(string id) { return id == "molotov" ? "wildfire" : id == "frost" ? "whiteout" : id == "shock" ? "blackout" : id; }
         static GameObject LookOfShot(string id)
         {
-            if (id == "acid" || id == "shell")
+            if (id == "acid") return Spittle.Make();
+            if (id == "shell")
             {
                 var g = GameObject.CreatePrimitive(id == "acid" ? PrimitiveType.Sphere : PrimitiveType.Capsule); Destroy(g.GetComponent<Collider>()); g.name = id; g.transform.localScale = id == "acid" ? Vector3.one * .2f : new Vector3(.04f, .05f, .04f);
                 g.GetComponent<Renderer>().sharedMaterial = Play.Plain.Mat(id == "acid" ? new Color(.35f, .62f, .1f) : new Color(.3f, .28f, .2f), id == "acid"); return g;

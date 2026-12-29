@@ -76,6 +76,8 @@ namespace ZB.Ui
 
         public static bool Playstation => Gamepad.current is UnityEngine.InputSystem.DualShock.DualShockGamepad;
 
+// The grappling hook: 0 nothing to say, 1 there is something to bite, at HookAt.
+        public static System.Func<int> Hook = () => 0; public static System.Func<Vector3> HookAt = () => Vector3.zero;
         static string DefaultKey(string act, string device)
         {
             if (device == "gamepad")

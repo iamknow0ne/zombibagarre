@@ -22,7 +22,7 @@ namespace ZB.Ui
 
         public TouchPad(VisualElement host)
         {
-            this.host = host; host.Seen(false); move = Make("stick-move"); aim = Make("stick-aim"); foreach (var a in new[] { "dodge", "throw", "reload", "swap", "focus", "fire", "use", "view", "map", "pause" }) Add(a); Layout();
+            this.host = host; host.Seen(false); move = Make("stick-move"); aim = Make("stick-aim"); foreach (var a in new[] { "dodge", "throw", "reload", "swap", "focus", "fire", "use", "view", "map", "pause", "hook" }) Add(a); Layout();
         }
         Stick Make(string c) { var s = new Stick { e = Kit.Div(host, "stick " + c) }; s.knob = Kit.Div(s.e, "knob"); return s; }
         void Add(string act)
@@ -36,7 +36,7 @@ namespace ZB.Ui
             var size = UiRoot.Size; var safe = UiRoot.Safe; float k = UiData.StickSize(), q = UiData.ButtonSize(), r = 52 * k, m = 20; bool shoulder = Run.view == View.Shoulder; wasShoulder = shoulder;
             float low = size.y - safe.w - m - r - (UiRoot.Tall ? 18 : 4); move.r = aim.r = r; move.home = new Vector2(safe.x + m + r, low); aim.home = new Vector2(size.x - safe.z - m - r, low); move.Place(move.home); aim.Place(aim.home);
             float far = r + 40 * q; void Arc(string act, float degrees, float dist, float rad) { float a = degrees * Mathf.Deg2Rad; Put(act, aim.home + new Vector2(-Mathf.Cos(a), -Mathf.Sin(a)) * dist, rad * q); }
-            Arc("dodge", 2, far, 27); Arc("throw", 41, far + 2, 24); Arc("reload", 80, far, 24); Arc("swap", 24, far + 58 * q, 20); Arc("focus", 57, far + 58 * q, 20); Arc("fire", 122, far, 28); Get("fire").e.Seen(shoulder);
+            Arc("dodge", 2, far, 27); Arc("throw", 41, far + 2, 24); Arc("reload", 80, far, 24); Arc("swap", 24, far + 58 * q, 20); Arc("focus", 57, far + 58 * q, 20); Arc("hook", 92, far + 60 * q, 24); Arc("fire", 122, far, 28); Get("fire").e.Seen(shoulder);
             Put("use", new Vector2(size.x / 2, size.y - safe.w - (UiRoot.Tall ? 255 : 33)), 58); Put("pause", new Vector2(size.x - safe.z - 22, safe.y + 24), 20); Put("view", UiRoot.Tall ? new Vector2(size.x - safe.z - 22, safe.y + 76) : new Vector2(size.x - safe.z - 70, safe.y + 24), 20); Put("map", UiRoot.Tall ? new Vector2(size.x - safe.z - 22, safe.y + 128) : new Vector2(size.x - safe.z - 118, safe.y + 24), 20);
         }
         void Put(string act, Vector2 at, float r) { var b = Get(act); b.at = at; b.r = r; b.e.style.width = b.e.style.height = r * 2; b.e.Move(at.x - r, at.y - r); }
@@ -46,7 +46,7 @@ namespace ZB.Ui
         {
             UiData.Touch.pressed.Clear(); if (use != on) { on = use; host.Seen(on); if (on) { if (!EnhancedTouchSupport.enabled) EnhancedTouchSupport.Enable(); Layout(); } else { Release(move); Release(aim); UiData.Touch.fire = UiData.Touch.aiming = false; UiData.Touch.move = UiData.Touch.aim = Vector2.zero; } }
             if (!on) return; bool shoulder = Run.view == View.Shoulder; if (shoulder != wasShoulder) Layout(); float a = UiData.TouchAlpha(); if (a != alpha) { alpha = a; host.style.opacity = a; }
-            var useButton = Get("use"); useButton.e.Seen(!string.IsNullOrEmpty(Run.hint) && !Run.hint.StartsWith("{none}")); Get("dodge").ring.Set(Run.dodge); Get("focus").ring.Set(Run.focus); Get("focus").e.On("lit", Run.focusOn); var s = Run.right; bool blade = s != null && s.magazine <= 1; Get("reload").e.Seen(!blade); if (s != null && !blade) Get("reload").ring.Set(s.reload >= 0 ? s.reload : (float)s.ammo / Mathf.Max(1, s.magazine)); Get("throw").note.Say(Run.throwables.ToString());
+            Get("hook").e.Seen(UiData.Hook() == 1); var useButton = Get("use"); useButton.e.Seen(!string.IsNullOrEmpty(Run.hint) && !Run.hint.StartsWith("{none}")); Get("dodge").ring.Set(Run.dodge); Get("focus").ring.Set(Run.focus); Get("focus").e.On("lit", Run.focusOn); var s = Run.right; bool blade = s != null && s.magazine <= 1; Get("reload").e.Seen(!blade); if (s != null && !blade) Get("reload").ring.Set(s.reload >= 0 ? s.reload : (float)s.ammo / Mathf.Max(1, s.magazine)); Get("throw").note.Say(Run.throwables.ToString());
 
             AtTheWheel();      // Drive/HudDrive.cs
             foreach (var f in Finger.activeTouches)
