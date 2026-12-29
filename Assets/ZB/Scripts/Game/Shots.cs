@@ -295,7 +295,8 @@ namespace ZB.Play
 #if ZB_WEB
             m = new Material(Shader.Find(glow ? "Universal Render Pipeline/Unlit" : "Universal Render Pipeline/Lit")); m.SetColor("_BaseColor", c);
 #else
-            var kept = Resources.Load<Material>(glow ? "Join/unlit" : "Join/lit"); m = kept ? new Material(kept) : new Material(Shader.Find(glow ? "HDRP/Unlit" : "HDRP/Lit"));     // kept in Resources so that a build has the shaders m.SetColor(glow ? "_UnlitColor" : "_BaseColor", c);
+            var kept = Resources.Load<Material>(glow ? "Join/unlit" : "Join/lit"); m = kept ? new Material(kept) : new Material(Shader.Find(glow ? "HDRP/Unlit" : "HDRP/Lit"));     // kept in Resources so that a build has the shaders
+            m.SetColor(glow ? "_UnlitColor" : "_BaseColor", c);
 #endif
             return made[key] = m;
         }

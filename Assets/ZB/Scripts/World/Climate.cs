@@ -31,10 +31,10 @@ namespace ZB
         float Flash => flash <= 0 ? 0 : flash * (Mathf.PerlinNoise(Time.time * 26, 0) > .42f ? 1 : .2f);
 
 #if !ZB_WEB
-        public VolumeProfile look; HDRISky sky; PhysicallyBasedSky day; VisualEnvironment env; Fog fog; Exposure ex; ColorAdjustments grade; WhiteBalance white; IndirectLightingController ambient; Bloom bloom; FilmLens lens; ScreenSpaceReflection ssr; ShadowsMidtonesHighlights smh; Light sun; HDAdditionalLightData sunData; Vignette vig; ScreenSpaceAmbientOcclusion ssao; GlobalIllumination gi;
+        float high; public VolumeProfile look; HDRISky sky; PhysicallyBasedSky day; VisualEnvironment env; Fog fog; Exposure ex; ColorAdjustments grade; WhiteBalance white; IndirectLightingController ambient; Bloom bloom; FilmLens lens; ScreenSpaceReflection ssr; ShadowsMidtonesHighlights smh; Light sun; HDAdditionalLightData sunData; Vignette vig; ScreenSpaceAmbientOcclusion ssao; GlobalIllumination gi;
         T Add<T>() where T : VolumeComponent => look.Add<T>(false);
         // numbers one may want to turn while looking
-        public static float EV = .75f, Moon = 12f, SkyNits = 2.4f, Ambient = 2.1f, FogLength = 52; public static float TopLift = 1.05f; public static bool FromAbove;
+        public static float EV = .75f, Moon = 12f, SkyNits = 2.4f, Ambient = 2.1f, FogLength = 52; public static float TopLift = 1.05f; public static bool FromAbove; public static float High;      // 0 in the street, 1 on the roofs: up there the moon is what one sees by
 
         void Build()
         {
@@ -65,12 +65,13 @@ namespace ZB
         static float SS(float a, float b, float x) { x = Mathf.Clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); }
         void Apply()
         {
+            high = Mathf.MoveTowards(high, High, Time.deltaTime * 1.4f); float up1 = Mathf.SmoothStep(0, 1, high);
             float up = Mathf.Sin((hour - 6.2f) / 12 * Mathf.PI) * 42, light = SS(-4, 10, up); bool isDay = light > .02f && hour > 5 && hour < 20; Lamps.Night = 1 - SS(-2, 5, up); float night = 1 - light;
             env.skyType.value = (int)(isDay ? SkyType.PhysicallyBased : SkyType.HDRI); sky.active = !isDay; day.active = isDay; sky.multiplier.Override(SkyNits * (1 - .35f * storm) * (1 + 9 * Flash)); float sunK = isDay ? 1 : 0;
             sun.transform.rotation = isDay ? Quaternion.Euler(Mathf.Max(up, 2), Mathf.Lerp(80, 280, (hour - 6) / 12), 0) : Quaternion.Euler(44, 38, 0); sun.color = isDay ? Color.Lerp(new Color(1, .62f, .36f), new Color(1, .96f, .9f), SS(0, 18, up)) : Color.Lerp(moonlight, new Color(.82f, .90f, 1), Flash);
-            sun.intensity = isDay ? Mathf.Lerp(400, 70000, SS(-1, 25, up)) * (1 - .85f * Mathf.Max(rain, mist)) : Moon * (1 - .45f * Mathf.Max(storm, mist)) + 300 * Flash;
-            ex.fixedExposure.Override(Mathf.Lerp(EV - (FromAbove ? TopLift : 0), 9.9f - 1.2f * Mathf.Max(rain, mist), Mathf.Pow(sunK * SS(-4, 25, up), .35f))); ambient.indirectDiffuseLightingMultiplier.value = Mathf.Lerp(Ambient, 2.2f, light);
-            fog.meanFreePath.value = Mathf.Lerp(FogLength * (FromAbove ? 2.1f : 1), FromAbove ? 30 : 17, mist) / (1 + .25f * rain) * Mathf.Lerp(1, 7, light); fog.maximumHeight.value = Mathf.Lerp(15, 26, mist); lens.night.value = .12f * night; grade.saturation.value = Mathf.Lerp(-3, -7, night);
+            sun.intensity = isDay ? Mathf.Lerp(400, 70000, SS(-1, 25, up)) * (1 - .85f * Mathf.Max(rain, mist)) : Moon * (1 + 3.2f * up1) * (1 - .45f * Mathf.Max(storm, mist)) + 300 * Flash;
+            ex.fixedExposure.Override(Mathf.Lerp(EV - (FromAbove ? TopLift : 0) - (FromAbove ? .15f : .55f) * up1, 9.9f - 1.2f * Mathf.Max(rain, mist), Mathf.Pow(sunK * SS(-4, 25, up), .35f))); ambient.indirectDiffuseLightingMultiplier.value = Mathf.Lerp(Ambient, 2.2f, light);
+            fog.meanFreePath.value = Mathf.Lerp(FogLength * (FromAbove ? Mathf.Lerp(2.1f, .95f, up1) : Mathf.Lerp(1, 1.5f, up1)), FromAbove ? 30 : 17, mist) / (1 + .25f * rain) * Mathf.Lerp(1, 7, light); fog.maximumHeight.value = Mathf.Lerp(15, 26, mist); lens.night.value = .12f * night; grade.saturation.value = Mathf.Lerp(-3, -7, night);
             Shader.SetGlobalVector(ClimateId, new Vector4(wet, rain, Time.time, Flash)); Shader.SetGlobalVector(WindId, new Vector4(Wind.x, 0, Wind.y, wind)); Shader.SetGlobalVector(SkyId, isDay ? new Vector4(900, 960, 1000, 0) : new Vector4(.55f, .72f, 1.0f, 0) * (1.5f + 40 * Flash));
             var cam = Camera.main; if (fall && cam) { fall.gameObject.SetActive(rain > .01f); fall.position = cam.transform.position; }
         }

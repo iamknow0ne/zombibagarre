@@ -110,6 +110,42 @@ namespace ZB
         static IEnumerator Wait(float seconds, string phase) { for (float t = 0; t < seconds && Run.phase != phase; t += Mathf.Min(.02f, Time.unscaledDeltaTime)) yield return null; }
         static void Check(string what, bool ok) { Line((ok ? "ok    " : "FAILS ") + what + (ok ? "" : "  (" + GameDev.State() + ")")); }
 
+        // From here up to the best roof around, in stills Captures/roof00.. ; says where it went and where the hero stands after.
+        public static string Roof(string view, float x, float z, string name = "roof") { Game.I.StartCoroutine(RoofRun(view, x, z, name)); return "running"; }
+        static IEnumerator RoofRun(string view, float x, float z, string name)
+        {
+            running = true; say.Clear(); feed = new Feed { alone = true, device = "gamepad" }; Controls.feed = feed; Rooftops.on = true; GameDev.Quiet(); GameDev.At(x, z); yield return null; Anchor best = default; float yaw = 0;
+            for (int a = 0; a < 360; a += 15) if (Rooftops.Find(Hero.I.Pos, Geo.FromYaw(a), out var c) && c.house && c.land.y - Hero.I.Pos.y > (best.on ? best.land.y - Hero.I.Pos.y : 2) && c.length > 7) { best = c; yaw = Geo.Yaw(c.dir); }
+            if (!best.on) { report = "no roof near " + Hero.I.Pos; running = false; yield break; }
+            GameDev.View(view); GameDev.Hook(true); yield return null; GameDev.At(x, z, yaw); yield return new WaitForSeconds(1.2f); Hero.I.hookAt = best; GameDev.Strip(name, 20, 4); yield return null; yield return null; feed.Hold(Do.Hook, true); if (!Hero.I.Hooking) Line(Hero.I.Hook(best.dir)); yield return null; feed.Clear(); float t = 0; while (Hero.I.Hooking && t < 4) { t += Time.deltaTime; yield return null; }
+            Line("up in " + t.ToString("0.00") + " s, stands at " + Hero.I.Pos.ToString("0.0") + " on roof " + Hero.I.OnRoof + ", " + Rooftops.Above(Hero.I.Pos).ToString("0.0") + " m above the street, slope of " + best.house.plan.roof); yield return new WaitForSeconds(1.5f); Eye.file = "Captures/" + name + "_up.jpg"; yield return new WaitForSeconds(.4f); Controls.feed = null; report = say.ToString(); running = false;
+        }
+
+        // The bot sits on one roof after another for a whole wave, shooting and never moving: no roof may be a safe place. His wounds close at once, so that the wave is played out.
+        public static string Sit(int roofs = 8, int wave = 3) { Game.I.StartCoroutine(SitRun(roofs, wave)); return "running"; }
+        static IEnumerator SitRun(int roofs, int wave)
+        {
+            running = true; say.Clear(); Rooftops.on = true; GameDev.Quiet(); GameDev.god = false; var spots = new System.Collections.Generic.List<(Vector3 at, string what)>(); var from = new System.Collections.Generic.List<Vector3>(Town.I.caches); from.Insert(0, Town.I.start);
+            foreach (var p in from) for (int a = 0; a < 360 && spots.Count < roofs; a += 40) { if (!Rooftops.Find(p, Geo.FromYaw(a), out var c)) continue; bool near = false; foreach (var s in spots) near |= Geo.FlatDistance(s.at, c.land) < 24; if (!near) { spots.Add((c.land, c.house ? c.house.plan.roof + " " + Rooftops.Above(c.land).ToString("0") + " m" : c.on.name + " " + Rooftops.Above(c.land).ToString("0") + " m")); break; } }
+            foreach (var (at, what) in spots)
+            {
+                GameDev.Quiet(); Hero.I.Place(at); Hero.I.RefillAll(); yield return null; Bot.Sit(); GameDev.hitsTaken = 0; GameDev.Jump(wave); float t = 0, first = -1, hurt = Match.damageTaken, gone = -1; int kills = Run.kills, up = 0; float full = Hero.I.stats.maxHealth;
+                while (t < 150 && Waves.Fighting && Run.wave == wave) { t += Time.deltaTime; if (first < 0 && Match.damageTaken - hurt > 0) first = t; if (gone < 0 && Match.damageTaken - hurt > full) gone = t; Hero.I.health = full; int n = 0; foreach (var f in Horde.alive) if (f.Alive && f.High && Mathf.Abs(f.Pos.y - Hero.I.Pos.y) < 3) n++; up = Mathf.Max(up, n); if (!Hero.I.OnRoof && Geo.FlatDistance(Hero.I.Pos, at) > 4) { Hero.I.Place(at); } yield return null; }
+                Line(what.PadRight(16) + (Match.damageTaken - hurt < 1 ? "UNTOUCHED" : "first hurt " + first.ToString("0") + " s, " + GameDev.hitsTaken + " blows, " + (Match.damageTaken - hurt).ToString("0") + " damage" + (gone > 0 ? ", dead at " + gone.ToString("0") + " s" : "")) + "; " + (Run.kills - kills) + " killed in " + t.ToString("0") + " s" + (Waves.Fighting ? " (left " + Run.foesLeft + ")" : "") + ", up to " + up + " on the roof, at " + at.ToString("0")); report = say.ToString();
+            }
+            Bot.sit = false; Bot.Stop(); GameDev.Quiet(); report = say.ToString(); running = false;
+        }
+
+        // The hero in a pocket no path leads into: they have to come all the same.
+        public static string Pocket() { Game.I.StartCoroutine(PocketRun()); return "running"; }
+        static IEnumerator PocketRun()
+        {
+            running = true; say.Clear(); feed = new Feed { alone = true, device = "gamepad" }; Controls.feed = feed; Fresh(); GameDev.At(-14.8f, -21.1f); yield return null; var ring = new System.Collections.Generic.List<GameObject>();
+            for (int i = 0; i < 16; i++) { var g = new GameObject("fence"); g.transform.SetPositionAndRotation(Hero.I.Pos + Geo.FromYaw(i * 22.5f) * 1.7f, Quaternion.Euler(0, i * 22.5f, 0)); var o = g.AddComponent<UnityEngine.AI.NavMeshObstacle>(); o.size = new Vector3(.8f, 2, .3f); o.carving = true; o.carvingTimeToStationary = 0; ring.Add(g); }
+            yield return new WaitForSeconds(1); bool cut = !Nav.Reaches(Hero.I.Pos); GameDev.god = false; GameDev.hitsTaken = 0; for (int i = 0; i < 24 && Horde.alive.Count < 4; i++) Horde.Spawn(i % 3 == 0 ? "runner" : "walker", Hero.I.Pos + Geo.FromYaw(i * 45) * (12 + i * .3f)); foreach (var f in Horde.alive) f.Wake(); float t = 0, first = -1; while (t < 25) { t += Time.deltaTime; Hero.I.health = 100; if (first < 0 && GameDev.hitsTaken > 0) first = t; if ((int)t % 5 == 4 && (int)(t - Time.deltaTime) % 5 != 4) Line(GameDev.Foes()); yield return null; }
+            Line("cut off " + cut + ", first blow after " + first.ToString("0.0") + " s, " + GameDev.hitsTaken + " in 25 s"); foreach (var g in ring) Object.Destroy(g); GameDev.god = true; Controls.feed = null; report = say.ToString(); running = false; GameDev.Quiet();
+        }
+
         // One blow of a hand weapon in stills, and when it hurts compared with when the body says it lands.
         public static string Swing(string weapon) { Game.I.StartCoroutine(SwingRun(weapon)); return "running"; }
         static IEnumerator SwingRun(string weapon)

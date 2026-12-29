@@ -75,7 +75,7 @@ namespace ZB
             const string ui = "Interface"; Flip("autoreload", "Reload when empty", "", game, true); Flip("numbers", "Damage numbers", "", ui, true); Flip("hitmark", "Hit marks", "", ui, true); Flip("markers", "Threats out of view", "", ui, true); Flip("tinnitus", "Ringing after blasts", "", snd, true); Flip("fullscreen", "Full screen", "", pic, true);
             Slide("uiscale", "Interface size", "", ui, .8f, 1.3f, .05f, 1); Flip("contrast", "Stronger contrast", "", ui, false); Flip("motion", "Less motion", "", ui, false); Slide("sticksize", "Stick size", "", ui, .7f, 1.5f, .05f, 1); Slide("buttonsize", "Button size", "", ui, .7f, 1.5f, .05f, 1); Slide("touchalpha", "Button opacity", "", ui, .2f, 1, .05f, .8f);
 
-            foreach (Do a in Enum.GetValues(typeof(Do))) Add(new Entry { id = "key." + a, name = Controls.Label(a), group = "Keys", type = "binding", action = a });
+            foreach (Do a in Enum.GetValues(typeof(Do))) if (a != Do.Hook || Play.Rooftops.on) Add(new Entry { id = "key." + a, name = Controls.Label(a), group = "Keys", type = "binding", action = a });
         }
 
         static void Add(Entry e) { e.value = e.def; All.Add(e); byId[e.id] = e; }

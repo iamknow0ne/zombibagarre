@@ -23,4 +23,16 @@ namespace ZB.Ui
             var s = box.style; s.position = Position.Absolute; s.flexDirection = FlexDirection.Row; s.alignItems = Align.Center; s.left = small ? 4 : 60; s.width = small ? 230 : 420; if (small) { s.top = 112; s.bottom = StyleKeyword.Auto; } else { s.bottom = 178; s.top = StyleKeyword.Auto; }
         }
     }
+
+    // Three buttons mean something else in a car and look like it: the dodge is the handbrake, the throw is the horn, and the hand that opens crates gets out.
+    // What has no meaning there (the hook, the reload of a blade) is hidden by its own rules or stays as it is.
+    public partial class TouchPad
+    {
+        static readonly (string act, string foot, string wheel)[] twice = { ("dodge", "dodge", "handbrake"), ("throw", "throw", "horn"), ("use", "crate", "getout") }; bool wheel;
+        void AtTheWheel()
+        {
+            var h = Hero.I; bool now = h && h.Seated; if (now) { Get("dodge").ring.Set(1); Get("throw").note.Say(""); } if (now == wheel) return; wheel = now;
+            foreach (var t in twice) { var b = Get(t.act); var pic = b.e.Q(null, "tap-icon"); if (pic != null) Kit.Show(pic, "Icons/" + (now ? t.wheel : t.foot)); }
+        }
+    }
 }

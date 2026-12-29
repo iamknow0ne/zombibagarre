@@ -188,7 +188,7 @@ namespace ZB
     {
         public static bool Wanted = true;
         public static float Power = 1;      // 1 suits a night street
-        public Light beam; bool on = true; float level;
+        public Light beam; bool on = true; float level, room = 12;
         public bool On { get => on; set => on = value; }
 
         void Start()
@@ -211,7 +211,9 @@ namespace ZB
         void LateUpdate()
         {
             level = Mathf.MoveTowards(level, on && Wanted ? 1 : 0, Time.deltaTime * 14); bool lit = level > .01f; if (beam.enabled != lit) beam.enabled = lit;
-            if (lit) FxLight.Set(beam, 150 * level * Power);
+            if (!lit) return; float d = Physics.Raycast(beam.transform.position, beam.transform.forward, out var h, 12, Layer.Solid, QueryTriggerInteraction.Ignore) ? h.distance : 12; room = Mathf.Lerp(room, d, 1 - Mathf.Exp(-14 * Time.deltaTime));
+            // Right against a wall or the tiles the beam opens and dims, as the eye would make of it: no burnt disc.
+            float k = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.6f, 7, room)); beam.spotAngle = beam.innerSpotAngle = Mathf.Lerp(104, 58, k); FxLight.Set(beam, Mathf.Lerp(20, 150, k) * level * Power);
         }
     }
 }

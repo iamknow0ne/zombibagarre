@@ -45,6 +45,8 @@ namespace ZB.Play
     public static class Geo
     {
         public static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
+        // Within arm's reach of something: flat distance, and never from another storey.
+        public static float Near(Vector3 a, Vector3 b) { return Mathf.Abs(a.y - b.y) > 2.2f ? 99 : FlatDistance(a, b); }
         public static float FlatDistance(Vector3 a, Vector3 b) { float x = a.x - b.x, z = a.z - b.z; return Mathf.Sqrt(x * x + z * z); }
         public static Vector3 FlatDir(Vector3 from, Vector3 to, Vector3 otherwise) { var d = Flat(to - from); float m = d.magnitude; return m > .001f ? d / m : otherwise; }
         public static float Yaw(Vector3 d) { return Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; }

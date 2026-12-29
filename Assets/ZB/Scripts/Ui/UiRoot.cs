@@ -121,6 +121,7 @@ namespace ZB.Ui
         // Escape or the pad's menu button. Cmd.Pause may safely be called by the game as well: it only ever pauses.
         static bool PausePressed()
         {
+            if (GameDev.deaf) return false;
             var kb = UnityEngine.InputSystem.Keyboard.current; var pad = UnityEngine.InputSystem.Gamepad.current; return (kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame);
         }
 

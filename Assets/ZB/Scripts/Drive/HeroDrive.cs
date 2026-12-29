@@ -14,7 +14,7 @@ namespace ZB.Play
         // ---------- in ----------
         public bool Board(Car c)
         {
-            if (car || !Alive || !c || !c.Runs || c.driven || move != Move.Free || swing != null || throwing) return false; car = c; c.driven = true; boarding = 0; boardFrom = Pos; boardTurn = transform.rotation; velocity = Vector3.zero; aimAmount = 0; StopPreview(); feet.enabled = false; stuckIn = 0; stuckAt = c.Pos;
+            if (car || !Alive || !c || !c.Runs || c.driven || move != Move.Free || swing != null || throwing || OnRoof || sinking) return false; hookReady = false; Mark(false, false);      // no line can be thrown from the seat: Heights is not called while riding car = c; c.driven = true; boarding = 0; boardFrom = Pos; boardTurn = transform.rotation; velocity = Vector3.zero; aimAmount = 0; StopPreview(); feet.enabled = false; stuckIn = 0; stuckAt = c.Pos;
             ownRadius = body.radius; body.radius = c.Half.x + .12f; c.Door(DoorSide(c), true); c.hazards = false; c.lights = true; body.Act("interact"); c.Taken(); Sitting.Down(this); rumble.Play(.1f, .3f, 80); return true;
         }
         float DoorSide(Car c) { return Vector3.Dot(Pos - c.Pos, c.transform.right) < 0 ? -1 : 1; }
@@ -30,7 +30,7 @@ namespace ZB.Play
                 return;
             }
             bool pointing = Run.view == View.Top || Run.device == "touch"; var v = Controls.move; c.Drive(dt, pointing, pointing ? Cams.Flatten(v) : Vector3.zero, v, Controls.Held(Do.Dodge)); if (!car) { Publish(); return; }      // it went into the harbour or blew up under us
-            if (Controls.Take(Do.Melee, .1f)) c.Horn(); transform.SetPositionAndRotation(c.Seat, c.transform.rotation); velocity = c.velocity; Aim(); facing = c.Heading; Window(dt); body.Drive(Vector3.zero, facing, aimPoint, sinceShot < .8f ? 1 : aimAmount); Publish();
+            if (Controls.Take(Do.Melee, .1f) | Controls.Take(Do.Throw, .1f)) c.Horn(); transform.SetPositionAndRotation(c.Seat, c.transform.rotation); velocity = c.velocity; Aim(); facing = c.Heading; Window(dt); body.Drive(Vector3.zero, facing, aimPoint, sinceShot < .8f ? 1 : aimAmount); Publish();
             if (!Unstick(dt, v) && Controls.Take(Do.Interact, .2f)) Leave();
         }
 

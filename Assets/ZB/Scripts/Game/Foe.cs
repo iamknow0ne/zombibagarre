@@ -9,7 +9,7 @@ namespace ZB.Play
     public partial class Foe : MonoBehaviour, IHurt
     {
         public bool marked;                                  // the one an event is about
-        public enum Mind { Rise, Roam, Hunt, Wind, Strike, Recover, Stagger, Down, Leap, Charge, Dead }
+        public enum Mind { Rise, Roam, Hunt, Wind, Strike, Recover, Stagger, Down, Leap, Charge, Dead, Climb }
 
         public FoeKind kind; public Body body; public Mind mind;
         public float health, maxHealth;
@@ -17,7 +17,7 @@ namespace ZB.Play
         public string lastHitBy; public float lastHitAt = -9;
         public float held;                          // gripped by a finishing move
         public bool crawl, armLost, awake, token, veiled; public float plates; public bool Plated => plates > 0;
-        protected float damage, speedScale = 1, clock, wait, poiseHit, legHit, armHit, attentionFor, voiceWait, flank, stuckFor, lostFor, wantSpeed;
+        protected float damage, speedScale = 1, clock, wait, poiseHit, legHit, armHit, attentionFor, voiceWait, flank, stuckFor, lostFor, pocketFor, wantSpeed;
         protected NavMeshAgent agent; protected Vector3 pos, face, knock, goal, thrust;            // thrust: throwing itself forward, on top of walking
         protected bool sees;
         string burnWeapon; float burnTick, spreadTick, flinch, tintLevel; Dmg tintType; int seed; Vector3 lastPos;
@@ -48,7 +48,7 @@ namespace ZB.Play
             agent.obstacleAvoidanceType = k.boss ? ObstacleAvoidanceType.NoObstacleAvoidance : ObstacleAvoidanceType.LowQualityObstacleAvoidance; agent.avoidancePriority = k.elite ? 20 : Rng.Range(35, 70);
             agent.enabled = true; if (!agent.isOnNavMesh) agent.Warp(at);
             foreach (var c in GetComponentsInChildren<Collider>(true)) if (c.gameObject.layer == Layer.Limb) Combat.bodies[c] = this;
-            veiled = false; tintLevel = 0; thrust = Vector3.zero; stuckFor = lostFor = 0; flinch = 0; attentionFor = 0; goal = at;
+            veiled = false; tintLevel = 0; thrust = Vector3.zero; stuckFor = lostFor = pocketFor = 0; high = 0; ladder = null; blind = atFoot = climbWait = aloftFor = lostUp = 0; flinch = 0; attentionFor = 0; goal = at;
             mind = Mind.Rise; clock = Mathf.Clamp(body.Act("rise"), .2f, 1.4f);
         }
 
@@ -58,7 +58,7 @@ namespace ZB.Play
             lastPos = pos; pos = transform.position;
             Afflictions(dt); if (!Alive) return;
             clock -= dt; wait -= dt; voiceWait -= dt; attentionFor -= dt; flinch = Mathf.Max(0, flinch - dt); poiseHit = Mathf.Max(0, poiseHit - kind.poise * .6f * dt);
-            wantSpeed = 0; thrust = Vector3.zero; Act(dt); Walk(dt); Shove(dt);
+            wantSpeed = 0; thrust = Vector3.zero; Act(dt); Walk(dt); Shove(dt); Aloft(dt);
             if (voiceWait <= 0) Say("idle", Rng.Range(5f, 11f));
             float aim = mind == Mind.Wind || mind == Mind.Strike ? 1 : 0;
             body.Drive(agent.enabled ? agent.velocity + knock + thrust : Velocity, face, Hero.I.Chest, aim);
@@ -78,6 +78,7 @@ namespace ZB.Play
                 case Mind.Stagger: case Mind.Down: if (clock <= 0) { mind = Mind.Hunt; wait = Mathf.Max(wait, .25f); } break;
                 case Mind.Leap: Leaping(dt); break;
                 case Mind.Charge: Charging(dt); break;
+                case Mind.Climb: Climbing(dt); break;
             }
         }
 
@@ -88,7 +89,7 @@ namespace ZB.Play
             wantSpeed = d < 10 && sees ? kind.rush : kind.speed;
             // Far away and unseen they hurry, so a wave never drags.
             if (d > 15 && !sees) wantSpeed = Mathf.Max(wantSpeed * 1.9f, 3.8f);
-            if (!token && d < 3.3f) wantSpeed = kind.speed * .7f;
+            if (!token && d < 3.3f) wantSpeed = kind.speed * .7f; if (Siege.On && high == 0) wantSpeed = Mathf.Max(wantSpeed, kind.rush);
             Look(d < 6 || agent.velocity.sqrMagnitude < .05f ? Geo.FlatDir(pos, Hero.I.Pos, face) : agent.velocity);
             if (wait <= 0 && Hero.I.Alive) TryAttack(d);
         }
@@ -119,14 +120,14 @@ namespace ZB.Play
             var h = Hero.I; float d = Geo.FlatDistance(pos, h.Pos);
             sees = d < 34 && Geo.Clear(pos + Vector3.up * (crawl ? .5f : 1.5f), h.Chest);
             if (!awake && mind == Mind.Roam) Notice(d);
-            if (mind != Mind.Hunt || !agent.enabled || !agent.isOnNavMesh) return;
+            if (HighThink(d) || mind != Mind.Hunt || !agent.enabled || !agent.isOnNavMesh) return;
             if (kind.ranged && !crawl) { ThinkRanged(d); return; }
             if (!token && d < 7 && wait <= .3f) token = Horde.TakeTurn(this);
             if (token && d > 11) Drop();
             var ahead = h.Pos + Geo.Flat(h.velocity) * Mathf.Min(.7f, d / 8);        // cut the corner instead of trailing behind
             goal = token || d < 1.4f ? (d > 2.5f ? ahead : h.Pos) : d < 6 ? Horde.Slot(this) : h.Pos + Vector3.Cross(Vector3.up, Geo.FlatDir(pos, h.Pos, face)) * (flank * Mathf.Clamp01((d - 6) / 12));
             if (!Nav.Sample(goal, out goal, 1.5f, kind.radius)) goal = h.Pos;
-            Go(goal); Unstick(d);
+            Unstick(d); if (mind == Mind.Hunt && agent.enabled) Go(goal);               // in this order: just after Go the path is still being looked for
         }
 
         void Notice(float d)
@@ -152,7 +153,10 @@ namespace ZB.Play
             var to = Geo.FlatDir(pos, Hero.I.Pos, face);
             if (slowWay && d > 1.6f && !crawl && !kind.elite && Nav.Over(pos, to, 1.3f, 1.35f, out var top, out var land)) { Vault(top, land); return; }
             stuckFor = agent.velocity.sqrMagnitude < .04f && wantSpeed > .5f && d > 3 ? stuckFor + .12f : 0;
-            lostFor = (agent.pathStatus != NavMeshPathStatus.PathComplete || !agent.hasPath && d > 5 && wantSpeed > .5f) && (d > 6 || !sees) ? lostFor + .12f : 0;
+            // The hero stands in a pocket no path leads into, between a car and a wall: come as near as one can, then clamber over what is left.
+            if (d > 5.5f || d < 1.5f || Nav.Straight(pos, Nav.Sample(Hero.I.Pos, out var foot, 1) ? foot : Hero.I.Pos, kind.radius)) pocketFor = 0; else if (agent.velocity.sqrMagnitude < 1) pocketFor += .12f;
+            if (pocketFor > .8f && !crawl && !kind.elite && Mathf.Abs(Hero.I.Pos.y - pos.y) < .8f && Nav.Sample(Hero.I.Pos - to * 1.1f, out var beside, 1.2f, kind.radius)) { pocketFor = 0; Vault(Vector3.Lerp(pos, beside, .5f) + Vector3.up * .9f, beside); return; }
+            lostFor = agent.velocity.sqrMagnitude < .3f && (agent.pathStatus != NavMeshPathStatus.PathComplete || !agent.hasPath && d > 5 && wantSpeed > .5f) && (d > 6 || !sees && d > 3) ? lostFor + .12f : 0;
             // No way through, or wedged: turn up somewhere sensible, where nobody is looking.
             if ((stuckFor > 3 || lostFor > 5) && (!Waves.Seen(pos) || lostFor > 9)) { if (Free(out var free)) agent.Warp(free); stuckFor = lostFor = 0; }
         }
@@ -187,7 +191,7 @@ namespace ZB.Play
         public void Quench() { burning = 0; }
         public void Shock(float seconds) { slow = Mathf.Max(slow, seconds); if (!kind.boss) { stun = Mathf.Max(stun, seconds * (kind.elite ? .35f : .7f)); Drop(); } }
         // Taken off the street without dying.
-        public void Leave() { Tells.Cancel(this); if (agent) agent.enabled = false; if (veiled) { veiled = false; body.Hidden(false); } mind = Mind.Dead; health = 0; }
+        public void Leave() { Quit(); Tells.Cancel(this); if (agent) agent.enabled = false; if (veiled) { veiled = false; body.Hidden(false); } mind = Mind.Dead; health = 0; }
         public void Hold(float seconds) { Drop(); held = Mathf.Max(held, seconds); }
         public virtual void Smoulder(float amount) { }
 
@@ -254,7 +258,7 @@ namespace ZB.Play
         public virtual void Fall(in Hit h)
         {
             if (veiled) { veiled = false; body.Hidden(false); }
-            Drop(); mind = Mind.Dead; health = 0; Say("death", 99);
+            Quit(); Drop(); mind = Mind.Dead; health = 0; Say("death", 99);
             if (agent) agent.enabled = false;
             bool tears = h.type == Dmg.Blade && h.amount > 45 || h.type == Dmg.Blast || h.limb == Limb.Head && h.amount > 40;
             if (tears) { body.Sever(h.limb == Limb.None || h.limb == Limb.Chest || h.limb == Limb.Belly ? (h.type == Dmg.Blade ? Limb.Head : Rng.Chance(.5f) ? Limb.ForearmL : Limb.ShinR) : h.limb, h); if (h.limb == Limb.Head || h.type == Dmg.Blade) Cut(body, Limb.Head); }

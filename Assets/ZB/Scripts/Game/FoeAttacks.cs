@@ -5,14 +5,14 @@ namespace ZB.Play
 {
     public partial class Foe
     {
-        enum Move { Swipe, Slam, Charge, Spit, Leap, Burst }
+        enum Move { Swipe, Slam, Charge, Spit, Leap, Burst, Ram }
         Move move; Vector3 leapFrom, leapTo, chargeDir, spot; float leapTop, leapTime, leapLength, special, chargeLeft; bool vaulting, landed, struckHero;
 
         // ---------- choosing ----------
         void TryAttack(float d)
         {
             float gap = d - kind.radius - Hero.I.body.radius; bool level = Mathf.Abs(pos.y - Hero.I.Pos.y) < 1.4f;
-            if (kind.ranged && !crawl) { if (!sees || d > 14 || d < 3.5f && gap > .8f) return; if (gap < .8f) { if (Horde.TakeTurn(this)) { token = true; Swipe(); } return; } if (Horde.TakeTurn(this)) { token = true; Spit(); } return; }
+            if (kind.ranged && !crawl) { if (!sees && !LobsBlind(d) || d > 14 || d < 3.5f && gap > .8f) return; if (gap < .8f) { if (Horde.TakeTurn(this)) { token = true; Swipe(); } return; } if (Horde.TakeTurn(this)) { token = true; Spit(); } return; }
             if (!level) return;
             if (kind.id == "volatile") { if (gap < 1.1f) Burst(); return; }
             if (gap < kind.reach * .8f + (crawl ? 0 : kind.lunge * .75f) && (token || Horde.TakeTurn(this))) { token = true; if (kind.id == "brute") Slam(); else Swipe(); return; }
@@ -81,6 +81,7 @@ namespace ZB.Play
                 case Move.Charge: mind = Mind.Charge; clock = 2.5f; struckHero = false; break;
                 case Move.Leap: LeapAt(); break;
                 case Move.Burst: SelfDestruct(); break;
+                case Move.Ram: Rammed(); break;
             }
         }
 
@@ -152,7 +153,7 @@ namespace ZB.Play
             leapTime += dt; float u = Mathf.Clamp01(leapTime / leapLength); var p = Vector3.Lerp(leapFrom, leapTo, u); p.y += 4 * u * (1 - u) * leapTop; transform.position = p; pos = p;
             if (!vaulting && !landed && u > .55f && Touches(.35f, 90)) { landed = true; Claw(); }
             if (u < 1) return;
-            agent.enabled = true; agent.Warp(leapTo); mind = Mind.Recover; clock = vaulting ? .15f : .55f;
+            if (high != 2) { agent.enabled = true; agent.Warp(leapTo); } mind = Mind.Recover; clock = vaulting ? .15f : .55f;
         }
     }
 }

@@ -45,6 +45,7 @@
 
 ## Workshop
 - Keys, editor and test builds only: F2 start, first card, restart or go on; F5 next wave; F6 no damage; F7 foes stop; F8 everything unlocked.
+- An editor without a window, and an app started to play by itself, are **deaf**: `GameDev.deaf` keeps the Mac's real keyboard, mouse and pads out of the game, the pause key and the menus. Otherwise whoever works or plays on the Mac steers the bot. `GameDev.Hands(false)` makes them listen again.
 - `Assets/ZB/Editor/Game/up.sh` opens the editor, `gd.sh build | run | shot name | 'GameDev.State'` asks it things without compiling. `gd.sh 'GameDev.Jump 4'`, `Spawn brute 3`, `Give katana 3`, `God`, `Freeze`, `Feel top`, `Cost`, `NavCost`, `Strip name 8 10`.
 - `Bot.Go view weapon skill pace runs untilWave` (view `top shoulder both`, skill 0..1) writes one line a run to `Captures/bot.jsonl`. `soak.sh` runs a list. `Trials.Go weapons | throw | cards | moves | foes | inputs | all` writes `Captures/trials.txt`.
 
@@ -62,3 +63,14 @@
 - The Dredger: `gd.sh 'GameDev.Spawn dredger 1 8'`, then `gd.sh 'GameDev.Boss slam | sweep | wave | charge | summon | open'`; `boss.sh view move` takes three stills. `GameDev.Lamp` says what a shot meets first.
 - After a journey `Game.Newcomers` warms the people of the new town. Dyes moved to rows 55 to 57 of the cast's table: 52 is the Dredger's lamp.
 - `loops.sh` runs the whole road in both towns and the survivors' stories.
+
+## Off the ground (hook and roofs, in progress)
+- Everything hangs on `Rooftops.on` (`Scripts/Hook/`), **off** unless the app is started with `-zbhook` or `gd.sh 'GameDev.Hook true'`. With it off nothing changes.
+- `Rooftops.cs` feels the town with rays: what can be stood on, what the hook may bite, gaps and ledges. No list to keep: a new roof counts as soon as it has a collider on a Solid layer, a renderer, a slope under 42 degrees and 1.9 m of height.
+- `HeroHook.cs` (partial `Hero`): `Heights`, `Reel`, `Aloft`, `Air` are called from `HeroMove`. Public: `Hooking`, `OnRoof`, `hookReady`, `hookAt`. New action `Do.Hook` (at the end of the enum; key Z, touch id `hook`).
+- `House.Sunk` goes from 0 to 1 while a house comes down.
+- Stills: `roof.sh x z`.
+
+## Wanted from the interface and sound builder
+- **A voice of his own for the Dredger.** He borrows the Warden's (`Sfx.kin`). Needed: `dredger_roar` (from a chest full of water, no bell in it), `dredger_attack` (effort, two or three takes), `dredger_pain` (when the ribs open), `dredger_death` (long, the lamp going out), `dredger_idle`; the chain (`swing_chain`: links and hook through the air, then on stone); the wave (a wall of water, one second); and an entrance other than `warden_bell` in `BossStart`.
+- For the hook: line leaving the launcher, claw biting stone and zinc, winch pulling (loop, about a second), letting go. Icon `Resources/Ui/Icons/hook.png`.

@@ -11,7 +11,7 @@ using UnityEngine.InputSystem.LowLevel;
 namespace ZB
 {
     // What the player can ask for.
-    public enum Do { Up, Down, Left, Right, Fire, Aim, Dodge, Sprint, Reload, Melee, Throw, NextThrow, Focus, Interact, NextWeapon, PrevWeapon, LastWeapon, OffHand, View, Side, Pause, Map }
+    public enum Do { Up, Down, Left, Right, Fire, Aim, Dodge, Sprint, Reload, Melee, Throw, NextThrow, Focus, Interact, NextWeapon, PrevWeapon, LastWeapon, OffHand, View, Side, Pause, Map, Hook }
 
     // Fill one of these every frame to play the game from somewhere else: touch controls, the bot, a replay.
     public sealed class Feed
@@ -74,6 +74,7 @@ namespace ZB
             Default(Do.View, K(Key.V), 0, G(GamepadButton.RightStick)); Default(Do.Side, K(Key.X), 0, G(GamepadButton.DpadDown));
             Default(Do.Pause, K(Key.Escape), K(Key.P), G(GamepadButton.Start));
             Default(Do.Map, K(Key.M), 0, G(GamepadButton.Select));
+            Default(Do.Hook, K(Key.Z), 0, 0);
             ResetKeys(false); Forget();
         }
 
@@ -177,7 +178,7 @@ namespace ZB
         {
             before = held; ulong now = 0; move = look = stick = Vector2.zero; weaponKey = -1;
             if (listenFor.HasValue) { Capture(); held = 0; return; }
-            if (feed == null || !feed.alone) ReadDevices(ref now, aiming);
+            if (!GameDev.deaf && (feed == null || !feed.alone)) ReadDevices(ref now, aiming);
             if (feed != null) ReadFeed(ref now);
             held = now; if (leftTriggerFires) aimLatch = false; else Latch(Do.Aim, "aimHold", ref aimLatch); Latch(Do.Sprint, "sprintHold", ref sprintLatch);
             clock += Mathf.Min(Time.unscaledDeltaTime, .034f); for (int i = 0; i < count; i++) if (Down((Do)i)) pressedAt[i] = clock;

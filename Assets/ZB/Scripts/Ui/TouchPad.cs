@@ -8,7 +8,7 @@ using Finger = UnityEngine.InputSystem.EnhancedTouch.Touch;
 // Reads fingers directly (no interface events in between) and writes UiData.Touch.
 namespace ZB.Ui
 {
-    public class TouchPad
+    public partial class TouchPad
     {
         class Stick
         {
@@ -48,6 +48,7 @@ namespace ZB.Ui
             if (!on) return; bool shoulder = Run.view == View.Shoulder; if (shoulder != wasShoulder) Layout(); float a = UiData.TouchAlpha(); if (a != alpha) { alpha = a; host.style.opacity = a; }
             var useButton = Get("use"); useButton.e.Seen(!string.IsNullOrEmpty(Run.hint) && !Run.hint.StartsWith("{none}")); Get("dodge").ring.Set(Run.dodge); Get("focus").ring.Set(Run.focus); Get("focus").e.On("lit", Run.focusOn); var s = Run.right; bool blade = s != null && s.magazine <= 1; Get("reload").e.Seen(!blade); if (s != null && !blade) Get("reload").ring.Set(s.reload >= 0 ? s.reload : (float)s.ammo / Mathf.Max(1, s.magazine)); Get("throw").note.Say(Run.throwables.ToString());
 
+            AtTheWheel();      // Drive/HudDrive.cs
             foreach (var f in Finger.activeTouches)
             {
                 var p = new Vector2(f.screenPosition.x / UiRoot.Scale, UiRoot.Size.y - f.screenPosition.y / UiRoot.Scale); int id = f.touchId;

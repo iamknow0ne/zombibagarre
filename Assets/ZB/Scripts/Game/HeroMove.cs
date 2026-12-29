@@ -8,7 +8,7 @@ namespace ZB.Play
         // Metres and seconds. GameDev measures what these really give.
         const float speedUp = 40, slowDown = 52, turnBoost = 1.7f, kickOff = .3f;
         const float dodgeTime = .36f, dodgeSafe = .3f, dodgeFrom = 16.5f, dodgeTo = 6, dodgeFireAt = .6f, diveTime = .52f;
-        enum Move { Free, Dodge, Vault, Finish }
+        enum Move { Free, Dodge, Vault, Finish, Hook }
         Move move; float moveT, moveLength, fall, stride, busy; Vector3 dodgeDir, vaultFrom, vaultTo; float vaultTop; bool slipped, dive, leftFoot; public bool Sprinting { get; private set; }
 
         public bool Dodging => move == Move.Dodge;
@@ -20,18 +20,19 @@ namespace ZB.Play
 
         void SetUpFeet()
         {
-            feet = gameObject.AddComponent<CharacterController>(); feet.height = body.height; feet.radius = body.radius; feet.center = Vector3.up * (body.height / 2 + .03f); feet.stepOffset = .38f; feet.slopeLimit = 48; feet.skinWidth = .03f; feet.minMoveDistance = 0;
+            feet = gameObject.AddComponent<CharacterController>(); feet.height = body.height; feet.radius = body.radius; feet.center = Vector3.up * (body.height / 2 + .03f); feet.stepOffset = .38f; feet.slopeLimit = Rooftops.on ? 54 : 48; feet.skinWidth = .03f; feet.minMoveDistance = 0;
             gameObject.layer = Layer.Actor;
         }
 
         void Feet(float dt)
         {
-            safeFor -= dt;
+            safeFor -= dt; Heights(dt);
             switch (move)
             {
                 case Move.Dodge: Dodge(dt); break;
                 case Move.Vault: Vault(dt); return;
                 case Move.Finish: Finishing(dt); return;
+                case Move.Hook: Reel(dt); return;                // Hook/HeroHook.cs
                 default: Walk(dt); break;
             }
             if (move == Move.Vault) return;                 // the wall was there: the vault has the feet now
@@ -58,7 +59,7 @@ namespace ZB.Play
             if (asked > .5f && speed < asked * kickOff) velocity = want * kickOff;
             float rate = asked < .1f ? slowDown : Vector3.Dot(velocity, want) < 0 ? speedUp * turnBoost : speed > asked + .3f ? slowDown * .6f : speedUp;
             velocity = Vector3.MoveTowards(velocity, want, rate * dt);
-            Face(wish, dt);
+            Face(wish, dt); if (OnRoof) velocity = Brinked(Slates(velocity)); if (Sprinting && speed > 4 && Aloft(wish.normalized, false)) return;
             if (Sprinting && speed > 4.5f && Nav.Over(Pos, wish.normalized, .75f, 1.25f, out var top, out var land)) StartVault(top, land);
         }
 
@@ -73,15 +74,15 @@ namespace ZB.Play
 
         void Go(float dt)
         {
-            if (dt <= 0) return; fall = feet.isGrounded ? -3 : fall - 22 * dt;
+            if (dt <= 0) return; fall = feet.isGrounded && fall <= 0 ? OnRoof ? -6 : -3 : fall - 22 * dt;
             var before = Pos; feet.Move((velocity + Vector3.up * fall) * dt);
             if (move == Move.Free) { var real = Geo.Flat(Pos - before) / dt; if (real.magnitude < velocity.magnitude * .6f) velocity = Vector3.Lerp(velocity, real, .5f); }
             var b = Town.I.bounds; var p = Pos; float x = Mathf.Clamp(p.x, b.min.x + .6f, b.max.x - .6f), z = Mathf.Clamp(p.z, b.min.z + .6f, b.max.z - .6f); if (x != p.x || z != p.z) feet.Move(new Vector3(x - p.x, 0, z - p.z));   // the edge of the world
-            if (Pos.y < b.min.y - 6) Rescue();
+            if (Pos.y < b.min.y - 6) Rescue(); Air();
         }
         // Fell out of the world: that is our fault, not the player's.
         void Rescue() { if (!Nav.Sample(new Vector3(Pos.x, Town.I.start.y, Pos.z), out var p, 40)) p = Town.I.start; Place(p); GameDev.Problem("hero fell out of the town"); }
-        public void Place(Vector3 p) { feet.enabled = false; transform.position = p + Vector3.up * .05f; feet.enabled = true; fall = 0; velocity = Vector3.zero; Physics.SyncTransforms(); }
+        public void Place(Vector3 p) { feet.enabled = false; transform.position = p + Vector3.up * .05f; feet.enabled = true; fall = 0; velocity = Vector3.zero; airTop = p.y; sinking = null; if (move == Move.Hook) { move = Move.Free; rope?.In(); } Physics.SyncTransforms(); }
 
         // Pushing through a crowd costs speed; the big ones do not move at all.
         void Elbow()
@@ -100,6 +101,7 @@ namespace ZB.Play
         void StartDodge()
         {
             var wish = Cams.Flatten(Controls.move); dodgeDir = wish.sqrMagnitude > .04f ? wish.normalized : Run.view == View.Shoulder && sighted ? -flatAim : facing;
+            if (Aloft(dodgeDir, true)) { dodgeWait = DodgeWait * .5f; return; }
             if (Nav.Over(Pos, dodgeDir, 1.15f, 1.25f, out var top, out var land)) { dodgeWait = DodgeWait * .5f; StartVault(top, land); return; }
             CancelSwing(); StopPreview(); staggerFor = 0; dive = !HoldsBlade && Focus.PayDive();
             move = Move.Dodge; moveT = 0; moveLength = dive ? diveTime : dodgeTime; dodgeWait = DodgeWait; slipped = false; ambushFor = 3; armour = Mathf.Max(armour, stats.dodgeShield); traits.Dodged(); mired = 0;
@@ -109,6 +111,7 @@ namespace ZB.Play
         void Dodge(float dt)
         {
             moveT += dt; float u = Mathf.Clamp01(moveT / moveLength); velocity = dodgeDir * Mathf.Lerp(dodgeFrom, dodgeTo, u * u * (3 - 2 * u)) * (dive ? .82f : 1);
+            if (OnRoof) velocity = Brinked(velocity);                       // a dodge in a fight never goes over an edge
             if (dive) facing = Vector3.Slerp(facing, flatAim, Geo.Ease(20, dt));
             if (moveT < moveLength) return;
             // Roll straight into a run, or stop dead when nothing is held.

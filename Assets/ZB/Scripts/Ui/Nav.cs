@@ -32,7 +32,7 @@ namespace ZB.Ui
         {
             var root = page?.Top; if (root == null) { Cur = null; return; } Sniff(); if (Time.frameCount <= quietUntil) return;      // the press that opened a page must not also act on it
             if (Cur != null && (Cur.panel == null || !root.Contains(Cur))) { Cur = null; }
-            var kb = Keyboard.current; var pad = Gamepad.current;
+            bool deaf = GameDev.deaf; var kb = deaf ? null : Keyboard.current; var pad = deaf ? null : Gamepad.current;
             bool ok = Hit(kb, Key.Enter) || Hit(kb, Key.NumpadEnter) || Hit(kb, Key.Space) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
             bool back = Hit(kb, Key.Escape) || Hit(kb, Key.Backspace) || (pad != null && (pad.buttonEast.wasPressedThisFrame || (page.PauseCloses && pad.startButton.wasPressedThisFrame)));
             bool extra = Hit(kb, Key.R) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
@@ -98,7 +98,7 @@ namespace ZB.Ui
         // While a menu is open the game may not be reading input, so the device in use is noticed here too.
         static void Sniff()
         {
-            var pad = Gamepad.current; string now = null;
+            if (GameDev.deaf) return; var pad = Gamepad.current; string now = null;
             if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed) now = "touch";
             else if (pad != null && pad.wasUpdatedThisFrame && (pad.leftStick.ReadValue().magnitude > .4f || pad.buttonSouth.isPressed || pad.buttonEast.isPressed || pad.dpad.ReadValue() != Vector2.zero || pad.startButton.isPressed)) now = "gamepad";
             else if ((Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame) || (Mouse.current != null && Mouse.current.delta.ReadValue().sqrMagnitude > 4)) now = "keyboard";
