@@ -195,7 +195,7 @@ void CastSurf_float(float3 POS, float3 NRM, float3 TAN, float3 BIT, float4 UV0, 
         {
             float3 to = lp.xyz - rest; float q = dot(to, to), big = zbRow(Row, 53).x;
             if (big < .15) Emis += gc.rgb * (alb + .03) * lp.w * 7 / (1 + q * 150) * saturate(1.15 - q * 7) * GetInverseCurrentExposureMultiplier();
-            else Emis += lerp(gc.rgb, 1, .10) * (alb + .012) * lp.w * 2.3 * vao / (.55 + q * 6.5) * saturate(dot(N, to) / sqrt(q + 1e-5) * .8 + .25) * saturate(1.25 - q * .9) * GetInverseCurrentExposureMultiplier();   // a heart: it lights her ribs, her face from below, the hat and the corolla
+            else Emis += lerp(gc.rgb, 1, .10) * (alb + .012) * lp.w * (kind == K_SKIN ? 7 : 2.3) * vao / (.55 + q * 6.5) * saturate(dot(N, to) / sqrt(q + 1e-5) * .8 + .25) * saturate(1.25 - q * .9) * GetInverseCurrentExposureMultiplier();   // a heart: it lights her ribs, her face from below, the hat and the corolla
         }
     }
     if (r1.w > .01 && kind == K_EYE) { float4 lp = zbRow(Row, 52); float3 to = lp.xyz - rest; float4 beat = zbRow(Row, 53); float reach = max(.14, beat.x), q = dot(to, to); if (lp.w > .01 && q < reach * reach)

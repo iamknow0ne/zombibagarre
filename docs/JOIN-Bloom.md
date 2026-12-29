@@ -10,10 +10,10 @@ As any foe: move `transform.position`, call `Drive` every frame. She walks well 
 
 | `Act` | Length | Lands at | Warning | What to hit |
 |---|---|---|---|---|
-| `roots` | 2.8 s | 1.26 s | petals flare, right arm goes up and back | the arm reaches 2.9 m ahead; the roots come up wherever you call `Erupt` |
-| `seeds` | 2.6 s | 1.17 s | petals close and tremble | pods leave along `Seed(i, count, spread, out from, out way)` |
-| `brood` | 3.6 s | .90 s hands in the soil, then heaves at 1.62, 2.16, 2.70 s | bends down, both hands in the ground | bring one infected out of the ground at each heave |
-| `sweep` (also `attack`, `attack2`) | 2.6 s | 1.17 s | arm drawn round behind her | an arc from behind her left, through the front, to 128 degrees on her right; reach 5 m |
+| `roots` | 2.8 s | 1.26 s | right arm straight up, far above the petals; the other folded in | the arm reaches 2.9 m ahead; the roots come up wherever you call `Erupt` |
+| `seeds` | 2.6 s | 1.17 s | petals fold right back, arms swept behind, the heart thrust forward | pods leave along `Seed(i, count, spread, out from, out way)` |
+| `brood` | 3.6 s | .90 s hands in the soil, then heaves at 1.62, 2.16, 2.70 s | drops almost to the ground, petals shut, both arms spread wide in the soil | bring one infected out of the ground at each heave |
+| `sweep` (also `attack`, `attack2`) | 2.6 s | 1.17 s | wrung round to her left and leaning, that arm stretched far out | an arc from 140 degrees on her left, through the front, to 128 degrees on her right; reach 5 m |
 
 Others: `arrive` 5.6 s (comes out of the soil; beats at .78, 2.24 and 4.48 s, the second is both hands slamming down), `roar` 2.6 s, `stagger` 2.2 s, `reel` (or `open`) 3.4 s, `opening` 4.4 s (the cage bursts at 1.98 s). `Die` plays 4.8 s, she hits the ground at 3.36 s and is at rest at about 5.4 s.
 

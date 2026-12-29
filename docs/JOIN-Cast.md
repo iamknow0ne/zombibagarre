@@ -40,8 +40,8 @@ Nothing from `Assets/ThirdParty` is needed at run time. `Tools/out` and `Tools/d
 `CastPool.theme` ("" = `Run.town`) chooses who walks. `port-des-cendres` has six people of its own, `oilskin waders sailor stevedore hivis customs`, mixed with some of the town's. Set it before `CastPool.Warm()`. More towns go into `CastPool.Local`.
 
 `les-serres` has eight: `gardener watchman botanist visitor groundsman` walk, `courier` runs, and two of the usual kinds wear a new body there:
-- **`mildew`, the spitter**: a sulphur-yellow cap as wide as her arms, with a lit green sac under the jaw. During `spit` the cap folds back and the sac swells and brightens. `ContactTime("spit")` is when it leaves.
-- **`puffball`, the volatile**: grey fungus balls on back and shoulders, split and glowing. During `burst` they swell by about half and shake. When he bursts, let spores out where you now make the blast; the pale dust is the game's.
+- **`mildew`, the spitter**: somebody half eaten by bracket fungus. One shoulder, the neck and half the skull are pale brown and bruised cream, the other half is still a face, and a dull sac hangs under the jaw. During `spit` the growth swells and trembles and the sac lights up. `ContactTime("spit")` is when it leaves.
+- **`puffball`, the volatile**: grey fungus balls on back and shoulders, split and faintly glowing. Both leave a thin haze of spores, so they show from above; let them walk slowly. During `burst` they swell by about half and shake. When he bursts, let spores out where you now make the blast; the pale dust is the game's.
 Skeleton, motions, kinds and numbers are the same as everywhere: `Make.Foe("spitter", seed)` gives the mildew by itself in this town. Her tells are in `Garden.cs`.
 The boss of Les Serres has a page of its own, `docs/JOIN-Bloom.md`. By hand for this town: `Looks/` `gardener watchman botanist visitor courier groundsman mildew puffball` and the new `sheets_foe.asset`, with .meta files. **All foe looks and `sheets_foe` belong together**: take the whole set, not the sheet alone.
 
