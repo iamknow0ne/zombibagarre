@@ -40,7 +40,7 @@ namespace ZB.Play
         public static bool Tick(float dt)
         {
             bool open = Out; awayFor = open ? 0 : awayFor + dt; if (open) Show(true); else if (awayFor > .2f) foreach (var b in bodies.Values) if (b && b.gameObject.activeSelf && (awayFor > 5 || !Waves.Seen(b.transform.position))) b.gameObject.SetActive(false);
-            near = ""; var h = Hero.I; float best = 2.7f; foreach (var id in Ids) if (Where(id, out var at)) { float d = Geo.FlatDistance(at, h.Pos); if (d < best) { best = d; near = id; } }
+            near = ""; var h = Hero.I; float best = 2.7f; foreach (var id in Ids) if (Where(id, out var at)) { float d = Geo.Near(at, h.Pos); if (d < best) { best = d; near = id; } }
             foreach (var p in bodies) { var b = p.Value; if (!b || !b.gameObject.activeSelf) continue; bool close = Geo.FlatDistance(b.transform.position, h.Pos) < 7; var face = close ? Geo.FlatDir(b.transform.position, h.Pos, Vector3.forward) : Geo.FromYaw(Town.I.fronts[p.Key].yaw); b.Drive(Vector3.zero, face, close ? h.Chest + Vector3.up * .3f : b.transform.position + face * 6 + Vector3.up * 1.5f, 0); }
             if (near == "") { asked = false; return false; } if (!open) { Run.hint = "{none} folk.shut"; return true; }
             Run.hint = "{use} talk." + near; bool held = Controls.Held(Do.Interact); if (held && !asked) { asked = true; Meet(near); Game.I.OpenPage(near); } else if (!held) asked = false; return true;

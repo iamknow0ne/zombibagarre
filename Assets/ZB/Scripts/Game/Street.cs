@@ -58,7 +58,7 @@ namespace ZB.Play
         {
             var h = Hero.I; if (startIn > 0 && (startIn -= dt) <= 0 && Waves.Fighting && kind == "") Start(Choose()); Quarters.Look(h.Pos); if ((quietIn -= dt) <= 0) { quietIn = .5f; Quests.Look(); Fetches(); } if ((refreshIn -= dt) <= 0) Refresh();
             bool owns = false; if (kind != "" && kind != "hunt" && !(guest && guest.following) && (left -= dt) <= 0) { Lost(); return false; }
-            float d = Geo.FlatDistance(h.Pos, spot); switch (kind)
+            float d = Geo.Near(h.Pos, spot); switch (kind)
             {
                 case "cache": if (d < 2.2f) { owns = true; if (Hold(1.1f, dt, "prompt.crate")) { Ev.Pickup("crate", spot); Supplies.Drop(spot + Vector3.right * .8f, "ammo"); Supplies.Drop(spot - Vector3.right * .8f, "shield"); Won(60, 35); } } break;
                 case "relay": if (d < 4.2f) { owns = true; float was = held; held += dt; Run.hint = "{none} event.relay.hold|" + Mathf.RoundToInt(Mathf.Clamp01(held / 14) * 100); if ((int)(was / 3) != (int)(held / 3)) { Horde.Hear(spot, 40); if (Horde.alive.Count < Horde.Most - 6 && Waves.Fighting) Waves.Call(Rng.Chance(.3f) ? "runner" : "walker", Waves.Gate(14, 40)); } if (ring != null) ring.radius = 4 - 3 * held / 14; if (held > 14) Won(55, 40); } else held = Mathf.Max(0, held - dt * .5f); break;

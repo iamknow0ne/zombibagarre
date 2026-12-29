@@ -15,6 +15,7 @@ namespace ZB.Play
         Step step; int count, beat; bool again; float whole, dragIn, far; Vector3 crest; float Ahead = 3; const float Bucket = 2.4f, Splash = 2.6f, Surge = 11, Reach = 13.5f;
         ZB.Cast.Dredger Rig => (body as ZB.Cast.FoeBody)?.dredger;
 
+        protected override bool Idle => step == Step.Stalk; protected override string Ram => "slam";
         public override bool Untouchable => step == Step.Arrive || step == Step.Crack;
         // Bare, it is the lamp that draws the shots; from above nobody can choose the height.
         public override Vector3 Chest => open && Rig != null && Rig.lamp ? Rig.lamp.position : base.Chest;
@@ -23,12 +24,13 @@ namespace ZB.Play
 
         public override void Think()
         {
-            sees = Geo.Clear(pos + Vector3.up * 2.4f, Hero.I.Chest); if (step == Step.Stalk) Go(Hero.I.Pos);
+            sees = Geo.Clear(pos + Vector3.up * 2.4f, Hero.I.Chest); if (siege == 1) Go(SiegeFoot); else if (siege == 0 && step == Step.Stalk) Go(Hero.I.Pos);
         }
 
         protected override void Act(float dt)
         {
             t -= dt; Run.bossHealth = Mathf.Max(0, health); MoveRings(dt); if (Tread(2.1f)) Ev.Impact(pos + Vector3.up * .05f, Vector3.up, Vector3.down, Surf.Water, Dmg.Blunt);
+            if (Besiege(dt)) return;
             var to = Geo.FlatDir(pos, Hero.I.Pos, face); float d = Geo.FlatDistance(pos, Hero.I.Pos);
             switch (step)
             {

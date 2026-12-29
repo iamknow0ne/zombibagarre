@@ -20,7 +20,7 @@ namespace ZB.Play
 
         void SetUpFeet()
         {
-            feet = gameObject.AddComponent<CharacterController>(); feet.height = body.height; feet.radius = body.radius; feet.center = Vector3.up * (body.height / 2 + .03f); feet.stepOffset = .38f; feet.slopeLimit = 48; feet.skinWidth = .03f; feet.minMoveDistance = 0;
+            feet = gameObject.AddComponent<CharacterController>(); feet.height = body.height; feet.radius = body.radius; feet.center = Vector3.up * (body.height / 2 + .03f); feet.stepOffset = .38f; feet.slopeLimit = Rooftops.on ? 54 : 48; feet.skinWidth = .03f; feet.minMoveDistance = 0;
             gameObject.layer = Layer.Actor;
         }
 
@@ -59,7 +59,7 @@ namespace ZB.Play
             if (asked > .5f && speed < asked * kickOff) velocity = want * kickOff;
             float rate = asked < .1f ? slowDown : Vector3.Dot(velocity, want) < 0 ? speedUp * turnBoost : speed > asked + .3f ? slowDown * .6f : speedUp;
             velocity = Vector3.MoveTowards(velocity, want, rate * dt);
-            Face(wish, dt); if (OnRoof) velocity = Brinked(velocity) + Sliding() * dt * 9; if (Sprinting && speed > 4 && Aloft(wish.normalized, false)) return;
+            Face(wish, dt); if (OnRoof) velocity = Brinked(Slates(velocity)); if (Sprinting && speed > 4 && Aloft(wish.normalized, false)) return;
             if (Sprinting && speed > 4.5f && Nav.Over(Pos, wish.normalized, .75f, 1.25f, out var top, out var land)) StartVault(top, land);
         }
 
@@ -74,7 +74,7 @@ namespace ZB.Play
 
         void Go(float dt)
         {
-            if (dt <= 0) return; fall = feet.isGrounded ? -3 : fall - 22 * dt;
+            if (dt <= 0) return; fall = feet.isGrounded && fall <= 0 ? OnRoof ? -6 : -3 : fall - 22 * dt;
             var before = Pos; feet.Move((velocity + Vector3.up * fall) * dt);
             if (move == Move.Free) { var real = Geo.Flat(Pos - before) / dt; if (real.magnitude < velocity.magnitude * .6f) velocity = Vector3.Lerp(velocity, real, .5f); }
             var b = Town.I.bounds; var p = Pos; float x = Mathf.Clamp(p.x, b.min.x + .6f, b.max.x - .6f), z = Mathf.Clamp(p.z, b.min.z + .6f, b.max.z - .6f); if (x != p.x || z != p.z) feet.Move(new Vector3(x - p.x, 0, z - p.z));   // the edge of the world
@@ -111,6 +111,7 @@ namespace ZB.Play
         void Dodge(float dt)
         {
             moveT += dt; float u = Mathf.Clamp01(moveT / moveLength); velocity = dodgeDir * Mathf.Lerp(dodgeFrom, dodgeTo, u * u * (3 - 2 * u)) * (dive ? .82f : 1);
+            if (OnRoof) velocity = Brinked(velocity);                       // a dodge in a fight never goes over an edge
             if (dive) facing = Vector3.Slerp(facing, flatAim, Geo.Ease(20, dt));
             if (moveT < moveLength) return;
             // Roll straight into a run, or stop dead when nothing is held.

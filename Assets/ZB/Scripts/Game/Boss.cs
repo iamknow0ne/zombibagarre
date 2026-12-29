@@ -17,8 +17,28 @@ namespace ZB.Play
 
         public override void Begin(FoeKind k, int seed, Vector3 at, float healthScale)
         {
-            base.Begin(k, seed, at, healthScale); returned = Run.wave > 4; cracked = open = hit = false; footed = 0; ringCount = 0; speedScale = Difficulty.Now.speed; awake = true; mind = Mind.Hunt; body.Act("roar"); Ev.Voice(body, "roar");
+            base.Begin(k, seed, at, healthScale); returned = Run.wave > 4; siege = 0; cracked = open = hit = false; footed = 0; ringCount = 0; speedScale = Difficulty.Now.speed; awake = true; mind = Mind.Hunt; body.Act("roar"); Ev.Voice(body, "roar");
             Run.boss = body; Run.bossHealth = Run.bossMax = maxHealth; Run.bossPhase = 1; Run.bossName = k.id; Ev.BossStart(body); Cams.Bump(at, 8, .8f);
+        }
+
+        // ---------- the hero on a roof ----------
+        // It cannot follow him up there: it goes to the wall under him and strikes it. Whoever stands in the mark when the blow lands is thrown off.
+        protected Vector3 SiegeFoot => siegeFoot; protected int siege; float siegeFor; Vector3 siegeFoot, siegeWay, siegeMark; protected abstract bool Idle { get; } protected abstract string Ram { get; }
+        protected bool Besiege(float dt)
+        {
+            if (siege == 0) { if (!Siege.On || Siege.held < 1.2f || !Idle || !Siege.Wall(pos, kind.radius, out siegeFoot, out siegeWay)) return false; siege = 1; siegeFor = 0; open = false; mind = Mind.Hunt; }
+            if (siege == 1)
+            {
+                if (!Siege.On) { siege = 0; return false; } if ((siegeFor -= dt) < 0) { siegeFor = .8f; Siege.Wall(pos, kind.radius, out siegeFoot, out siegeWay); } wantSpeed = kind.rush * 1.6f; Look(agent.velocity.sqrMagnitude > .2f ? agent.velocity : -siegeWay);
+                if (Geo.FlatDistance(pos, siegeFoot) > 1.7f) return true; siege = 2; face = -siegeWay; Tell(Ram, 1.2f); siegeMark = Hero.I.Pos; Tells.Disc(this, siegeMark, 3, t); return true;
+            }
+            if (siege == 2)
+            {
+                if (t > .4f && Siege.On) { siegeMark = Vector3.MoveTowards(siegeMark, Hero.I.Pos, dt * 3); Tells.Aim(this, siegeMark, face); } if (t > 0) return true;
+                Tells.Cancel(this); var p = pos - siegeWay * (kind.radius + .4f) + Vector3.up * 1.6f; Break(p, 2.4f, 420, 2600, -siegeWay, siegeWay); Ev.Blast(p, 2, Dmg.Blunt); Cams.Bump(p, 9, .9f); var h = Hero.I;
+                if (h.OnRoof && !h.Untouchable && Geo.FlatDistance(h.Pos, siegeMark) < 3.3f) { Struck(damage * .7f, 60, siegeWay, Vector3.up); h.Unseat(siegeWay * 8.5f); } siege = 3; t = 1.3f; mind = Mind.Recover; return true;
+            }
+            if (t <= 0) { siege = 0; mind = Mind.Hunt; } return true;
         }
 
         // ---------- blows ----------

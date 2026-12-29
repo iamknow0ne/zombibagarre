@@ -37,6 +37,8 @@ namespace ZB
             Foe b = null; foreach (var f in Horde.alive) if (f.kind.boss) b = f; if (!b) return "nobody"; var s = ""; foreach (float y in new[] { 1.35f, 1.7f }) foreach (int a in new[] { -60, -30, -10, 0, 10, 30, 60 }) { var from = b.Pos + Quaternion.Euler(0, a, 0) * b.transform.forward * 6 + Vector3.up * y; s += a + ":" + (Physics.Raycast(from, b.Chest - from, out var h, 12, Layer.Solid | 1 << Layer.Limb, QueryTriggerInteraction.Collide) ? h.collider.gameObject.layer == Layer.Limb ? Combat.LimbOf(h.collider) + "" : h.collider.name : "nothing") + "  "; }
             return s + " chest at " + (b.Chest - b.Pos).ToString("0.00");
         }
+        // Nobody at the controls: a pad left on the desk moves the hero even in a window nobody sees.
+        public static string Alone() { Controls.feed = new Feed { alone = true, device = "gamepad" }; return "alone"; }
         public static string Hook(bool on = true) { Rooftops.on = on; return "hook " + on; }
         public static string Fly(float yaw) { Hero.I.facing = Geo.FromYaw(yaw); return Hero.I.Hook(Geo.FromYaw(yaw)); }
         public static string God(bool on = true) { god = on; return "god " + on; }

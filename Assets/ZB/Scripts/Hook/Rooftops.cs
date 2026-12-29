@@ -5,13 +5,13 @@ using UnityEngine;
 // so roofs, containers and lorries all count, and a house that fell no longer does.
 namespace ZB.Play
 {
-    public struct Anchor { public Vector3 at, land, dir; public Collider on; public House house; public float length; public bool Good => on && on.enabled && (!house || !house.Fallen); }
+    public struct Anchor { public Vector3 at, land, dir; public Collider on; public House house; public float length; public bool far; public bool Good => on && on.enabled && (!house || !house.Fallen); }
 
     public static class Rooftops
     {
         // The whole of the hook and the roofs hangs on this. Off in everything that is published until it is good. "-zbhook" turns it on in a built app.
         public static bool on = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-zbhook") >= 0;
-        public const float Range = 23, Steep = .735f;                                // how far the line goes; the steepest slope one can stand on (about 42 degrees)
+        public const float Range = 23, Steep = .64f, Slippery = .75f;                // how far the line goes; the steepest slope the feet hold on (50 degrees); from 41 on one slides down when standing still
 
         // The highest solid thing above this spot. Invisible walls do not count.
         public static bool Top(Vector3 p, float from, out RaycastHit h, float down = 60)
@@ -32,23 +32,26 @@ namespace ZB.Play
         public static float Above(Vector3 p) { return Town.I ? p.y - Town.I.Height(p) : 0; }
 
         // ---------- choosing ----------
+        // When nothing will do: the edge that comes nearest to it, to be marked as out of reach.
+        public static Anchor refused; public static bool No => refused.on;
+        static void Refuse(in Anchor c, float s, ref float least) { if (s < least) { least = s; refused = c; } }
         static readonly float[] fan = { 0, 9, -9, 18, -18, 28, -28 };
         // From above: the best edge in the direction one faces.
         public static bool Find(Vector3 pos, Vector3 dir, out Anchor best)
         {
-            best = default; float least = 1e9f;
-            foreach (float a in fan) foreach (var c in Along(pos, Quaternion.Euler(0, a, 0) * dir)) { float s = Mathf.Abs(a) * .16f + c.length * .22f + (Above(c.land) < 2.2f ? 4 : 0); if (s < least && Clear(pos, c)) { least = s; best = c; } }
+            best = refused = default; float least = 1e9f, less = 1e9f;
+            foreach (float a in fan) foreach (var c in Along(pos, Quaternion.Euler(0, a, 0) * dir)) { float s = Mathf.Abs(a) * .16f + c.length * .22f + (Above(c.land) < 2.2f ? 4 : 0); if (s < least && !c.far && Clear(pos, c)) { least = s; best = c; } else if (Mathf.Abs(a) < 12) Refuse(c, s, ref less); }
             return least < 1e9f;
         }
         // Over the shoulder: the edge nearest to the middle of the picture, or the one above the wall that is looked at.
         static readonly float[] narrow = { 0, 4, -4 };
         public static bool Find(Vector3 pos, Ray sight, out Anchor best)
         {
-            best = default; float least = 1e9f; var dir = Geo.Flat(sight.direction).normalized; bool wall = Physics.Raycast(sight, out var hit, 45, Layer.Solid, QueryTriggerInteraction.Ignore);
+            best = refused = default; float least = 1e9f, less = 1e9f; var dir = Geo.Flat(sight.direction).normalized; bool wall = Physics.Raycast(sight, out var hit, 45, Layer.Solid, QueryTriggerInteraction.Ignore);
             foreach (float a in narrow) foreach (var c in Along(pos, Quaternion.Euler(0, a, 0) * dir))
             {
                 float off = Vector3.Angle(sight.direction, c.at - sight.origin); if (wall && hit.collider == c.on) off = Mathf.Min(off, 5 + Mathf.Max(0, c.at.y - hit.point.y) * .6f); off += Mathf.Abs(a) * .3f;
-                if (off < 15 && off < least && Clear(pos, c)) { least = off; best = c; }
+                if (off > 15) continue; if (off < least && !c.far && Clear(pos, c)) { least = off; best = c; } else Refuse(c, off, ref less);
             }
             return least < 1e9f;
         }
@@ -58,7 +61,7 @@ namespace ZB.Play
         static List<Anchor> Along(Vector3 pos, Vector3 dir)
         {
             found.Clear(); const float step = .7f; float from = pos.y + 24, before = pos.y, own = Above(pos);
-            for (float t = 1.4f; t < Range; t += step)
+            for (float t = 1.4f; t < Range + 7; t += step)
             {
                 var p = pos + dir * t; if (!Top(p, from, out var h)) { before = -99; continue; }
                 float y = h.point.y, rise = y - pos.y, was = before; before = y;
@@ -67,8 +70,8 @@ namespace ZB.Play
                 // where exactly the edge is
                 float a = t - step, b = t; for (int i = 0; i < 5; i++) { float m = (a + b) / 2; if (Top(pos + dir * m, from, out var g) && g.point.y > was + 1.2f && g.point.y > y - 1.6f) { b = m; h = g; } else a = m; }
                 var edge = h.point; bool ok = false; RaycastHit spot = default; for (float inward = .75f; inward < 2.6f && !ok; inward += .45f) ok = Top(edge + dir * inward, from, out spot) && Mathf.Abs(spot.point.y - edge.y) < 2.4f && Standable(spot);
-                if (!ok) continue; float length = Vector3.Distance(pos + Vector3.up * 1.3f, edge); if (length > Range || length < 1.5f) continue;
-                found.Add(new Anchor { at = edge + Vector3.up * .06f, land = spot.point, dir = dir, on = h.collider, house = h.collider.GetComponent<House>(), length = length });
+                if (!ok) continue; float length = Vector3.Distance(pos + Vector3.up * 1.3f, edge); if (length < 1.5f) continue;
+                found.Add(new Anchor { at = edge + Vector3.up * .06f, land = spot.point, dir = dir, on = h.collider, house = h.collider.GetComponent<House>(), length = length, far = length > Range });
             }
             return found;
         }

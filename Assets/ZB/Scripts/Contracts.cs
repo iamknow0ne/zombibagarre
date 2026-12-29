@@ -79,6 +79,9 @@ namespace ZB
         public abstract void Die(in Hit h);                              // falls, stays, is cleaned up by the cast's own budget
         public virtual void Tint(Dmg type, float amount) { }             // charred, frosted, electrified: 0..1
         public virtual float Recoil { set { } }                          // a kick, 0..1
+        public virtual void Hang(Vector3 from) { }                       // this frame: on a line, one arm up to that point
+        public virtual void Land(float weight) { }                       // came down on the feet: 0..1
+        public virtual void Cling(Vector3 wall) { }                      // this frame: climbing; the way out of the wall
         public virtual void Hidden(bool on) { }                          // hero seen too close by the camera
         public static readonly Dictionary<Collider, Limb> Zones = new Dictionary<Collider, Limb>(); // colliders on Layer.Limb
     }

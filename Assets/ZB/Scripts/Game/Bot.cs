@@ -9,7 +9,7 @@ namespace ZB
 {
     public static class Bot
     {
-        public static bool on; public static int errors; public static string lastError = "", lastLine = ""; public static int runsLeft;
+        public static bool on, sit; public static int errors; public static string lastError = "", lastLine = ""; public static int runsLeft;
         static readonly Feed feed = new Feed { alone = true, device = "gamepad" }; static View view; static string hero = "rook", weapon = "carbine"; static float skill = .7f; static int stopAt;
         static float dodgeAt, wander, wanderTo, thinkIn, meleeAt, throwUntil, stuck, cardsFor, switchIn; static Vector3 go, lastPos; static Foe target; static bool logging, fireHeld, bothViews;
 
@@ -19,6 +19,7 @@ namespace ZB
             view = which == "shoulder" ? View.Shoulder : View.Top; bothViews = which == "both"; weapon = withWeapon; skill = how; Clock.pace = pace; runsLeft = runs; stopAt = until; hero = who; on = true; GameDev.god = false; Controls.feed = feed; errors = 0; lastError = "";
             if (!logging) { logging = true; Application.logMessageReceived += Heard; } if (Run.phase != "menu") Cmd.Quit(); return "bot on";
         }
+        public static void Sit() { sit = on = true; view = Run.view; skill = .7f; Controls.feed = feed; stopAt = 0; }
         public static string Stop() { on = false; Controls.feed = null; feed.Clear(); Clock.pace = 1; return lastLine; }
         static void Heard(string text, string trace, LogType type) { if (type != LogType.Exception && type != LogType.Error && type != LogType.Assert) return; errors++; if (lastError == "") lastError = text + " " + trace.Split('\n')[0]; }
 
@@ -112,7 +113,7 @@ namespace ZB
         static Vector2 ToStick(Vector3 w) { var f = Cams.Forward; return new Vector2(w.x * f.z - w.z * f.x, w.x * f.x + w.z * f.z); }
 
         static void Escape(Hero h)
-        {
+        { if (sit) return;
             if (Time.time < dodgeAt || h.dodgeWait > 0) return; Vector3 away = Vector3.zero;
             foreach (var f in Horde.alive) if (f.Alive && f.Winding && Geo.FlatDistance(f.Pos, h.Pos) < f.kind.radius + 2.1f && !f.kind.boss) { away = Vector3.Cross(Vector3.up, Geo.FlatDir(f.Pos, h.Pos, h.facing)) * Rng.Sign + Geo.FlatDir(f.Pos, h.Pos, h.facing) * .6f; break; }
             foreach (var t in Tells.live)
@@ -136,7 +137,7 @@ namespace ZB
         }
 
         static void Steer(Hero h, float dt)
-        {
+        { if (sit) { feed.move = Vector2.zero; return; }
             feed.move = go == Vector3.zero ? Vector2.zero : ToStick(go.normalized); bool calm = !target || Geo.FlatDistance(target.Pos, h.Pos) > 16; feed.Hold(Do.Sprint, calm && feed.move.sqrMagnitude > .1f && Time.frameCount % 60 < 2);
             stuck = feed.move.sqrMagnitude > .1f && Geo.FlatDistance(lastPos, h.Pos) < .4f * dt ? stuck + dt : 0; lastPos = h.Pos; if (stuck > 1.5f) { feed.Hold(Do.Dodge, true); go = Geo.FromYaw(Rng.Range(0f, 360f)); thinkIn = .5f; stuck = 0; }
         }

@@ -88,7 +88,7 @@ namespace ZB.Play
         static Tell mark; static GameObject beacon; static readonly object extractKey = new object();
         static void Extract(float dt)
         {
-            bool there = Geo.FlatDistance(Hero.I.Pos, exit) < 3; extraction = Mathf.Clamp01(extraction + (there ? dt / 4 : -dt / 8)); Run.hint = there ? "Extracting " + Mathf.RoundToInt(extraction * 100) + "%" : "Extraction: " + Mathf.RoundToInt(Geo.FlatDistance(Hero.I.Pos, exit)) + " m";
+            bool there = Geo.Near(Hero.I.Pos, exit) < 3; extraction = Mathf.Clamp01(extraction + (there ? dt / 4 : -dt / 8)); Run.hint = there ? "Extracting " + Mathf.RoundToInt(extraction * 100) + "%" : "Extraction: " + Mathf.RoundToInt(Geo.FlatDistance(Hero.I.Pos, exit)) + " m";
             if (extraction >= 1) Won();
         }
         public static void Won()
@@ -137,7 +137,7 @@ namespace ZB.Play
             for (int i = items.Count - 1; i >= 0; i--)
             {
                 var it = items[i]; if ((it.left -= dt) <= 0) { Object.Destroy(it.go); items.RemoveAt(i); continue; }
-                var at = it.go.transform.position; float d = Geo.FlatDistance(at, h.Pos); if (it.crate) { if (d < 1.9f) near = it; continue; }
+                var at = it.go.transform.position; float d = Geo.Near(at, h.Pos); if (it.crate) { if (d < 1.9f) near = it; continue; }
                 if (it.kind == "health" && h.health >= h.stats.maxHealth) continue;
                 // The last metre comes to you.
                 if (d < h.stats.pickup * 2.2f) it.go.transform.position = Vector3.MoveTowards(at, h.Pos, dt * Mathf.Lerp(9, 2, d / (h.stats.pickup * 2.2f))); it.go.transform.Rotate(0, 40 * dt, 0); if (d < h.stats.pickup * .6f) { Take(it.kind, at); Object.Destroy(it.go); items.RemoveAt(i); }

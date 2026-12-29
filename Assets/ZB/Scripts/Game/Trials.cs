@@ -121,6 +121,21 @@ namespace ZB
             Line("up in " + t.ToString("0.00") + " s, stands at " + Hero.I.Pos.ToString("0.0") + " on roof " + Hero.I.OnRoof + ", " + Rooftops.Above(Hero.I.Pos).ToString("0.0") + " m above the street, slope of " + best.house.plan.roof); yield return new WaitForSeconds(1.5f); Eye.file = "Captures/" + name + "_up.jpg"; yield return new WaitForSeconds(.4f); Controls.feed = null; report = say.ToString(); running = false;
         }
 
+        // The bot sits on one roof after another for a whole wave, shooting and never moving: no roof may be a safe place. His wounds close at once, so that the wave is played out.
+        public static string Sit(int roofs = 8, int wave = 3) { Game.I.StartCoroutine(SitRun(roofs, wave)); return "running"; }
+        static IEnumerator SitRun(int roofs, int wave)
+        {
+            running = true; say.Clear(); Rooftops.on = true; GameDev.Quiet(); GameDev.god = false; var spots = new System.Collections.Generic.List<(Vector3 at, string what)>(); var from = new System.Collections.Generic.List<Vector3>(Town.I.caches); from.Insert(0, Town.I.start);
+            foreach (var p in from) for (int a = 0; a < 360 && spots.Count < roofs; a += 40) { if (!Rooftops.Find(p, Geo.FromYaw(a), out var c)) continue; bool near = false; foreach (var s in spots) near |= Geo.FlatDistance(s.at, c.land) < 24; if (!near) { spots.Add((c.land, c.house ? c.house.plan.roof + " " + Rooftops.Above(c.land).ToString("0") + " m" : c.on.name + " " + Rooftops.Above(c.land).ToString("0") + " m")); break; } }
+            foreach (var (at, what) in spots)
+            {
+                GameDev.Quiet(); Hero.I.Place(at); Hero.I.RefillAll(); yield return null; Bot.Sit(); Match.Give("damage"); GameDev.hitsTaken = 0; GameDev.Jump(wave); float t = 0, first = -1, hurt = Match.damageTaken, gone = -1; int kills = Run.kills, up = 0; float full = Hero.I.stats.maxHealth;
+                while (t < 150 && Waves.Fighting) { t += Time.deltaTime; if (first < 0 && GameDev.hitsTaken > 0) first = t; if (gone < 0 && Match.damageTaken - hurt > full) gone = t; Hero.I.health = full; int n = 0; foreach (var f in Horde.alive) if (f.Alive && f.High && Mathf.Abs(f.Pos.y - Hero.I.Pos.y) < 3) n++; up = Mathf.Max(up, n); if (!Hero.I.OnRoof && Geo.FlatDistance(Hero.I.Pos, at) > 4) { Hero.I.Place(at); } yield return null; }
+                Line(what.PadRight(16) + (GameDev.hitsTaken == 0 ? "UNTOUCHED" : "first hurt " + first.ToString("0") + " s, " + GameDev.hitsTaken + " blows, " + (Match.damageTaken - hurt).ToString("0") + " damage" + (gone > 0 ? ", dead at " + gone.ToString("0") + " s" : "")) + "; " + (Run.kills - kills) + " killed in " + t.ToString("0") + " s" + (Waves.Fighting ? " (left " + Run.foesLeft + ")" : "") + ", up to " + up + " on the roof, at " + at.ToString("0")); report = say.ToString();
+            }
+            Bot.sit = false; Bot.Stop(); GameDev.Quiet(); report = say.ToString(); running = false;
+        }
+
         // The hero in a pocket no path leads into: they have to come all the same.
         public static string Pocket() { Game.I.StartCoroutine(PocketRun()); return "running"; }
         static IEnumerator PocketRun()

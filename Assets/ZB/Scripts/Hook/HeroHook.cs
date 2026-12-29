@@ -14,22 +14,23 @@ namespace ZB.Play
         // ---------- each frame, before the feet ----------
         void Heights(float dt)
         {
-            if (!Rooftops.on) return; hookWait -= dt; rope ??= new HookLine(); under = null; OnRoof = false;
+            if (!Rooftops.on) return; hookWait -= dt; unseated -= dt; rope ??= new HookLine(); under = null; OnRoof = false;
             if (Physics.Raycast(Pos + Vector3.up * .5f, Vector3.down, out footing, 1.6f, Layer.Solid, QueryTriggerInteraction.Ignore)) { under = footing.collider.GetComponent<House>(); OnRoof = under || Rooftops.Above(Pos) > 1.9f; }
-            if (move == Move.Hook) { Mark(false); if (Controls.Down(Do.Hook) && hookPart == 1) LetGo(true); return; }
+            if (move == Move.Hook) { Mark(false, false); if (Controls.Down(Do.Hook) && hookPart == 1) LetGo(true); return; }
             if (sinking || under && under.Fallen) Sink(dt);
             if ((seekIn -= dt) <= 0) { seekIn = .09f; hookReady = move == Move.Free && hookWait <= 0 && !sinking && (Run.view == View.Top ? Rooftops.Find(Pos, HookWay(), out hookAt) : Rooftops.Find(Pos, Cams.Sight(), out hookAt)); }
-            if (hookReady && !hookAt.Good) hookReady = false; Mark(hookReady);
+            if (hookReady && !hookAt.Good) hookReady = false; Mark(hookReady, !hookReady && move == Move.Free && hookWait <= 0 && !sinking && Rooftops.No);
             // On a pad every button is taken: the one that opens and takes also throws the hook when there is nothing to open.
             bool ask = Controls.Down(Do.Hook) || Run.device == "gamepad" && string.IsNullOrEmpty(Run.hint) && Controls.Down(Do.Interact); if (!ask || move != Move.Free || staggerFor > 0) return;
             if (hookReady && Rooftops.Clear(Pos, hookAt)) ThrowHook(); else if (hookWait <= 0) { hookWait = .25f; Ev.Ui("deny"); }
         }
         // From above the stick that walks says where to, else the one that aims.
         Vector3 HookWay() { var wish = Cams.Flatten(Controls.move); return wish.sqrMagnitude > .1f ? wish.normalized : flatAim.sqrMagnitude > .1f ? flatAim : facing; }
-        void Mark(bool on)
+        // Gold where one would land; red on an edge that is out of reach or behind something. The answer is there before the question.
+        void Mark(bool yes, bool no)
         {
-            if (hookMark != null && (!hookMark.live || !hookMark.box)) hookMark = null; if (!on) { if (hookMark != null) hookMark.live = false; hookMark = null; return; }
-            hookMark ??= Tells.Mark(hookKey, .55f, new Color(1.5f, 1.25f, .7f)); hookMark.time = Mathf.Min(hookMark.time, 1); hookMark.at = hookAt.land;
+            if (hookMark != null && (!hookMark.live || !hookMark.box)) hookMark = null; if (!yes && !no) { if (hookMark != null) hookMark.live = false; hookMark = null; return; }
+            hookMark ??= Tells.Mark(hookKey, .55f, Color.white); hookMark.time = Mathf.Min(hookMark.time, 1); hookMark.colour = yes ? new Color(1.5f, 1.25f, .7f) : new Color(1.3f, .14f, .08f); hookMark.radius = yes ? .55f : .34f; hookMark.at = yes ? hookAt.land : Rooftops.refused.land;
         }
         // For stills and trials: throws it that way, if there is something to bite.
         public string Hook(Vector3 dir) { if (!Rooftops.Find(Pos, dir, out hookAt)) return "nothing to bite"; ThrowHook(); return "rise " + (hookAt.land.y - Pos.y).ToString("0.0") + ", line " + hookAt.length.ToString("0.0") + " m to " + hookAt.on.name; }
@@ -53,11 +54,11 @@ namespace ZB.Play
                 float far = Vector3.Distance(hookFrom, hookBrink), v = PullSpeed * Mathf.Clamp01(.25f + hookT / .14f); var dir = (hookBrink - hookFrom) / Mathf.Max(.01f, far); float step = Mathf.Min(v * dt, far - hookGone);
                 if (step > 0 && Physics.CapsuleCast(Pos + Vector3.up * .55f, Pos + Vector3.up * 1.5f, .22f, dir, out var h, step + .02f, Layer.Solid, QueryTriggerInteraction.Ignore) && h.collider != hookAt.on) { LetGo(false); return; }      // something came into the way
                 hookGone += step; velocity = dir * v; transform.position = hookFrom + dir * hookGone; rope.Pull(); if (hookGone < far - .01f) return;
-                hookPart = 2; hookT = 0; hopFrom = Pos; rope.In(); Play("vault", HopTime + .12f); return;
+                hookPart = 2; hookT = 0; hopFrom = Pos; rope.In(); return;
             }
             float k = Mathf.Clamp01(hookT / HopTime); var p = Vector3.Lerp(hopFrom, hookAt.land, k); p.y += .42f * Mathf.Sin(Mathf.PI * k); velocity = Geo.Flat(hookAt.land - hopFrom) / HopTime; transform.position = p; if (k < 1) return;
             transform.position = hookAt.land + Vector3.up * .04f; feet.enabled = true; move = Move.Free; fall = -3; airTop = Pos.y; velocity = Controls.move.sqrMagnitude > .04f ? Cams.Flatten(Controls.move) * stats.speed * .7f : Vector3.zero; hookWait = .5f; Physics.SyncTransforms();
-            Cams.Landed(.7f); Ev.Step(Town.I.SurfaceAt(Pos), Pos, 1); rumble.Play(.5f, .2f, 90); GameDev.Ended("hook");
+            body.Land(1); Cams.Landed(.7f); Ev.Step(Town.I.SurfaceAt(Pos), Pos, 1); rumble.Play(.5f, .2f, 90); GameDev.Ended("hook");
         }
         // Let go, by choice or because the anchor is no more: the way already gone carries on for a moment.
         void LetGo(bool chosen)
@@ -69,11 +70,11 @@ namespace ZB.Play
         // Walking stops at the edge of a roof; running and dodging go over it: across to the next one if it is near enough, else down.
         Vector3 Brinked(Vector3 v)
         {
-            if (!OnRoof || Sprinting || move != Move.Free || v.sqrMagnitude < .05f || !feet.isGrounded || Held(v)) return v;
+            if (!OnRoof || Sprinting || unseated > 0 || v.sqrMagnitude < .05f || !feet.isGrounded || Held(v)) return v;
             foreach (float a in slips) { var w = Quaternion.Euler(0, a, 0) * v * Mathf.Cos(a * Mathf.Deg2Rad); if (Held(w)) return w; } return Vector3.zero;
         }
         static readonly float[] slips = { 35, -35, 65, -65, 85, -85 };
-        bool Held(Vector3 v) { return Physics.Raycast(Pos + v.normalized * .42f + Vector3.up * .9f, Vector3.down, 2.2f, Layer.Solid, QueryTriggerInteraction.Ignore); }
+        bool Held(Vector3 v) { return Physics.Raycast(Pos + v.normalized * (move == Move.Dodge ? .7f : .42f) + Vector3.up * .9f, Vector3.down, 2.3f, Layer.Solid, QueryTriggerInteraction.Ignore); }
         // Over a gap, or up something within reach of the hands. True when the feet have been taken over.
         bool Aloft(Vector3 dir, bool dodging)
         {
@@ -87,12 +88,20 @@ namespace ZB.Play
         void Air()
         {
             if (!Rooftops.on) return; if (!feet.isGrounded) { airTop = Mathf.Max(airTop, Pos.y); return; }
-            float drop = airTop - Pos.y; airTop = Pos.y; if (drop < 1.6f) return; Cams.Landed(Mathf.Clamp(drop * .22f, .4f, 1.6f)); Ev.Step(Town.I.SurfaceAt(Pos), Pos, 1); rumble.Play(.7f, .3f, 130); if (drop < SafeDrop) return;
+            float drop = airTop - Pos.y; airTop = Pos.y; if (drop < 1.6f) return; body.Land(Mathf.Clamp01(drop / 5)); Cams.Landed(Mathf.Clamp(drop * .22f, .4f, 1.6f)); Ev.Step(Town.I.SurfaceAt(Pos), Pos, 1); rumble.Play(.7f, .3f, 130); if (drop < SafeDrop) return;
             bool rolls = Controls.Take(Do.Dodge, .35f); float hurt = (drop - SafeDrop) * (rolls ? 2.5f : 6.5f); if (rolls) StartDodge(); else { staggerFor = .35f; velocity *= .3f; }
             Seep(hurt / Mathf.Max(.1f, Difficulty.Now.damage), Dmg.Blunt);
         }
         // Too steep to stand on: slates in the rain.
-        Vector3 Sliding() { if (!OnRoof || !under || footing.normal.y > Rooftops.Steep || !feet.isGrounded) return Vector3.zero; return Geo.Flat(footing.normal).normalized * 3.6f; }
+        // Slowly up, freely along and down, and as soon as one stands still the feet slip, as far as the gutter.
+        Vector3 Slates(Vector3 v)
+        {
+            if (!OnRoof || footing.normal.y > Rooftops.Slippery || footing.normal.y < .3f || !feet.isGrounded) return v; var down = Geo.Flat(footing.normal).normalized; float up = -Vector3.Dot(v, down); if (up > 0) v += down * up * .45f;
+            if (Controls.move.sqrMagnitude < .04f) { var slip = down * 1.5f; if (Held(slip)) v = Vector3.MoveTowards(v, slip, .5f); } return v;
+        }
+        // A push that nobody can stand against: over the edge with him.
+        public void Shaken(float seconds) { if (!Alive || Untouchable) return; staggerFor = Mathf.Max(staggerFor, seconds); Cams.Bump(Pos, 4, .45f); }
+        float unseated; public void Unseat(Vector3 push) { if (!Alive || move == Move.Hook) return; CancelSwing(); if (move == Move.Dodge) move = Move.Free; unseated = .8f; velocity = Geo.Flat(push); fall = 4.5f; staggerFor = Mathf.Max(staggerFor, .45f); airTop = Pos.y; }
 
         // The house gives way under the feet: down with it, slower than a fall, and off it if one is quick.
         void Sink(float dt)

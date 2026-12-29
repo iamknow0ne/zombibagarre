@@ -41,7 +41,7 @@ namespace ZB.Play
             if (!Alive) { Publish(); return; }
             Timers(dt); traits.Tick(dt); Aim();
             Choices(); Feet(dt); Blade(dt); Guns(dt); Throwing(dt);
-            if (Hooking) body.Drive(Vector3.zero, facing, hookAt.at, 1); else body.Drive(velocity, facing, aimPoint, aimAmount); Publish();
+            if (Hooking) { body.Hang(hookAt.at); body.Drive(Vector3.zero, facing, hookAt.at, 0); } else body.Drive(velocity, facing, aimPoint, aimAmount); Publish();
         }
 
         void Timers(float dt)
