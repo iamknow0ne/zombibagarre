@@ -41,7 +41,7 @@ namespace ZB.Play
             float dealt = Mathf.Pow(Mathf.Max(0, hit - 1.4f), 1.35f) * 7.5f * Mathf.Pow(kind.mass, .55f); var person = f.body as Cast.Person; Combat.Strike(f, new Blow { amount = dealt, shove = 240, point = p, dir = (dir + Vector3.up * .3f).normalized, normal = -dir, type = Dmg.Blunt, limb = big ? Limb.Belly : hit > 11 ? Limb.Chest : Limb.ThighR, weapon = null });
             float k = hit / kind.top; Thud(p, hit, big); Shake(-way, Mathf.Min(6, hit * .35f * f.kind.mass)); if (hit > 5) { Dent(p, -way, Mathf.Min(8, hit * .5f * Mathf.Min(2, f.kind.mass))); Fx.Blood(p, dir + Vector3.up * .3f, .5f + k); } if (hit > 3) Bloody(p, hit); if (driven) { Hero.I.rumble.Play(.4f + .5f * k, .3f, 90); Cams.Hit(-dir * .5f, .10f + .22f * k * Mathf.Min(2, f.kind.mass)); }
             if (boss) { velocity = -way * 2.2f; Wear(40 + hit * 6); Dent(p, -way, 14); Shatter(way); LetGo(false); Fling(9); return false; }
-            Wear((4.5f + hit * .45f) * (big ? 5 : f.kind.mass > 1.5f ? 2 : 1)); velocity *= 1 - Mathf.Clamp((big ? .22f : .085f) * f.kind.mass / kind.mass, .02f, .8f);
+            Wear((6.5f + hit * .5f) * (big ? 5 : f.kind.mass > 1.5f ? 2 : 1)); velocity *= 1 - Mathf.Clamp((big ? .22f : .085f) * f.kind.mass / kind.mass, .02f, .8f);
             if (!f.Alive) { runOver++; if (person && hit > 5) person.Disturb(dir * hit * 34 + Vector3.up * hit * 13); if (Rng.Chance(.5f)) { bodyV += .5f; if (hit > 6) Fx.Smear(f.Pos, f.Pos + velocity.normalized * Rng.Range(.8f, 2), .45f); } return true; }
             f.Push(dir * Mathf.Min(8, hit * .8f / Mathf.Max(1, f.kind.mass * .6f))); if (!big) f.Stagger(.7f + k); return false;
         }
@@ -62,7 +62,7 @@ namespace ZB.Play
             {
                 var r = riders[i]; if (!r.f || !r.f.Alive) { riders.RemoveAt(i); continue; } r.t += dt; r.f.held = .3f; if ((r.beat -= dt) > 0 || r.t < .5f) { if (r.t > .5f && (shake > 8.5f && Rng.Chance(dt * 2.2f) || jolt > 26)) Drop(i, true); continue; }
                 r.beat = Rng.Range(.95f, 1.5f); r.f.body.Act(Rng.Chance(.5f) ? "attack" : "attack2", 1.25f); var p = transform.TransformPoint(new Vector3(r.place == 1 ? .4f : -.4f, 1.12f, Half.z * (r.place == 2 ? -.5f : .28f))); Ev.Impact(p, Vector3.up, Vector3.down, broken.Contains(r.place == 2 ? "glassB" : "glassF") ? Surf.Metal : Surf.Glass, Dmg.Blunt); Shake(Vector3.down + Heading * .5f, 1.6f); Wear(9); if (r.place != 2) { Cracked(p.x == 0 ? 0 : (r.place == 1 ? .4f : -.4f) * Half.x); Paint(Mark_.Blood, p + Vector3.down * .15f + Heading * .5f, Heading, .10f); }
-                if (r.t > 4.2f) Shatter(Heading * (r.place == 2 ? -1 : 1)); if (broken.Contains("glassF") && r.place != 2 && driven) Hero.I.Clawed(r.f.kind.damage * .45f, -Heading);
+                if (r.t > 4.2f) Shatter(Heading * (r.place == 2 ? -1 : 1)); if (broken.Contains("glassF") && r.place != 2 && driven) Hero.I.Clawed(r.f.kind.damage * .30f, -Heading);
             }
         }
         // Thrown off by a hard turn or a crash, or let go because the driver has left.

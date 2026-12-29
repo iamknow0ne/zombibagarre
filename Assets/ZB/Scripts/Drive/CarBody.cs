@@ -110,8 +110,8 @@ namespace ZB.Play
         // What was meant for the driver lands on the car first. Returns the share that reaches the driver.
         public float Shield(in Hit h)
         {
-            bool blast = h.type == Dmg.Blast, soak = h.type == Dmg.Fire || h.type == Dmg.Frost; Wear(h.amount * (blast ? 2.6f : 1.5f)); if (soak) return .15f; var p = at + Quaternion.Euler(0, yaw, 0) * Edgewise(-Geo.Flat(h.dir).normalized); p.y = at.y + 1; Shake(h.dir, Mathf.Clamp(h.force / 45, 1.5f, 8)); if (h.force > 300) { velocity += Geo.Flat(h.dir).normalized * Mathf.Min(9, h.force / 52) / Mathf.Sqrt(kind.mass); turning += Rng.Sign * 1.4f / kind.mass; LetGo(true); } Ev.Impact(p, -h.dir, h.dir, Surf.Metal, Dmg.Blunt); Dent(p, h.dir, Mathf.Max(4.4f, h.force / 38)); if (Rng.Chance(.6f)) Paint(Mark_.Blood, p, Vector3.down, Rng.Range(.07f, .14f)); beaten += h.amount; if (cracks < 1) Cracked(-Half.x * .4f); else if (beaten > 16 && Rng.Chance(.4f)) Cracked();
-            if (beaten > 38 || blast) { beaten = 0; Shatter(-h.dir); } return Open ? .40f : .08f;
+            bool blast = h.type == Dmg.Blast, soak = h.type == Dmg.Fire || h.type == Dmg.Frost; Wear(h.amount * (blast ? 2.6f : h.force > 300 ? 1.5f : 1.1f)); if (soak) return .15f; var p = at + Quaternion.Euler(0, yaw, 0) * Edgewise(-Geo.Flat(h.dir).normalized); p.y = at.y + 1; Shake(h.dir, Mathf.Clamp(h.force / 45, 1.5f, 8)); if (h.force > 300) { velocity += Geo.Flat(h.dir).normalized * Mathf.Min(9, h.force / 52) / Mathf.Sqrt(kind.mass); turning += Rng.Sign * 1.4f / kind.mass; LetGo(true); } Ev.Impact(p, -h.dir, h.dir, Surf.Metal, Dmg.Blunt); Dent(p, h.dir, Mathf.Max(4.4f, h.force / 38)); if (Rng.Chance(.6f)) Paint(Mark_.Blood, p, Vector3.down, Rng.Range(.07f, .14f)); beaten += h.amount; if (cracks < 1) Cracked(-Half.x * .4f); else if (beaten > 16 && Rng.Chance(.4f)) Cracked();
+            if (beaten > 55 || blast) { beaten = 0; Shatter(-h.dir); } return (Open ? .24f : .06f) * (kind.mass > 3 ? .5f : 1);
         }
         float beaten;
 

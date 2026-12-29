@@ -56,7 +56,7 @@ namespace ZB
                 if (h.car != last) { last = h.car; cars++; } driven += dt; if (h.car.Fuse >= 0 && h.car.Fuse < 1.6f || h.car.fuel <= 0 && Mathf.Abs(h.car.speed) < 1) { feed.Hold(Do.Interact, true); yield return null; feed.Clear(); yield return null; continue; }
                 Hunt(h); yield return null;
             }
-            feed.Clear(); Say("circle " + town + " wave " + wave + ": " + how + " after " + t.ToString("0") + " s, " + driven.ToString("0") + " of them at the wheel, " + cars + " cars, run over " + (Car.runOver - over0) + ", killed " + (Run.kills - kills0) + " of " + total + ", left " + Run.foesLeft + ", hero " + (Hero.I ? (int)Hero.I.health : 0) + " of " + (Hero.I ? (int)Hero.I.stats.maxHealth : 0));
+            feed.Clear(); Say("circle " + town + " wave " + wave + ": " + how + " after " + t.ToString("0") + " s, " + driven.ToString("0") + " of them at the wheel, " + cars + " cars, run over " + (Car.runOver - over0) + ", killed " + (Run.kills - kills0) + " of " + total + ", left " + Run.foesLeft + ", hero " + (Hero.I ? (int)Hero.I.health : 0) + " of " + (Hero.I ? (int)Hero.I.stats.maxHealth : 0) + ", last car " + (last ? (int)last.health + " of " + (int)last.kind.health + ", fuel " + (int)last.fuel : "gone") + (Hero.I && Hero.I.Riding ? ", died in the seat" : ""));
         }
         static Car Next(Hero h) { Car best = null; float d = 1e9f; foreach (var c in Car.all) if (c.Runs && !c.driven && c.stage < 3) { float x = Geo.FlatDistance(c.Pos, h.Pos); if (x < d) { d = x; best = c; } } return best; }
         static UnityEngine.AI.NavMeshPath nav; static readonly Vector3[] corners = new Vector3[64]; static float seek; static int count, at;

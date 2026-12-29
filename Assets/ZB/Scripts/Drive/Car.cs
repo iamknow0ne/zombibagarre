@@ -18,10 +18,10 @@ namespace ZB.Play
         public string id, name; public float top, accel, brake, mass, health, fuel, lat, turn; public bool siren;
         public static readonly CarKind[] All =
         {
-            new CarKind { id = "saloon", name = "Old saloon||Vieille berline",        top = 17, accel = 8.5f, brake = 17, mass = 1.0f, health = 620, fuel = 80, lat = 13, turn = 2.3f },
-            new CarKind { id = "van",    name = "Delivery van||Fourgon de livraison", top = 14.5f, accel = 6.5f, brake = 14, mass = 1.7f, health = 900, fuel = 85, lat = 10, turn = 1.9f },
-            new CarKind { id = "patrol", name = "Patrol car||Voiture de patrouille",  top = 20, accel = 10.5f, brake = 19, mass = 1.15f, health = 700, fuel = 70, lat = 14.5f, turn = 2.5f, siren = true },
-            new CarKind { id = "lorry",  name = "Armoured van||Fourgon blindé",       top = 12.5f, accel = 5.2f, brake = 11, mass = 4.2f, health = 1700, fuel = 75, lat = 8.5f, turn = 1.5f },
+            new CarKind { id = "saloon", name = "Old saloon||Vieille berline",        top = 17, accel = 8.5f, brake = 17, mass = 1.0f, health = 620, fuel = 55, lat = 13, turn = 2.3f },
+            new CarKind { id = "van",    name = "Delivery van||Fourgon de livraison", top = 14.5f, accel = 6.5f, brake = 14, mass = 1.7f, health = 900, fuel = 60, lat = 10, turn = 1.9f },
+            new CarKind { id = "patrol", name = "Patrol car||Voiture de patrouille",  top = 20, accel = 10.5f, brake = 19, mass = 1.15f, health = 700, fuel = 50, lat = 14.5f, turn = 2.5f, siren = true },
+            new CarKind { id = "lorry",  name = "Armoured van||Fourgon blindé",       top = 12.5f, accel = 5.2f, brake = 11, mass = 4.2f, health = 1700, fuel = 50, lat = 8.5f, turn = 1.5f },
         };
         public static CarKind Get(string id) { foreach (var k in All) if (k.id == id) return k; return All[0]; }
     }
