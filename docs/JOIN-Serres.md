@@ -11,7 +11,7 @@ In git, all in World's folders (with their `.meta` files):
 - `Assets/ZB/Editor/World/TownArt.cs`
 - `Tools/world/`: `plan_serres.py`, `kit_serres.py`, `gentex_serres.py`, `turn.sh`, `commit.sh`, `web/TownPollen.shader`; small changes in `look.sh`, `game.sh`, `round.sh`
 
-Not in git, copy them:
+Not in git: `zsh Tools/world/hand_over.sh <main project>` lists them, with `go` it copies what is missing there and touches nothing else. That is the town, its signs, four lighter plants, the recorded pipelines, and the Bloom Mother's looks, sheets and sounds. `sheets_foe.asset` differs too, but main's is the newer one: leave it. World's own:
 - `Assets/StreamingAssets/Town/les-serres/` (kit.bin, ground.bin, solid.bin, height.raw, surface.raw, ctl.png, plan.json; 18 MB)
 - `Assets/ZB/Art/World/Gen/enseignes_serres_*.png` (the only new pictures: everything else uses the first two towns' textures)
 - `Assets/StreamingAssets/Town/<town>/warm.graphicsstate` for all three towns: the recorded pipelines (see below). Without the file a town plays as before, with long frames in its first night
