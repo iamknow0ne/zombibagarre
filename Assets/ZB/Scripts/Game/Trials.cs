@@ -110,6 +110,16 @@ namespace ZB
         static IEnumerator Wait(float seconds, string phase) { for (float t = 0; t < seconds && Run.phase != phase; t += Mathf.Min(.02f, Time.unscaledDeltaTime)) yield return null; }
         static void Check(string what, bool ok) { Line((ok ? "ok    " : "FAILS ") + what + (ok ? "" : "  (" + GameDev.State() + ")")); }
 
+        // The hero in a pocket no path leads into: they have to come all the same.
+        public static string Pocket() { Game.I.StartCoroutine(PocketRun()); return "running"; }
+        static IEnumerator PocketRun()
+        {
+            running = true; say.Clear(); feed = new Feed { alone = true, device = "gamepad" }; Controls.feed = feed; Fresh(); GameDev.At(-14.8f, -21.1f); yield return null; var ring = new System.Collections.Generic.List<GameObject>();
+            for (int i = 0; i < 16; i++) { var g = new GameObject("fence"); g.transform.SetPositionAndRotation(Hero.I.Pos + Geo.FromYaw(i * 22.5f) * 1.7f, Quaternion.Euler(0, i * 22.5f, 0)); var o = g.AddComponent<UnityEngine.AI.NavMeshObstacle>(); o.size = new Vector3(.8f, 2, .3f); o.carving = true; o.carvingTimeToStationary = 0; ring.Add(g); }
+            yield return new WaitForSeconds(1); bool cut = !Nav.Reaches(Hero.I.Pos); GameDev.god = false; GameDev.hitsTaken = 0; for (int i = 0; i < 24 && Horde.alive.Count < 4; i++) Horde.Spawn(i % 3 == 0 ? "runner" : "walker", Hero.I.Pos + Geo.FromYaw(i * 45) * (12 + i * .3f)); foreach (var f in Horde.alive) f.Wake(); float t = 0, first = -1; while (t < 25) { t += Time.deltaTime; Hero.I.health = 100; if (first < 0 && GameDev.hitsTaken > 0) first = t; if ((int)t % 5 == 4 && (int)(t - Time.deltaTime) % 5 != 4) Line(GameDev.Foes()); yield return null; }
+            Line("cut off " + cut + ", first blow after " + first.ToString("0.0") + " s, " + GameDev.hitsTaken + " in 25 s"); foreach (var g in ring) Object.Destroy(g); GameDev.god = true; Controls.feed = null; report = say.ToString(); running = false; GameDev.Quiet();
+        }
+
         // One blow of a hand weapon in stills, and when it hurts compared with when the body says it lands.
         public static string Swing(string weapon) { Game.I.StartCoroutine(SwingRun(weapon)); return "running"; }
         static IEnumerator SwingRun(string weapon)
