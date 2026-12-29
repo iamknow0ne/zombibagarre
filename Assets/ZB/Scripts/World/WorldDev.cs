@@ -80,7 +80,7 @@ namespace ZB
 #if UNITY_EDITOR
             foreach (var m in Resources.LoadAll<Material>("World/M")) if (UnityEditor.ShaderUtil.ShaderHasError(m.shader)) bad.Add("does not compile: " + m.shader.name);
 #endif
-            string dots = ""; if (still != "") { var t = new Texture2D(2, 2); t.LoadImage(System.IO.File.ReadAllBytes("Captures/" + still + ".jpg")); int k = 0; var px = t.GetPixels32(); foreach (var c in px) if (c.r > 70 && c.b > 70 && c.g < c.r / 3 && c.g < c.b / 3) k++; dots = $", {100f * k / px.Length:0.0}% of the still is magenta"; Object.Destroy(t); }
+            string dots = ""; if (still != "") { var t = new Texture2D(2, 2); t.LoadImage(System.IO.File.ReadAllBytes(WorldRemote.Stills + still + ".jpg")); int k = 0; var px = t.GetPixels32(); foreach (var c in px) if (c.r > 70 && c.b > 70 && c.g < c.r / 3 && c.g < c.b / 3) k++; dots = $", {100f * k / px.Length:0.0}% of the still is magenta"; Object.Destroy(t); }
             return $"{n} materials asked, {(bad.Count == 0 ? "all sound" : string.Join(" | ", bad.Take(12)))}{dots}";
         }
         public static string Tufts(bool cull) { var l = Object.FindObjectsByType<LODGroup>(FindObjectsSortMode.None); foreach (var g in l) g.enabled = cull; return l.Length + " groups " + (cull ? "cull" : "always drawn"); }

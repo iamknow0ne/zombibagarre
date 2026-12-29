@@ -442,7 +442,7 @@ void SurfGround_float(float3 POS, float3 NRM, float4 UV, UnityTexture2D Alb, Uni
     }
 
     // water: first the surface darkens, then the hollows fill
-    float wet = _ZBClimate.x, soak = saturate(wet * 1.25 - .10 * hgt), level = g.r * 1.75 * smoothstep(.25, 1, wet) + (big - .44) * .16 * wet, pool = smoothstep(.0, lerp(.13, .045, _ZBGarden), level - hgt * lerp(.42, .55, _ZBGarden) - lerp(.22, .17, _ZBGarden)) * (upright ? 0 : 1); if (Kind > 2.5 && Kind < 3.5) pool *= .35;
+    float wet = _ZBClimate.x, soak = saturate(wet * 1.25 - .10 * hgt), level = g.r * 1.75 * smoothstep(.25, 1, wet) + (big - .44) * .16 * wet, grit = _ZBGarden * (Kind > 3.5 && Kind < 4.5 ? 1 : 0), brink = level - hgt * lerp(lerp(.42, .55, _ZBGarden), .13, grit) - lerp(lerp(.22, .17, _ZBGarden), .38, grit) + grit * (zfbm(P * 1.7 + 31) - .5) * .10, pool = smoothstep(.0, lerp(lerp(.13, .045, _ZBGarden), .075, grit), brink) * (upright ? 0 : 1); /* on gravel the water has a soft, wandering edge: single stones would spray it */ if (Kind > 2.5 && Kind < 3.5) pool *= .35;
     float dry = _ZBPort * (_ZBHero.w > .5 && _ZBHero.w < 1.5 ? 1 : 0); /* from above, black water would swallow the fight */ c *= lerp(1, lerp(.60, .80, dry), soak); Smooth = lerp(Smooth, lerp(.66, .86, saturate(1 - hgt * .7 + g.r * .5)) * (Kind > 2.5 && Kind < 4.5 ? .80 : 1), soak); c = lerp(c, c * lerp(.42, .70, dry) + float3(.0035, .0032, .0028) * (1 + 3 * dry), pool); Smooth = lerp(Smooth, .975, pool); AO = lerp(AO, 1, pool);
     Smooth = lerp(Smooth, .42, leaves * (1 - pool)); float3 s = normalize(lerp(n, float3(0, 0, 1), saturate(pool * 1.05))); s.xy *= lerp(1, .8, soak);
     [branch] if (_ZBGarden > .5 && !upright && pool < .98)
@@ -450,12 +450,12 @@ void SurfGround_float(float3 POS, float3 NRM, float4 UV, UnityTexture2D Alb, Uni
         // wheel marks and scuffed gravel: the slope of the dirt map, and of a slow noise
         float e = .13; float2 rut = float2(SAMPLE_TEXTURE2D_LOD(_ZBCtl, CLA, zmap(P + float2(e, 0)), 0).g, SAMPLE_TEXTURE2D_LOD(_ZBCtl, CLA, zmap(P + float2(0, e)), 0).g) - float2(SAMPLE_TEXTURE2D_LOD(_ZBCtl, CLA, zmap(P - float2(e, 0)), 0).g, SAMPLE_TEXTURE2D_LOD(_ZBCtl, CLA, zmap(P - float2(0, e)), 0).g);
         float loose = Kind > 3.5 && Kind < 4.5 ? 1 : .25; float2 q9 = P * 3.1; float h9 = znoise(q9), rl = znoise(q9 * 2.7); s.xy += (rut * 2.6 * loose - (float2(znoise(q9 + float2(.3, 0)), znoise(q9 + float2(0, .3))) - h9) * .6 * loose - (float2(znoise(q9 * 2.7 + float2(.3, 0)), znoise(q9 * 2.7 + float2(0, .3))) - rl) * .35 * loose) * (1 - pool); Smooth *= lerp(1, .74, max(loose, Kind > 2.5 && Kind < 3.5 ? 1 : 0) * (1 - pool)); c *= lerp(1, lerp(.72, 1.16, h9 * .6 + rl * .4), loose * (1 - pool) * .8);
-        float brim = smoothstep(-.14, 0, level - hgt * .55 - .17) * (1 - pool); c *= 1 - .45 * brim; Smooth = lerp(Smooth, .80, brim * .7); // the soaked rim round a pool
+        float brim = smoothstep(-.16, 0, brink) * (1 - pool); c *= 1 - .45 * brim; Smooth = lerp(Smooth, .80, brim * .7); // the soaked rim round a pool
     }
     [branch] if (_ZBGarden > .5 && pool > .02 && _ZBHero.w > .5 && _ZBHero.w < 1.5)
     {
         // seen from above a pool mirrors the zenith: torn clouds with the moon behind them, sliding as the camera moves
-        float3 r9 = reflect(normalize(POS - _WorldSpaceCameraPos), normalize(float3(s.x * 1.6, 1, s.y * 1.6))); float2 u9 = r9.xz / max(r9.y, .2) * 2.1 + _WorldSpaceCameraPos.xz * .012 + _ZBClimate.z * .004; float cl = zfbm(u9 + 3); Emis += pool * (1 - leaves) * lerp(float3(.004, .008, .012), float3(.15, .20, .22), smoothstep(.40, .74, cl + (mid - .5) * .25)) * 1.05;
+        float3 r9 = reflect(normalize(POS - _WorldSpaceCameraPos), normalize(float3(s.x * 1.6, 1, s.y * 1.6))); float2 u9 = r9.xz / max(r9.y, .2) * 2.1 + _WorldSpaceCameraPos.xz * .012 + _ZBClimate.z * .004; float cl = zfbm(u9 + 3); Emis += pool * (1 - leaves) * lerp(.30, 1.1, smoothstep(.02, .30, brink)) * lerp(float3(.004, .008, .012), float3(.15, .20, .22), smoothstep(.40, .74, cl + (mid - .5) * .25)) * 1.05;
     }
     [branch] if (_ZBClimate.y > .02 && dist < 34 && !upright) s.xy += zrings(P, _ZBClimate.y) * saturate(1.4 - dist / 24) * lerp(.10, .34, pool);
     s.xy += (float2(znoise(P * 2.7 + _ZBClimate.z * .5), znoise(P * 2.7 + 9 - _ZBClimate.z * .5)) - .5) * .018 * pool * (1 + 2 * _ZBWind.w);
