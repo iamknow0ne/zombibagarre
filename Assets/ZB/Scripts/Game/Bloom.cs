@@ -24,7 +24,7 @@ namespace ZB.Play
         public override bool Untouchable => step == Step.Arrive || step == Step.Crack || step == Step.Under || step == Step.Rise || step == Step.Sink && t < .5f;
 
         // ---------- what the tests ask ----------
-        static readonly string[] moves = { "roots", "seeds", "brood", "sweep", "rise" }; static readonly int[] thrown = new int[5], landed = new int[5]; static float began, broke, hurtBefore; public static string report = "";
+        static readonly string[] moves = { "roots", "seeds", "brood", "sweep", "rise" }; static readonly int[] thrown = new int[5], landed = new int[5]; static float began, broke, hurtBefore; static int hidden, begun; public static string report = "";
         void Threw(int m, bool caught) { thrown[m]++; if (caught && (m == 1 || m == 2 || Hero.I.LastHurtLanded)) landed[m]++; }
         static readonly Dictionary<string, float> from = new Dictionary<string, float>();
         public override float Soak(float amount, ref Blow b)
@@ -34,13 +34,13 @@ namespace ZB.Play
         static float Taken => Run.wave < GameDev.perWave.Length ? GameDev.perWave[Run.wave] : Match.damageTaken;      // armour included, and what her brood does
         static void Report(string how)
         {
-            report = how + " after " + (Time.time - began).ToString("0") + " s, cage closed for " + ((broke > 0 ? broke : Time.time) - began).ToString("0") + " s, hero hurt " + (Taken - hurtBefore).ToString("0") + ";"; for (int i = 0; i < 5; i++) report += " " + moves[i] + " " + landed[i] + "/" + thrown[i]; report += "; taken"; foreach (var kv in from) report += " " + kv.Key + " " + kv.Value.ToString("0"); report += "; cards"; foreach (var c in Run.owned) report += " " + c.id; Debug.Log("BLOOM wave " + Run.wave + " " + Run.view + " " + report);
+            report = how + " after " + (Time.time - began).ToString("0") + " s, cage closed for " + ((broke > 0 ? broke : Time.time) - began).ToString("0") + " s, hero hurt " + (Taken - hurtBefore).ToString("0") + ";"; for (int i = 0; i < 5; i++) report += " " + moves[i] + " " + landed[i] + "/" + thrown[i]; report += "; from above, begun out of the picture " + begun + ", root blows landing so " + hidden + "; taken"; foreach (var kv in from) report += " " + kv.Key + " " + kv.Value.ToString("0"); report += "; cards"; foreach (var c in Run.owned) report += " " + c.id; Debug.Log("BLOOM wave " + Run.wave + " " + Run.view + " " + report);
         }
 
         public override void Begin(FoeKind k, int seed, Vector3 at, float healthScale)
         {
             base.Begin(k, seed, at, healthScale * bulk); damage *= fierce; step = Step.Arrive; last = Step.Rest; t = 3.2f; body.Act("arrive", 5.6f / t); count = chain = beat = 0; pair = 2; away = barked = 0; diveWait = 5; brood.Clear(); beds.Clear(); under = false; agent.baseOffset = 0;
-            began = Time.time + t; broke = 0; from.Clear(); hurtBefore = Taken; for (int i = 0; i < 5; i++) thrown[i] = landed[i] = 0; BloomGround.Ready(); BloomGround.Beats(this); if (Rig != null) Rig.Footfall = at => BloomGround.Sound("bloom_step", at, .9f, 5, .05f);
+            began = Time.time + t; broke = 0; hidden = begun = 0; from.Clear(); hurtBefore = Taken; for (int i = 0; i < 5; i++) thrown[i] = landed[i] = 0; BloomGround.Ready(); BloomGround.Beats(this); if (Rig != null) Rig.Footfall = at => BloomGround.Sound("bloom_step", at, .9f, 5, .05f);
         }
         public Vector3 HeartAt => Rig != null && Rig.heart ? Rig.heart.position : base.Chest; public float Bared => cracked ? 1 : Rig != null ? Rig.Bare : 0; public bool Second => cracked; public bool Gone => under || !Alive;
 
@@ -115,7 +115,7 @@ namespace ZB.Play
         void Root(float seconds, int more)
         {
             if (!Bed(Heading(seconds), out spot) && !Bed(Hero.I.Pos, out spot)) { Stalk(.4f); return; }
-            step = Step.Roots; chain = more; Tell("roots", seconds); Tells.Disc(this, spot, Claw, t); BloomGround.Sound("root_creep", spot, 1, 8); flanks[0] = flanks[1] = null;
+            if (!Shown) begun++; step = Step.Roots; chain = more; Tell("roots", seconds); Tells.Disc(this, spot, Claw, t); BloomGround.Sound("root_creep", spot, 1, 8); flanks[0] = flanks[1] = null;
             // The last of a volley comes with one on either side: a line across the way one was going.
             if (more > 0 && !lined) return; var h = Hero.I; var way = h.velocity.sqrMagnitude > 1 ? Geo.Flat(h.velocity).normalized : Geo.FlatDir(pos, h.Pos, face); across = new Vector3(way.z, 0, -way.x);
             for (int i = 0; i < 2; i++) flanks[i] = Tells.Disc(flank, spot, Claw * .85f, t); Spread();
@@ -126,12 +126,12 @@ namespace ZB.Play
         {
             Tells.Cancel(this); float stay = Raging ? 4.5f : 3.4f; ZB.Cast.BloomMother.Erupt(spot, stay, .9f); Threw(0, Slam(spot, Claw, damage)); BloomGround.Thorn(spot, stay); BloomGround.Boom("root_burst", spot, 1.3f); Cams.Bump(spot, 4, .5f);
             for (int i = 0; i < 2; i++) { var f = flanks[i]; flanks[i] = null; if (f == null || f.owner != flank) continue; f.live = false; ZB.Cast.BloomMother.Erupt(f.at, stay, .75f); if (Slam(f.at, Claw * .85f, damage)) Threw(0, true); BloomGround.Thorn(f.at, stay); }
-            if (chain > 0) Root(.85f, chain - 1); else Done();
+            if (!Shown) hidden++; if (chain > 0 && Shown) Root(.85f, chain - 1); else Done();      // whoever has run out of the picture is not struck from outside it
         }
 
         // ---------- the seeds ----------
         // The petals folding back are the first warning; the marks come when the pods leave, 1.4 s before the first bursts, and lie where one is going then.
-        void Sow() { step = Step.Seeds; Tell("seeds", Raging ? 1 : 1.15f); }
+        void Sow() { if (!Shown) begun++; step = Step.Seeds; Tell("seeds", Raging ? 1 : 1.15f); }
         void Sown()
         {
             var aim = Heading(BloomGround.Flight + BloomGround.Fuse); var way = Geo.FlatDir(pos, aim, face); int n = Raging ? 7 : 5; float d = Mathf.Clamp(Geo.FlatDistance(pos, aim), 4, 14), apart = Mathf.Min(27, tight / d * Mathf.Rad2Deg); beds.Clear();
