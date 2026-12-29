@@ -63,7 +63,7 @@ float zsee(float3 P)
     else
     {
         if (t > L - .55) return 1;
-        float R = lerp(.55, .75, saturate(t / L)); keep = max(smoothstep(R * .6, R, r), smoothstep(L - .9, L - .55, t)); keep = min(keep, smoothstep(.25, .7, length(q)));
+        float R = lerp(.55, .75, saturate(t / L)); if (_ZBHero.w > 2.5) R = lerp(.8, 1.9, saturate(t / L)); /* a car */ keep = max(smoothstep(R * .6, R, r), smoothstep(L - .9, L - .55, t)); keep = min(keep, smoothstep(.25, .7, length(q)));
     }
     if (_ZBHallK.y > 0 && P.y > _ZBHallK.x && all(P.xz > _ZBHall.xy - .9) && all(P.xz < _ZBHall.zw + .9)) keep = min(keep, 1 - _ZBHallK.y);
     if (keep >= .999) return 1;
@@ -78,6 +78,10 @@ float zcrown(float3 P)
     return 1;
 #endif
 #endif
+    if (_ZBHero.w > 2.5)
+    {   // behind a car: branches between the lens and the car, and any right at the lens, thin out
+        float3 d = _ZBHero.xyz - _WorldSpaceCameraPos; float L = length(d); d /= max(L, .01); float3 q = P - _WorldSpaceCameraPos; float t = dot(q, d), r = length(q - d * t), R = lerp(2.6, 3.4, saturate(t / L)); float away = max(smoothstep(R * .6, R, r), smoothstep(L + .5, L + 3, t)); away = min(away, smoothstep(2.5, 6, length(q))); return lerp(.05, 1, away) > zdither(zpixel(P)) ? 1 : 0;
+    }
     if (_ZBHero.w < .5 || _ZBHero.w > 1.5 || P.y < _ZBHero.y + 1.2) return 1;
     float keep = lerp(.1, 1, smoothstep(8, 13, length(P.xz - _ZBHero.xz))); return keep > zdither(zpixel(P)) ? 1 : 0;
 }

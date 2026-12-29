@@ -118,7 +118,7 @@ namespace ZB
         }
 
         IEnumerator Mend() { repairing = true; yield return Nav.Repair(); repairing = false; }
-        void OnApplicationFocus(bool on) { if (!on && Run.phase == "play" && !Application.isEditor && !Bot.on) Pause(); }
+        void OnApplicationFocus(bool on) { if (!on && Run.phase == "play" && !Application.isEditor && !Bot.on && !GameDev.deaf) Pause(); }
         void OnApplicationQuit() { rumble.Quiet(); Progress.Save(true); }
     }
 }

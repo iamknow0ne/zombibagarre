@@ -39,6 +39,7 @@ namespace ZB.Play
         public void Tick(float dt)
         {
             if (!Alive) { Publish(); return; }
+            if (car) { Ride(dt); return; }                                          // Drive/HeroDrive.cs
             Timers(dt); traits.Tick(dt); Aim();
             Choices(); Feet(dt); Blade(dt); Guns(dt); Throwing(dt);
             if (Hooking) { body.Hang(hookAt.at); body.Drive(Vector3.zero, facing, hookAt.at, 0); } else body.Drive(velocity, facing, aimPoint, aimAmount); Publish();
@@ -66,8 +67,8 @@ namespace ZB.Play
         {
             LastHurtLanded = false; if (!Alive || god || GameDev.god || Run.phase != "play") return;
             if (Untouchable) { if (Dodging) Slipped(); return; }
-            if (hurtWait > 0) return;
-            LastHurtLanded = true; hurtWait = .5f; float left = Absorb(h.amount * (1 - stats.TotalResistance));
+            if (hurtWait > 0) return; float share = Shielded(h); if (share <= 0) return;      // a car takes most of it: Drive/HeroDrive.cs
+            LastHurtLanded = true; hurtWait = .5f; float left = Absorb(h.amount * share * (1 - stats.TotalResistance));
             health = Mathf.Max(0, health - left); var told = h; told.killing = health <= 0; Match.Struck(left);
             Ev.HeroHurt(told); body.Flinch(told); velocity += Vector3.ClampMagnitude(Geo.Flat(h.dir) * (h.force / 75), 6);
             Cams.Struck(h.dir, Mathf.Clamp01(.3f + left / 45)); rumble.Play(.85f, .45f, 210); if (h.force > 230) staggerFor = .3f;
@@ -76,7 +77,7 @@ namespace ZB.Play
         // Burning ground and acid: slow, steady, no flinch.
         public void Seep(float amount, Dmg type)
         {
-            if (!Alive || god || GameDev.god || Run.phase != "play") return; float left = Absorb(amount * Difficulty.Now.damage * (1 - stats.TotalResistance)); Match.damageTaken += left; health = Mathf.Max(0, health - left);
+            if (!Alive || god || GameDev.god || Run.phase != "play") return; float left = Absorb((car ? amount * .15f : amount) * Difficulty.Now.damage * (1 - stats.TotalResistance)); Match.damageTaken += left; health = Mathf.Max(0, health - left);
             var h = new Hit { amount = amount, type = type, point = Pos, dir = Vector3.up, normal = Vector3.up, weapon = "", killing = health <= 0 }; Ev.HeroHurt(h); if (health <= 0) Die(h);
         }
         float Absorb(float amount) { float a = Mathf.Min(armour, amount); armour -= a; return amount - a; }

@@ -58,7 +58,7 @@ void Smoke(V i, bool fire, float3 T, float3 U, float3 P, float3 eye, out float3 
 {
     float4 a = Sheet1(i), b = Sheet2(i); Six g = Gather(P, T, U, eye);
     col = (g.rt * a.r + g.lf * a.g + g.up * a.b + g.dn * b.r + g.bk * b.g * 1.25 + g.fr * b.b) * i.c.rgb * _Albedo; al = saturate(a.a * i.c.a);
-    if (fire) { float h = b.a * b.a; col += Burn(saturate(h * 1.7) * _Heat) * _Gain * i.c.a / max(al, .05); al = saturate(al + h * .35 * i.c.a); }
+    if (fire) { float h = b.a * b.a, lobes = smoothstep(.30, .95, (a.r + a.g + a.b) * .62); h *= lerp(1.05, .20, lobes); /* the fire shows in the clefts, the lobes in front of it have cooled */ col += Burn(saturate(h * 1.55) * _Heat) * _Gain * i.c.a / max(al, .05); al = saturate(al + h * .35 * i.c.a); }
 }
 // blood in the air (6): a wet film, dark where it is thick. Sheet: rg slope, b thickness, a cover
 void Wet(V i, float3 T, float3 U, float3 P, float3 eye, out float3 col, out float al)

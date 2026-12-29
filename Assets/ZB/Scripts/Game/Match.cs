@@ -22,7 +22,7 @@ namespace ZB.Play
         {
             Run.time += dt; coldFor -= dt; if ((streakLeft -= dt) <= 0) Run.streak = 0;
             if (deadFor > 0 && (deadFor -= Clock.real * Clock.pace) <= 0) Game.I.Enter("dead");
-            if (!Hero.I.Alive) return; Waves.Tick(dt); Supplies.Tick(dt); bool asked = Supplies.Busy || extracting; if (!asked) asked = Street.Tick(dt); else Street.Rest(dt); if (!asked) asked = Folk.Tick(dt); if (!asked) Skip(dt);
+            if (!Hero.I.Alive) return; Waves.Tick(dt); Supplies.Tick(dt); bool asked = Garage.Tick(dt) || Supplies.Busy || extracting; if (!asked) asked = Street.Tick(dt); else Street.Rest(dt); if (!asked) asked = Folk.Tick(dt); if (!asked) Skip(dt);
             if (clearedIn > 0 && (clearedIn -= dt) <= 0) AfterWave();
             if (Run.lull > 0 && (Run.lull -= dt) <= 0) { Run.lull = 0; NextWave(); }
             if (extracting) Extract(dt);

@@ -162,6 +162,26 @@ namespace ZB
             GameDev.Quiet(); Progress.SetCount("launcher", had); feed.Clear(); Controls.feed = null; report = say.ToString(); running = false;
         }
 
+        // Hook and wheel: never both at once; a car under the roof he stands on; the horde climbing past parked cars.
+        public static string Wheels(float x, float z) { Game.I.StartCoroutine(WheelsRun(x, z)); return "running"; }
+        static IEnumerator WheelsRun(float x, float z)
+        {
+            running = true; say.Clear(); feed = new Feed { alone = true, device = "gamepad" }; Controls.feed = feed; Rooftops.on = Launcher.lent = true; Garage.on = true; GameDev.Quiet(); GameDev.god = true; GameDev.View("top"); var h = Hero.I; GameDev.At(x, z); yield return new WaitForSeconds(4); if (Car.all.Count == 0) { report = "no cars"; running = false; yield break; }
+            Anchor best = default; for (int a = 0; a < 360; a += 15) if (Rooftops.Find(h.Pos, Geo.FromYaw(a), out var c) && c.house && c.land.y - h.Pos.y > (best.on ? best.land.y - h.Pos.y : 2)) best = c; if (!best.on) { report = "no roof"; running = false; yield break; }
+            // where they stand: on a pad one button drives and throws, the car goes first
+            for (int i = 0; i < Mathf.Min(3, Car.all.Count); i++)
+            {
+                DriveDev.To(i); yield return new WaitForSeconds(.8f); string said = Run.hint; bool roof = h.hookReady; feed.Hold(Do.Interact, true); yield return new WaitForSeconds(.15f); feed.Clear(); yield return new WaitForSeconds(.5f); Check("car " + i + " '" + said + "', roof in reach " + roof + ": gets in", h.Riding && !h.Hooking);
+                yield return new WaitForSeconds(1); feed.Hold(Do.Interact, true); yield return new WaitForSeconds(.1f); feed.Clear(); yield return new WaitForSeconds(1.2f);
+            }
+            Car car = null; foreach (var k in Car.all) if (k.Runs && !k.driven) { car = k; break; } var foot = best.at - best.dir * 2.4f; foot.y = Town.I.Height(foot); car.transform.position = foot + Vector3.up * .05f; Physics.SyncTransforms();
+            h.Place(foot - best.dir * (car.Half.x + .75f)); yield return new WaitForSeconds(.3f); bool got = h.Board(car); yield return new WaitForSeconds(.5f); Check("in the car", got && h.Riding); Check("no mark from the seat", !h.hookReady); feed.Hold(Do.Hook, true); yield return new WaitForSeconds(.3f); feed.Clear(); Check("no line from the seat", h.Riding && !h.Hooking);
+            feed.Hold(Do.Interact, true); yield return new WaitForSeconds(.1f); feed.Clear(); yield return new WaitForSeconds(1.2f); Check("out again", !h.Riding);
+            h.Place(foot - best.dir * 1.9f); yield return new WaitForSeconds(.6f); string rise = h.Hook(best.dir); yield return null; Check("not into the car from the line", !h.Board(car) && h.Hooking); float t = 0; while (h.Hooking && t < 4) { t += Time.deltaTime; yield return null; } yield return new WaitForSeconds(.4f); Line(rise);
+            Check("on the roof over the car", h.OnRoof); Check("no car from the roof", !h.Board(car) && !(Run.hint ?? "").Contains("drive")); GameDev.Jump(3); int most = 0; for (t = 0; t < 45; t += Time.deltaTime) { int n = 0; foreach (var f in Horde.alive) if (f.High) n++; most = Mathf.Max(most, n); yield return null; } Line("climbing or up at once: " + most + ", hero on roof " + h.OnRoof);
+            GameDev.Quiet(); feed.Clear(); Controls.feed = null; Garage.on = false; report = say.ToString(); running = false;
+        }
+
         // The bot sits on one roof after another for a whole wave, shooting and never moving: no roof may be a safe place. His wounds close at once, so that the wave is played out.
         public static string Sit(int roofs = 8, int wave = 3) { Game.I.StartCoroutine(SitRun(roofs, wave)); return "running"; }
         static IEnumerator SitRun(int roofs, int wave)

@@ -45,6 +45,7 @@
 
 ## Workshop
 - Keys, editor and test builds only: F2 start, first card, restart or go on; F5 next wave; F6 no damage; F7 foes stop; F8 everything unlocked.
+- An editor without a window, and an app started to play by itself, are **deaf**: `GameDev.deaf` keeps the Mac's real keyboard, mouse and pads out of the game, the pause key and the menus. Otherwise whoever works or plays on the Mac steers the bot. `GameDev.Hands(false)` makes them listen again.
 - `Assets/ZB/Editor/Game/up.sh` opens the editor, `gd.sh build | run | shot name | 'GameDev.State'` asks it things without compiling. `gd.sh 'GameDev.Jump 4'`, `Spawn brute 3`, `Give katana 3`, `God`, `Freeze`, `Feel top`, `Cost`, `NavCost`, `Strip name 8 10`.
 - `Bot.Go view weapon skill pace runs untilWave` (view `top shoulder both`, skill 0..1) writes one line a run to `Captures/bot.jsonl`. `soak.sh` runs a list. `Trials.Go weapons | throw | cards | moves | foes | inputs | all` writes `Captures/trials.txt`.
 
@@ -72,6 +73,8 @@
 - `Siege.cs` (shared): while he is up there it feels for the places where the roof ends (`ladders`), hands them out so that nobody queues, and opens the assault (`Go`) when enough of them stand at the walls. The longer he sits, the more they choose the edges behind his back. `FoeHeights.cs` (partial `Foe`): climbs, walks on tiles, leaps gaps, comes down again; spitters look for a place or lob over the eaves (`Shots.AcidTime`); brutes and masters ram the wall (`House.Struck`, `Hero.Shaken`, `Hero.Unseat`).
 - New virtuals in `HeroBody`/`FoeBody` contracts: `Hang(from)` each frame on the line, `Land(force)`, `Cling(wayOutOfTheWall)` each frame on a wall. `Geo.Near(a, b, r)` is distance that counts height: use it for anything he can reach or take, or he takes it through a roof.
 - Interface: `UiData.Hook()` (1: something to bite) and `UiData.HookAt()`; sign `HudMarks.TickHook`, touch button `hook` in `TouchPad`.
+- `Launcher.cs`: owned (`Progress` count `launcher`; `Launcher.lent` for trials), from the first crate or from Mara; `Launcher.Spot` finds a roof for a crate or a call (`Street`, never while the bot plays); `Snatch`/`Foe.Yank` pull an infected when no roof is in reach.
+- With the vehicles: on a pad Interact drives before it throws; `Trials.Wheels x z` checks that hook and wheel exclude each other.
 - Checks: `Trials.Edges x z` (walk, dodge, run over the edge, let go, blocked, house falls), `Trials.Sit` through `Tools/sit.sh town roofs wave` in the built app, stills `roof.sh x z`, `climb.sh x z yaw wave`, `siege.sh`.
 
 ## Wanted from the interface and sound builder

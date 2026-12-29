@@ -251,7 +251,7 @@ q.ronin-enforcer	The first name	Le premier nom
 q.ronin-enforcer.t	Bring down the marked one of the night watch. The uniform is familiar.	Abattez le marqué de la garde de nuit. L’uniforme rappelle quelqu’un.
 q.ronin-enforcer.end	She crosses out a name without celebrating.	Elle raye un nom, sans fêter ça.
 q.ronin-confessor	Bells do not confess	Les cloches n’avouent pas
-q.ronin-confessor.t	Bring down the Bell Warden, then come back to Nocturne.	Abattez le Gardien de la cloche, puis revenez voir Nocturne.
+q.ronin-confessor.t	Bring down the Bell Warden, then come back to Nocturne.	Abattez le Sonneur, puis revenez voir Nocturne.
 q.ronin-confessor.end	The square is silent. She keeps the list but turns it over: there is room for the names of the living.	La place se tait. Elle garde la liste mais la retourne : il y a de la place pour les noms des vivants.
 q.ronin-covenant	The names we keep	Les noms que l’on garde
 q.ronin-covenant.t	Bring two people home from behind their shutters.	Ramenez chez eux deux de ceux qui attendent derrière leurs volets.
@@ -295,7 +295,7 @@ q.atlas.t	Walk four streets to their heart. I am writing down who lived there.	A
 q.survey	Beyond the barricades	Au-delà des barricades
 q.survey.t	Nine streets. I will need more paper.	Neuf rues. Il me faudra plus de papier.
 q.bell	The bell goes quiet	La cloche se tait
-q.bell.t	Bring down the Bell Warden. I have a blade that has been waiting for that.	Abattez le Gardien de la cloche. J’ai une lame qui n’attend que ça.
+q.bell.t	Bring down the Bell Warden. I have a blade that has been waiting for that.	Abattez le Sonneur. J’ai une lame qui n’attend que ça.
 q.night-atlas	Where the streetlights end	Là où s’arrêtent les lampadaires
 q.night-atlas.t	Visit three streets after the fifth wave. They are not the same streets, that late.	Visitez trois rues après la cinquième vague. À cette heure, ce ne sont plus les mêmes rues.
 q.covenant	Keep the lights on	Garder la lumière

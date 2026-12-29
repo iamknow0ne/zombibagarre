@@ -13,6 +13,10 @@ namespace ZB
     {
         public static bool god; public static int hitsTaken, shots, clawed, clawLanded, slipped, climbed; public static readonly float[] perWave = new float[16]; public static float worstHorde; public static string slow = ""; public static readonly List<string> problems = new List<string>();
 
+        // An editor without a window, and an app that plays by itself, still hear the real keyboard, mouse and pads of the Mac: somebody at work, or another game, would steer them.
+        // So they are deaf unless told otherwise. Controls, the pause key, the menus and the shortcuts all ask here.
+        public static bool deaf = Application.isBatchMode || Bot.Asked || DriveTrials.Asked;
+        public static string Hands(bool off = true) { deaf = off; if (off && Run.phase == "pause") Cmd.Resume(); return off ? "deaf" : "listening"; }
         // ---------- shortcuts ----------
         public static string Start(string hero = "rook", string weapon = "carbine", string view = "top") { Settings.Find("view").value = view == "shoulder" ? 1 : 0; Cmd.Start(hero, weapon); return Run.phase; }
         public static string Jump(int wave) { Match.Forget(); Run.offer.Clear(); Horde.Clear(); Shots.Clear(); Tells.Clear(); Run.boss = null; Run.lull = 0; Waves.Begin(wave); if (Run.phase == "cards") Game.I.Enter("play"); return "wave " + wave; }
@@ -52,7 +56,7 @@ namespace ZB
         // F2 gets on with it: starts, takes the first card, restarts. F5 next wave, F6 no damage, F7 foes stop, F8 everything unlocked. Editor and test builds only.
         public static void Keys()
         {
-            if (!Application.isEditor && !Debug.isDebugBuild) return; var k = Keyboard.current; if (k == null || Bot.on) return;
+            if (!Application.isEditor && !Debug.isDebugBuild) return; var k = Keyboard.current; if (k == null || Bot.on || deaf) return;
             if (k.f2Key.wasPressedThisFrame) { if (Run.phase == "menu") Cmd.Start(Progress.P.hero, Progress.P.weapon); else if (Run.phase == "cards") Run.Pick(0); else if (Run.phase == "dead") Cmd.Restart(); else if (Run.phase == "won") Cmd.Resume(); }
             if (!Hero.I) return; if (k.f5Key.wasPressedThisFrame) Jump(Run.wave + 1); if (k.f6Key.wasPressedThisFrame) Ev.Note(God(!god), ""); if (k.f7Key.wasPressedThisFrame) Freeze(!Horde.frozen); if (k.f8Key.wasPressedThisFrame) Settings.Set("sandbox", 1 - Settings.Get("sandbox"));
         }

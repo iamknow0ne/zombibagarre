@@ -82,12 +82,13 @@ namespace ZB
         public static void Explode(Vector3 p, float r)
         {
             bool ground = Floor(p + Vector3.up * .5f, 2.5f, out var g, out var n); if (!ground) g = p; float k = r / 3;
-            FxLight.Pop(p + Vector3.up * .6f, new Color(1, .82f, .60f), 240 * k, .15f, 26 * Mathf.Sqrt(k)); FxLight.Pop(p + Vector3.up * 1.1f, new Color(1, .46f, .15f), 60 * k, .75f, 18 * Mathf.Sqrt(k)); FxDust.Emit(Puff.Glow, p + Vector3.up * .5f, Vector3.zero, r * 2.4f, .09f, new Color(1, .80f, .55f, .8f));
-            FxDust.Emit(Puff.Blast, g, Vector3.up * .25f, r * 2.7f, 2.6f, new Color(.12f, .115f, .11f, 1), R(-8, 8)); FxDust.Emit(Puff.Blast, g + Vector3.up * .1f + Rnd * r * .18f, Vector3.up * .4f, r * 1.9f, 2.0f, new Color(.14f, .13f, .12f, .9f), R(-25, 25));
+            FxLight.Pop(p + Vector3.up * .6f, new Color(1, .82f, .60f), 70 * Mathf.Sqrt(k), .09f, 24 * Mathf.Sqrt(k)); FxLight.Pop(p + Vector3.up * 1.1f, new Color(1, .42f, .13f), 26 * Mathf.Sqrt(k), .70f, 17 * Mathf.Sqrt(k)); FxDust.Emit(Puff.Glow, p + Vector3.up * .4f, Vector3.zero, r * 1.1f, .05f, new Color(1, .74f, .42f, .7f));
+            FxDust.Emit(Puff.Blast, g, Vector3.up * .25f, r * 2.5f, 2.6f, new Color(.050f, .047f, .044f, 1), R(-8, 8)); FxDust.Emit(Puff.Blast, g + Vector3.up * .1f + Rnd * r * .18f, Vector3.up * .4f, r * 1.8f, 2.0f, new Color(.040f, .037f, .034f, .95f), R(-25, 25));
             for (int i = 0; i < 9; i++) { var o = Rnd; o.y = Mathf.Abs(o.y); FxDust.Emit(Puff.Lick, p + o * r * .16f, o * r * R(1.6f, 3), r * R(.28f, .5f), R(.32f, .6f), new Color(1, 1, 0, 1)); }
             for (int i = 0; i < 46; i++) { var o = Rnd.normalized; o.y = Mathf.Abs(o.y) * .8f + .1f; FxDust.Emit(Puff.Spark, p, o * R(6, 24), R(.010f, .024f), R(.25f, .9f), new Color(1, .60f, .24f)); }
             for (int i = 0; i < 26; i++) { var o = Rnd; o.y = Mathf.Abs(o.y); FxDust.Emit(Puff.Ember, p + o * r * .3f, o * R(1.5f, 6), R(.012f, .028f), R(1.2f, 3.2f), new Color(1, .48f, .15f)); }
             for (int i = 0; i < 5; i++) FxDust.Emit(Puff.Plume, p + Rnd * r * .3f + Vector3.up * r * .3f, Vector3.up * R(.5f, 1.2f) + Rnd * .4f, r * R(.6f, 1), R(3, 5), new Color(.13f, .125f, .12f, .30f), R(-30, 30));
+            for (int i = 0; i < 6; i++) { var o = Rnd; o.y = Mathf.Abs(o.y) + .3f; FxDust.Emit(Puff.Smoke, p + o * r * .30f, o * r * R(.9f, 2), r * R(.45f, .8f), R(1.2f, 2.4f), new Color(.030f, .028f, .026f, R(.55f, .8f))); }      // black oil smoke from the first moment, so the fire has something to burn against
             if (!ground) return; FxLines.Wave(g, r * 2.0f, .42f, new Color(.42f, .40f, .37f, .22f));
             for (int i = 0; i < 26; i++) { float a = i * .2417f + R(-.12f, .12f); var o = new Vector3(Mathf.Cos(a), .06f, Mathf.Sin(a)); FxDust.Emit(Puff.Smoke, g + o * r * .3f + Vector3.up * .15f, o * r * R(2.2f, 4.2f), r * R(.75f, 1.2f), R(1, 2.6f), new Color(.34f, .32f, .29f, R(.09f, .18f))); }
             for (int i = 0; i < 24; i++) { var o = Rnd; o.y = Mathf.Abs(o.y) + .4f; FxBits.Throw(Bit.Stone, g + Vector3.up * .1f, o * R(3, 10), R(.02f, .085f)); } for (int i = 0; i < 8; i++) FxBits.Throw(Bit.Metal, p, Rnd * 8 + Vector3.up * 4, R(.02f, .05f));
