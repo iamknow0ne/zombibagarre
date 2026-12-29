@@ -9,6 +9,7 @@
 #endif
 
 float4 _ZBClimate;      // x how soaked the town is, y rain falling now, z seconds, w lightning
+float _ZBPort;          // 1 at the harbour, whose ground is wet nearly everywhere
 float4 _ZBHero;         // xyz the hero's chest, w 0 off, 1 top camera, 2 shoulder camera
 float4 _ZBWorld;        // x width of the maps in metres, y half of it, z wound field: height in metres, w its floor
 float4 _ZBWind;         // xz direction, w strength
@@ -335,7 +336,7 @@ void SurfGround_float(float3 POS, float3 NRM, float4 UV, UnityTexture2D Alb, Uni
 
     // water: first the surface darkens, then the hollows fill
     float wet = _ZBClimate.x, soak = saturate(wet * 1.25 - .10 * hgt), level = g.r * 1.75 * smoothstep(.25, 1, wet) + (big - .44) * .16 * wet, pool = smoothstep(.0, .13, level - hgt * .42 - .22) * (upright ? 0 : 1); if (Kind > 2.5 && Kind < 3.5) pool *= .35;
-    c *= lerp(1, .60, soak); Smooth = lerp(Smooth, lerp(.66, .86, saturate(1 - hgt * .7 + g.r * .5)) * (Kind > 2.5 && Kind < 4.5 ? .80 : 1), soak); c = lerp(c, c * .42 + float3(.0035, .0032, .0028), pool); Smooth = lerp(Smooth, .975, pool); AO = lerp(AO, 1, pool);
+    float dry = _ZBPort * (_ZBHero.w > .5 && _ZBHero.w < 1.5 ? 1 : 0); /* from above, black water would swallow the fight */ c *= lerp(1, lerp(.60, .80, dry), soak); Smooth = lerp(Smooth, lerp(.66, .86, saturate(1 - hgt * .7 + g.r * .5)) * (Kind > 2.5 && Kind < 4.5 ? .80 : 1), soak); c = lerp(c, c * lerp(.42, .70, dry) + float3(.0035, .0032, .0028) * (1 + 3 * dry), pool); Smooth = lerp(Smooth, .975, pool); AO = lerp(AO, 1, pool);
     Smooth = lerp(Smooth, .42, leaves * (1 - pool)); float3 s = normalize(lerp(n, float3(0, 0, 1), saturate(pool * 1.05))); s.xy *= lerp(1, .8, soak);
     [branch] if (_ZBClimate.y > .02 && dist < 34 && !upright) s.xy += zrings(P, _ZBClimate.y) * saturate(1.4 - dist / 24) * lerp(.10, .34, pool);
     s.xy += (float2(znoise(P * 2.7 + _ZBClimate.z * .5), znoise(P * 2.7 + 9 - _ZBClimate.z * .5)) - .5) * .018 * pool * (1 + 2 * _ZBWind.w);
