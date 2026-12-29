@@ -50,7 +50,7 @@ namespace ZB.Play
         {
             count++; int adds = Horde.alive.Count - 1;
             if (count % 5 == 4 && adds < 5) { step = Step.Summon; Tell("roar", 1.1f, "roar"); return; }
-            if (d < 5.6f && count % 3 != 0) { step = Step.Sweep; Tell("attack", Raging ? .82f : .98f); Tells.Fan(this, pos, face, 5.4f, 108, t); return; }
+            if (d < 5.6f && count % 3 != 0) { step = Step.Sweep; Tell("attack", Raging ? .9f : 1); Tells.Fan(this, pos, face, 5.4f, 108, t); return; }
             if (d > 6 && sees && count % 2 == 0) { step = Step.Charge; Tell("attack2", 1.15f); dir = face; runLeft = Mathf.Clamp(d + 6, 9, 21); Tells.Lane(this, pos, face, runLeft, 2.7f, t); return; }
             if (d > 15) { Stalk(1.2f); count--; return; }
             step = Step.Toll; Tell("roar", 1.2f, "roar"); Tells.Disc(this, pos, 3.4f, 1.2f);
@@ -61,7 +61,7 @@ namespace ZB.Play
         void Sweep(float radius, float half, bool again)
         {
             Sweeps(radius, half, "chain"); if (!again) { Rest(1.25f, false); return; }
-            step = Step.Back; Tell("attack", .68f); Tells.Disc(this, pos, 5.8f, t);
+            step = Step.Back; Tell("attack", .8f); Tells.Disc(this, pos, 5.8f, t);
         }
         void Summon()
         {

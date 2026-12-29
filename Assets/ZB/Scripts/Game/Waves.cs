@@ -73,7 +73,7 @@ namespace ZB.Play
                 case 5: return new WavePlan { title = "Heavy footsteps||Des pas lourds", note = "Brutes charge in a straight line||Les brutes chargent tout droit", count = 54, together = 33, gap = .5f, weather = "fog", mix = new[] { ("walker", .52f, 45), ("runner", .25f, 11), ("spitter", .11f, 4), ("brute", .07f, 2), ("armored", .05f, 2) } };
                 case 6: return new WavePlan { title = "No way back||Plus de retour", note = "Volatiles burst: keep them away, or among their own||Les instables explosent : loin de vous, ou parmi les leurs", count = 66, together = 39, gap = .42f, weather = "rain", mix = new[] { ("walker", .46f, 45), ("runner", .24f, 12), ("spitter", .1f, 4), ("brute", .05f, 3), ("armored", .07f, 3), ("volatile", .08f, 4) } };
                 case 7: return new WavePlan { title = "The last bagarre||La dernière bagarre", count = 84, together = 45, gap = .34f, weather = "storm", mix = new[] { ("walker", .48f, 45), ("runner", .24f, 14), ("spitter", .09f, 4), ("brute", .05f, 3), ("armored", .08f, 4), ("volatile", .08f, 5) } };
-                case 8: return new WavePlan { title = "The bell tolls twice||La cloche sonne deux fois", count = 24, together = 13, gap = 2.2f, boss = "warden", health = 1.45f, weather = "storm", mix = new[] { ("walker", .5f, 45), ("runner", .28f, 5), ("armored", .12f, 2), ("volatile", .1f, 2) } };
+                case 8: return new WavePlan { title = "The bell tolls twice||La cloche sonne deux fois", count = 24, together = 13, gap = 2.2f, boss = "warden", health = 1.3f, weather = "storm", mix = new[] { ("walker", .5f, 45), ("runner", .28f, 5), ("armored", .12f, 2), ("volatile", .1f, 2) } };
                 default: return Endless(w);
             }
         }
