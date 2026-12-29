@@ -11,6 +11,8 @@ namespace ZB
     public static class WorldWalk
     {
         public static string said = "not walked"; public static string Said() => said; static bool busy; static readonly Feed feed = new Feed { alone = true, device = "gamepad" };
+        // The cars with keys that this night laid out.
+        public static string Cars() => $"{Car.all.Count} cars: " + string.Join(", ", Car.all.Where(c => c).Select(c => $"{c.name} {c.transform.position:0} heading {c.transform.eulerAngles.y:0}"));
         static Vector2 ToStick(Vector3 w) { var f = Cams.Forward; return new Vector2(w.x * f.z - w.z * f.x, w.x * f.x + w.z * f.z); }
         static void Alone() { GameDev.Quiet(); GameDev.God(true); feed.Clear(); Controls.feed = feed; }
         static void Sprint(bool on) => feed.Hold(Do.Sprint, on && Time.frameCount % 60 < 2);
