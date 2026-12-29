@@ -6,13 +6,16 @@ def wheel(R=.305, W=.175, rim=.185, hub='hub', slots=9, face=.055):
     """Lies on its axle along x, outside toward +x, middle of the tyre at 0."""
     into('wheel'); pivot('wheel', (0, 0, 0)); h = W / 2; use('tyre'); prof = [(-h * .80, rim), (-h * .98, rim + (R - rim) * .30), (-h, rim + (R - rim) * .62), (-h * .90, R * .965), (-h * .78, R * .992)]
     for a in (-.52, -.18, .18, .52): prof += [(h * (a - .055), R), (h * (a - .045), R - .008), (h * (a + .045), R - .008), (h * (a + .055), R)]
-    prof += [(h * .78, R * .992), (h * .90, R * .965), (h, rim + (R - rim) * .62), (h * .98, rim + (R - rim) * .30), (h * .80, rim)]; lathe(prof, axis='x', n=36, closed=False)
-    use('steel'); lathe([(h * .80, rim * 1.02), (h * .86, rim * 1.0), (h * .84, rim * .95), (h * .40, rim * .90), (h * .30, rim * .70), (h * .36, rim * .30), (h * .36, 0)], axis='x', n=32); lathe([(-h * .80, rim), (-h * .2, rim * .93), (-h * .2, 0)], axis='x', n=20)
+    prof += [(h * .78, R * .992), (h * .90, R * .965), (h, rim + (R - rim) * .62), (h * .98, rim + (R - rim) * .30), (h * .80, rim)]; lathe(prof, axis='x', n=36, closed=True)
+    use('steel' if slots else 'hub'); lathe([(-h * .80, rim), (-h * .2, rim * .93), (-h * .2, 0)], axis='x', n=20)
+    if slots: lathe([(h * .80, rim * 1.02), (h * .86, rim * 1.0), (h * .84, rim * .95), (h * .40, rim * .90), (h * .30, rim * .70), (h * .36, rim * .30), (h * .36, 0)], axis='x', n=32)
     if slots:   # a pressed cap with slots round it
         use(hub); c = lathe([(h * .60, rim * .97), (h * .80, rim * .965), (h * .90, rim * .90), (h * .82, rim * .76), (h * .84, rim * .52), (h * .98, rim * .34), (h * .98, 0)], axis='x', n=40)
         cut(c, *[box(h * .84, math.cos(i / slots * 2 * math.pi) * rim * .70, math.sin(i / slots * 2 * math.pi) * rim * .70, h * .9, rim * .20, rim * .16, 0, [('X', -i / slots * 360)]) for i in range(slots)])
-    else:       # bare steel with nuts
-        use('steel'); lathe([(h * .30, rim * .42), (h * .62, rim * .36), (h * .66, rim * .20), (h * .66, 0)], axis='x', n=20); [lathe([(h * .36, .013), (h * .62, .013), (h * .62, 0)], (0, math.cos(i * math.pi / 3) * rim * .55, math.sin(i * math.pi / 3) * rim * .55), 'x', 6) for i in range(6)]
+    else:       # bare painted steel: a dish with round holes, a hub and its nuts
+        c = lathe([(h * .80, rim * 1.02), (h * .86, rim * 1.0), (h * .84, rim * .95), (h * .56, rim * .91), (h * .50, rim * .80), (h * .74, rim * .56), (h * .76, rim * .30), (h * .74, 0)], axis='x', n=40)
+        cut(c, *[lathe([(h * .2, rim * .085), (h * 1.2, rim * .085)], (0, math.cos(i * math.pi / 4) * rim * .70, math.sin(i * math.pi / 4) * rim * .70), 'x', 14) for i in range(8)])
+        lathe([(h * .70, rim * .27), (h * .98, rim * .25), (h * 1.02, rim * .20), (h * 1.02, 0)], axis='x', n=24); use('steel'); [lathe([(h * .70, rim * .065), (h * .90, rim * .062), (h * .92, 0)], (0, math.cos(i * math.pi / 3) * rim * .42, math.sin(i * math.pi / 3) * rim * .42), 'x', 6) for i in range(6)]
 
 def seat(x, z, y=.40, w=.24, back=.58, mat='cloth'):
     use(mat); loft([(z + .24, y, w * .92, .055, 3, 0, x), (z + .20, y + .02, w, .075, 3.2, 0, x), (z, y, w, .075, 3.2, 0, x), (z - .22, y - .01, w * .96, .07, 3, 0, x)], 14, 2)
