@@ -24,7 +24,7 @@ namespace ZB.Cast
         }
         void Show()
         {
-            var c = spits ? new Vector4(.70f, .74f, .20f, 1) : new Vector4(1, .40f, .06f, 1); float p = .5f + .5f * Mathf.Sin(clock * (3 + 9 * swell)); Rows.Set(b.row, 51, c); Rows.Set(b.row, 52, new Vector4(glow.x, glow.y, glow.z, lit * ((spits ? .55f : .35f) + .18f * p + (spits ? 2.6f : 2.2f) * swell))); Rows.Set(b.row, 53, new Vector4(spits ? .16f + .20f * swell : .60f, p * .5f + swell * .5f, 0, 0)); var v = Rows.Get(b.row, 1); v.w = Mathf.Max(v.w, .02f); Rows.Set(b.row, 1, v);
+            var c = spits ? new Vector4(.72f, .62f, .30f, 1) : new Vector4(1, .40f, .06f, 1); float p = .5f + .5f * Mathf.Sin(clock * (3 + 9 * swell)); Rows.Set(b.row, 51, c); Rows.Set(b.row, 52, new Vector4(glow.x, glow.y, glow.z, lit * ((spits ? .55f : .35f) + .18f * p + (spits ? 1.9f : 2.2f) * swell))); Rows.Set(b.row, 53, new Vector4(spits ? .16f + .05f * swell : .60f, p * .5f + swell * .5f, 0, 0)); var v = Rows.Get(b.row, 1); v.w = Mathf.Max(v.w, .02f); Rows.Set(b.row, 1, v);
         }
     }
 }
