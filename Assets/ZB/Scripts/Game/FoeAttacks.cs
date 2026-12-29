@@ -40,7 +40,7 @@ namespace ZB.Play
         void Burst() { Prepare(Move.Burst, kind.windup, "roar"); Tells.Disc(this, pos, 2.9f, kind.windup); }
         void Spit()
         {
-            Prepare(Move.Spit, kind.windup, "spit"); var h = Hero.I;
+            Prepare(Move.Spit, body is ZB.Cast.FoeBody f && f.look.id == "mildew" ? .9f : kind.windup, "spit"); var h = Hero.I;       // the garden's spitter leans back and fills first
             // Aims where the hero is going, a little short of perfect.
             spot = h.Pos + Vector3.ClampMagnitude(Geo.Flat(h.velocity) * .55f, 3); if (Geo.Ground(spot, out var g)) spot = g; Tells.Disc(this, spot, 1.7f, clock + .75f);
         }

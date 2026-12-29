@@ -30,7 +30,7 @@ namespace ZB
         public static string Memory() { return "meshes " + Resources.FindObjectsOfTypeAll<Mesh>().Length + ", textures " + Resources.FindObjectsOfTypeAll<Texture>().Length + ", materials " + Resources.FindObjectsOfTypeAll<Material>().Length + ", objects " + UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length + ", allocated " + UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576 + " MB, graphics " + UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver() / 1048576 + " MB, things " + Thing.All.Count; }
         public static string At(float x, float z, float yaw = 0) { var p = new Vector3(x, 0, z); p.y = Town.I.Height(p); if (Nav.Sample(p, out var q, 6)) p = q; Hero.I.Place(p); Hero.I.facing = Geo.FromYaw(yaw); Cams.Face(yaw); return p.ToString(); }
         public static string View(string v) { Cmd.SwitchView(v); return v; }
-        public static string Boss(string what) { foreach (var f in Horde.alive) if (f is Dredge d) { d.Force(what); return what; } return "no such boss"; }
+        public static string Boss(string what) { foreach (var f in Horde.alive) if (f is Dredge d) { d.Force(what); return what; } else if (f is Bloom m) { m.Force(what); return what; } return "no such boss"; }
         // What a shot at chest height meets first, all round the boss.
         public static string Lamp()
         {

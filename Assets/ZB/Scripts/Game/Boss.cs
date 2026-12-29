@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // What the masters of the towns share: an entrance, rings that run along the ground, a charge that breaks what stands there,
-// a second half that starts at half health, and one place that hurts more while it is bare. See Warden.cs and Dredge.cs.
+// a second half that starts at half health, and one place that hurts more while it is bare. See Warden.cs, Dredge.cs and Bloom.cs.
 namespace ZB.Play
 {
     public abstract class Boss : Foe
@@ -12,8 +12,8 @@ namespace ZB.Play
         protected bool Raging => cracked || returned;
 
         // A body comes back from the pool with its old mind: is it the right one for this kind?
-        public static bool Fits(Foe f, FoeKind k) { return k.id == "dredger" ? f is Dredge : k.boss ? f is Warden : !(f is Boss); }
-        public static Foe Awaken(GameObject g, FoeKind k) { return k.id == "dredger" ? g.AddComponent<Dredge>() : k.boss ? g.AddComponent<Warden>() : g.AddComponent<Foe>(); }
+        public static bool Fits(Foe f, FoeKind k) { return k.id == "dredger" ? f is Dredge : k.id == "bloom" ? f is Bloom : k.boss ? f is Warden : !(f is Boss); }
+        public static Foe Awaken(GameObject g, FoeKind k) { return k.id == "dredger" ? g.AddComponent<Dredge>() : k.id == "bloom" ? g.AddComponent<Bloom>() : k.boss ? g.AddComponent<Warden>() : g.AddComponent<Foe>(); }
 
         public override void Begin(FoeKind k, int seed, Vector3 at, float healthScale)
         {

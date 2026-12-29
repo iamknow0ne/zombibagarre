@@ -51,13 +51,13 @@ namespace ZB.Cast
     // What runs off her: a small dark wet puddle that spreads, stays a while and dries up.
     public class SapDrop : MonoBehaviour
     {
-        static readonly Queue<SapDrop> all = new Queue<SapDrop>(); static Material[] coat; static int row = -1; float t, size;
-        public static void Fall(Vector3 at, float size)
+        static readonly Queue<SapDrop> all = new Queue<SapDrop>(); static Material[] coat; static int row = -1; float t, size, stay;
+        public static void Fall(Vector3 at, float size, float seconds = 13)
         {
             if (!Fx.Floor(at + Vector3.up * .4f, 1.2f, out var g, out var n)) return; SapDrop d = null; while (all.Count > 0 && !all.Peek()) all.Dequeue();
             if (all.Count < 60) { var l = Wardrobe.Look("sap"); if (coat == null || !coat[0]) { if (row < 0) row = Rows.Take(); Rows.Clear(row); Rows.Set(row, 2, new Vector4(0, 1, 0, 0)); Rows.Set(row, 7, new Vector4(1, 1, 1, 0)); coat = Wardrobe.Dress("foe", row); } var o = new GameObject("sap"); o.AddComponent<MeshFilter>().sharedMesh = l.mesh; var r = o.AddComponent<MeshRenderer>(); r.sharedMaterials = Wardrobe.Fit(l.mesh, coat); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; d = o.AddComponent<SapDrop>(); } else d = all.Dequeue();
-            all.Enqueue(d); d.gameObject.SetActive(true); d.t = 0; d.size = size; d.transform.SetPositionAndRotation(g, Quaternion.FromToRotation(Vector3.up, n) * Quaternion.Euler(0, Random.value * 360, 0)); d.Update();
+            all.Enqueue(d); d.gameObject.SetActive(true); d.t = 0; d.size = size; d.stay = seconds; d.transform.SetPositionAndRotation(g, Quaternion.FromToRotation(Vector3.up, n) * Quaternion.Euler(0, Random.value * 360, 0)); d.Update();
         }
-        void Update() { t += Time.deltaTime; float s = size * Mathf.SmoothStep(.25f, 1, t / .7f) * (1 - Mathf.SmoothStep(0, 1, (t - 13) / 5)); if (t > 18) { gameObject.SetActive(false); return; } transform.localScale = new Vector3(s, .6f, s); }
+        void Update() { t += Time.deltaTime; float s = size * Mathf.SmoothStep(.25f, 1, t / .7f) * (1 - Mathf.SmoothStep(0, 1, (t - stay) / Mathf.Min(5, stay * .4f))); if (t > stay + 5) { gameObject.SetActive(false); return; } transform.localScale = new Vector3(s, .6f, s); }
     }
 }

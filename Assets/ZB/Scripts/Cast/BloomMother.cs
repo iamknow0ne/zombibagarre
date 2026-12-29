@@ -17,7 +17,7 @@ namespace ZB.Cast
         readonly FoeBody b; readonly CastLook look; readonly Quaternion[] rest; readonly Leg[] legs = new Leg[6]; readonly List<Leaf> petals = new List<Leaf>(), ribs = new List<Leaf>(); readonly Vector3 heartAt;
         class Leg { public int b0, b1, b2, b3; public Vector3 home, ankle, j1, j2, j3, d12, d23; public float l1, l2, yaw; public Vector3 foot, from, to; public float t = 1, time = .3f; public bool set; }
         class Leaf { public Transform a, b; public Vector3 axis; public float side, phase; public bool low; }
-        State cur; Key[] keys = new Key[12]; int n; string act = ""; float time, length = 1, rate = 1, clock, beat, pulse, rage, dying = -1, hold, light = 1; Vector3 was, lag, lagV; float lastYaw, turning; int struck; bool shown;
+        State cur; Key[] keys = new Key[12]; int n; string act = ""; float time, length = 1, rate = 1, clock, beat, pulse, rage, dying = -1, hold, light = 1; Vector3 was, lag, lagV; float lastYaw, turning; int struck; bool shown, buried;
 
         public Transform heart;                             // the weak point: Limb.Chest belongs to it alone
         public float Rage = -1;                             // 0..1 to force the second phase, below 0 to follow Run.bossPhase
@@ -52,7 +52,7 @@ namespace ZB.Cast
         public void Rise()
         {
             var s = b.transform.localScale.x; b.height = 2.45f * s; b.radius = .55f * s; b.posing = false; for (int i = 0; i < b.bones.Length; i++) { b.bones[i].localPosition = look.offsets[i]; b.bones[i].localRotation = rest[i]; b.bones[i].localScale = Vector3.one; }
-            act = ""; Rage = -1; rage = hold = 0; dying = -1; light = 1; clock = b.seed * 3.7f % 20; beat = 0; cur = Idle(); foreach (var g in legs) { g.set = false; g.t = 1; } was = b.transform.position; lag = lagV = Vector3.zero; lastYaw = b.transform.eulerAngles.y; shown = false; Pose(0); Paint();
+            buried = false; act = ""; Rage = -1; rage = hold = 0; dying = -1; light = 1; clock = b.seed * 3.7f % 20; beat = 0; cur = Idle(); foreach (var g in legs) { g.set = false; g.t = 1; } was = b.transform.position; lag = lagV = Vector3.zero; lastYaw = b.transform.eulerAngles.y; shown = false; Pose(0); Paint();
         }
 
         // ---------- poses ----------
@@ -70,6 +70,7 @@ namespace ZB.Cast
         static State S(Vector3 hip, Vector3 back, Vector3 head, Vector3 r, Vector3 l, float reach, float curl, float flare, float tilt = 0, float cage = 0, float jaw = 0, float wide = 0, float depth = 0)
         { return new State { hip = hip, back = back, head = head, r = r, l = l, rr = reach, rl = reach, curl = curl, flare = flare, tilt = tilt, cage = cage, jaw = jaw, wide = wide, depth = depth, round = -150 }; }
 
+        static State Below() { return S(V(0, 0, 0), V(20, 0, 0), V(40, 0, 0), V(.30f, .9f, .25f), V(-.30f, .9f, .25f), 1, 60, -.9f, 0, 0, 0, -.85f, 1); }
         public float Act(string a, float speedUp = 1)
         {
             if (dying >= 0) return .5f; n = 0; time = 0; struck = 0; rate = Mathf.Max(.05f, speedUp); K(0, cur); var end = Idle(); State s;
@@ -79,6 +80,10 @@ namespace ZB.Cast
                     act = "arrive"; length = 5.6f; n = 0; s = S(V(0, 0, 0), V(20, 0, 0), V(40, 0, 0), V(.30f, .9f, .25f), V(-.30f, .9f, .25f), 1, 60, -.9f, 0, 0, 0, -.85f, 1); K(0, s); s.depth = .80f; s.flare = -.7f; K(.12f, s); s.depth = .66f; s.flare = .7f; s.back.y = 10; K(.24f, s); K(.30f, s);
                     s = S(V(0, 0, 0), V(26, -8, 0), V(20, 0, 0), V(.62f, 0, .62f), V(-.62f, 0, .56f), 1.15f, 10, .2f, 0, 0, 0, -.8f, .60f); K(.40f, s, true); s.depth = .52f; s.back = V(34, 6, 0); K(Contact, s); s.depth = .26f; s.wide = -.45f; s.back = V(38, -8, 4); s.flare = .3f; K(.60f, s); s.depth = .06f; s.wide = -.08f; s.back = V(30, 6, -3); K(.72f, s); s.depth = 0; s.wide = 0; K(.77f, s);
                     K(.86f, S(V(0, .04f, 0), V(-14, 0, 0), V(-16, 0, 0), V(1.02f, 1.75f, .05f), V(-1.02f, 1.75f, .05f), 1.05f, -10, 1.2f, 0, .12f, 26)); K(.93f, S(V(0, .04f, 0), V(-15, 5, 0), V(-14, 8, 0), V(1.04f, 1.78f, .02f), V(-1.04f, 1.78f, .02f), 1.05f, -12, 1.25f, 0, .12f, 26)); break;
+                case "sink":        // she lets the ground have her: arms in, the corolla shuts, and down
+                    act = "sink"; length = 1.5f; K(.22f, S(V(0, -.20f, .04f), V(24, 0, 0), V(20, 0, 0), V(.95f, .30f, .55f), V(-.95f, .30f, .55f), 1.2f, 0, .3f, 0, 0, 16, .10f)); K(.62f, S(V(0, 0, 0), V(30, 8, 0), V(30, 0, 0), V(.55f, .70f, .50f), V(-.55f, .70f, .50f), 1.1f, 30, -.4f, 0, 0, 0, -.6f, .62f), true); end = Below(); K(.94f, end); buried = true; break;
+                case "rise":        // and gives her back: first the flower, then all of her at once
+                    act = "rise"; length = 2.6f; n = 0; buried = false; s = Below(); K(0, s); s.depth = .82f; s.flare = -.5f; K(.12f, s); s.depth = .74f; s.flare = .8f; s.back.y = 12; K(.28f, s); s.back.y = -8; K(.36f, s); K(Contact, S(V(0, .02f, 0), V(-12, 0, 0), V(-14, 0, 0), V(1.02f, 1.70f, .10f), V(-1.02f, 1.70f, .10f), 1.05f, -10, 1.1f, 0, .08f, 26, 0, .06f), true); K(.56f, S(V(0, .03f, 0), V(-14, 0, 0), V(-14, 0, 0), V(1.04f, 1.74f, .06f), V(-1.04f, 1.74f, .06f), 1.05f, -10, 1.2f, 0, .10f, 24)); K(.72f, S(V(0, -.04f, .02f), V(10, 0, 0), V(6, 0, 0), V(.80f, 1.10f, .45f), V(-.80f, 1.10f, .45f), 1, 14, .2f)); break;
                 case "roots":       // the right arm goes up behind the corolla, and into the ground to the elbow
                     act = "roots"; length = 2.8f; s = S(V(-.08f, .03f, -.03f), V(-2, 14, 13), V(-4, -12, -8), V(.86f, 2.75f, .10f), V(-.34f, .84f, .42f), 1, 4, .10f, 0, 0, 6); s.rr = 1.45f; K(.17f, s); s = S(V(-.12f, .05f, -.05f), V(-5, 18, 18), V(-6, -16, -10), V(.98f, 3.10f, -.02f), V(-.30f, .80f, .40f), 1, -6, .18f, 0, 0, 16); s.rr = 1.75f; K(.36f, s); K(Contact, S(V(.03f, -.20f, .14f), V(46, -14, -4), V(-26, 6, 0), V(.52f, .10f, 1.30f), V(-.72f, .92f, .02f), 1.45f, 0, .10f, 0, 0, 20), true);
                     K(.54f, S(V(.03f, -.24f, .16f), V(51, -18, -5), V(-28, 8, 0), V(.52f, -.20f, 1.32f), V(-.74f, .96f, -.02f), 1.52f, 0, -.10f, 0, 0, 10)); K(.66f, S(V(.02f, -.22f, .15f), V(48, -8, -3), V(-26, 4, 0), V(.53f, -.12f, 1.30f), V(-.72f, .94f, .0f), 1.48f, 0, .0f, 0, 0, 8)); K(.80f, S(V(.02f, -.20f, .12f), V(45, -12, -4), V(-22, 6, 0), V(.53f, -.14f, 1.29f), V(-.72f, .96f, .04f), 1.46f, 0, .02f)); break;
@@ -105,18 +110,18 @@ namespace ZB.Cast
             int i = 1; while (i < n - 1 && t > keys[i].t) i++; var a = keys[i - 1]; var c = keys[i]; float u = Mathf.Clamp01((t - a.t) / Mathf.Max(1e-4f, c.t - a.t)); return Mix(a.s, c.s, c.snap ? u * u * (.25f + .75f * u) : Mathf.SmoothStep(0, 1, u));
         }
         // moments worth a sound, a blow or a cloud of dust, as shares of the action
-        static readonly Dictionary<string, float[]> Moments = new Dictionary<string, float[]> { ["arrive"] = new[] { .14f, .40f, .80f }, ["roots"] = new[] { .45f, .80f }, ["seeds"] = new[] { .45f }, ["brood"] = new[] { .25f, .45f, .60f, .75f }, ["sweep"] = new[] { .45f }, ["stagger"] = new[] { .12f }, ["reel"] = new[] { .10f }, ["opening"] = new[] { .45f }, ["roar"] = new[] { .45f } };
+        static readonly Dictionary<string, float[]> Moments = new Dictionary<string, float[]> { ["arrive"] = new[] { .14f, .40f, .80f }, ["sink"] = new[] { .45f }, ["rise"] = new[] { .12f, .45f }, ["roots"] = new[] { .45f, .80f }, ["seeds"] = new[] { .45f }, ["brood"] = new[] { .25f, .45f, .60f, .75f }, ["sweep"] = new[] { .45f }, ["stagger"] = new[] { .12f }, ["reel"] = new[] { .10f }, ["opening"] = new[] { .45f }, ["roar"] = new[] { .45f } };
 
         // ---------- every frame ----------
         public void After(float dt)
         {
             if (dt <= 0) return; clock += dt; var T = b.transform;
             if (!shown) { was = T.position; lastYaw = T.eulerAngles.y; shown = true; }
-            if (dying < 0) { b.Turn(dt, act == "" ? 74 : act == "sweep" || act == "seeds" || act == "roots" ? (time < Contact - .08f ? 46 : 0) : 0); }
+            if (dying < 0 && !buried) { b.Turn(dt, act == "" ? 74 : act == "sweep" || act == "seeds" || act == "roots" ? (time < Contact - .08f ? 46 : 0) : 0); }
             float want = b.dead ? 0 : Rage >= 0 ? Rage : Run.boss == b && Run.bossPhase > 1 ? 1 : 0; rage = Mathf.MoveTowards(rage, act == "opening" && time < Contact ? 0 : want, dt * (act == "opening" ? 4 : 1));
             if (dying >= 0) Dying(dt);
             else if (act != "") { float before = time; time += dt * rate / length; Events(before, time); if (time >= 1) act = ""; else cur = Eval(time); }
-            if (act == "" && dying < 0) cur = Mix(cur, Idle(), 1 - Mathf.Exp(-4.5f * dt));
+            if (act == "" && dying < 0) cur = Mix(cur, buried ? Below() : Idle(), 1 - Mathf.Exp(-4.5f * dt));
             // weight: the trunk lags behind the legs
             var v = (T.position - was) / dt; was = T.position; if (v.sqrMagnitude > 400) v = Vector3.zero; var lv = Quaternion.Inverse(T.rotation) * v; for (float left = dt; left > 0; left -= .015f) { float st = Mathf.Min(left, .015f); lagV += ((lv - lag) * 26 - lagV * 7) * st; lag += lagV * st; }
             float yaw = T.eulerAngles.y; turning = Mathf.Lerp(turning, Mathf.DeltaAngle(lastYaw, yaw) / dt, 1 - Mathf.Exp(-8 * dt)); lastYaw = yaw;
@@ -128,7 +133,8 @@ namespace ZB.Cast
             if (!Moments.TryGetValue(act, out var m)) return; for (int i = struck; i < m.Length; i++)
             {
                 if (c < m[i]) return; struck = i + 1; var at = act == "roots" || act == "brood" ? (act == "roots" ? b.handR.position : (b.handR.position + b.handL.position) * .5f) : act == "sweep" ? b.handL.position : act == "seeds" ? heart.position : b.transform.position; Beat?.Invoke(act, i, at); if (!Application.isPlaying) continue; float y = b.transform.position.y; at.y = y;
-                if (act == "arrive") { if (i < 2) { Soil(b.transform.position, 1.4f + i, 10); Fx.Slam(b.transform.position, 2 + i); } else Soil(b.transform.position, 2.4f, 5); }
+                if (act == "sink" || act == "rise") { Soil(b.transform.position, 1.6f + i, 9); if (act == "rise" && i == 0) Soil(b.transform.position, .8f, 5); else Fx.Slam(b.transform.position, 2.2f); }
+                else if (act == "arrive") { if (i < 2) { Soil(b.transform.position, 1.4f + i, 10); Fx.Slam(b.transform.position, 2 + i); } else Soil(b.transform.position, 2.4f, 5); }
                 else if (act == "roots") { Soil(b.handR.position, .7f, i == 0 ? 7 : 4); if (i == 0) Fx.Slam(at, 1.3f); }
                 else if (act == "brood") { Soil(b.handR.position, .7f, 5); Soil(b.handL.position, .7f, 5); if (i == 0) { Fx.Slam(b.handR.position, 1); Fx.Slam(b.handL.position, 1); } }
                 else if (act == "opening") Spores(heart.position, 40, 5); else if (act == "seeds") Spores(heart.position, 14, 3);

@@ -64,16 +64,20 @@ namespace ZB.Play
                 default: return new WavePlan { title = "The cable snaps||Le câble lâche", count = 26, together = 14, gap = 2, boss = "dredger", health = 1.45f, weather = "storm", mix = new[] { ("walker", .25f, 45), ("runner", .4f, 6), ("spitter", .2f, 3), ("volatile", .15f, 3) } };
             }
         }
-        // Les Serres: for now the numbers of Saint-Roch under names of its own. Four and eight are the Bloom Mother's, to be set with her fight.
+        // Les Serres: they lie in the grass and under the benches. Few heavy ones; many that spit, and gas that goes up among the glass.
         static WavePlan Glasshouses(int w)
         {
-            var p = Quarter(w);
-            (p.title, p.note) = w switch
+            switch (w)
             {
-                1 => ("Closing time||L’heure de la fermeture", ""), 2 => ("Something in the grass||Quelque chose dans l’herbe", "Runners||Des coureurs"), 3 => ("Sap||La sève", "Spitters keep their distance||Les cracheurs gardent leurs distances"),
-                5 => ("Heavy soil||Terre lourde", "Brutes charge in a straight line||Les brutes chargent tout droit"), 6 => ("Under glass||Sous verre", "Gas and fertiliser burst together||Gaz et engrais sautent ensemble"), 7 => ("Nobody waters them||Personne ne les arrose", ""), _ => (p.title, p.note),
-            };
-            return p;
+                case 1: return new WavePlan { title = "Closing time||L’heure de la fermeture", count = 28, together = 16, gap = .8f, mix = new[] { ("walker", .74f, 45), ("runner", .26f, 6) } };
+                case 2: return new WavePlan { title = "Something in the grass||Quelque chose dans l’herbe", note = "Runners||Des coureurs", count = 38, together = 22, gap = .68f, weather = "fog", mix = new[] { ("walker", .5f, 45), ("runner", .36f, 10), ("spitter", .14f, 4) } };
+                case 3: return new WavePlan { title = "Sap||La sève", note = "They lean back before they spit||Elles se cambrent avant de cracher", count = 48, together = 28, gap = .58f, weather = "rain", mix = new[] { ("walker", .42f, 45), ("runner", .28f, 10), ("spitter", .22f, 6), ("volatile", .08f, 3) } };
+                case 4: return new WavePlan { title = "The Bloom Mother||La Mère des floraisons", note = "The ground is hers||La terre est à elle", count = 16, together = 8, gap = 2.8f, boss = "bloom", weather = "storm", mix = new[] { ("walker", .62f, 6), ("runner", .28f, 3), ("spitter", .1f, 1) } };
+                case 5: return new WavePlan { title = "Heavy soil||Terre lourde", note = "Brutes charge in a straight line||Les brutes chargent tout droit", count = 60, together = 35, gap = .45f, weather = "clear", mix = new[] { ("walker", .4f, 45), ("runner", .24f, 11), ("spitter", .18f, 6), ("brute", .09f, 3), ("armored", .09f, 4) } };
+                case 6: return new WavePlan { title = "Under glass||Sous verre", note = "Gas and fertiliser burst together||Gaz et engrais sautent ensemble", count = 72, together = 40, gap = .39f, weather = "rain", mix = new[] { ("walker", .36f, 45), ("runner", .26f, 12), ("spitter", .17f, 6), ("volatile", .13f, 6), ("brute", .04f, 2), ("armored", .04f, 2) } };
+                case 7: return new WavePlan { title = "Nobody waters them||Personne ne les arrose", count = 90, together = 45, gap = .32f, weather = "fog", mix = new[] { ("walker", .36f, 45), ("runner", .28f, 15), ("spitter", .16f, 6), ("volatile", .1f, 6), ("brute", .05f, 3), ("armored", .05f, 3) } };
+                default: return new WavePlan { title = "Second flowering||Seconde floraison", note = "She has not forgotten||Elle n’a pas oublié", count = 20, together = 10, gap = 2.6f, boss = "bloom", health = 1.4f, weather = "storm", mix = new[] { ("walker", .45f, 45), ("runner", .3f, 4), ("spitter", .13f, 2), ("volatile", .12f, 2) } };
+            }
         }
         static WavePlan Quarter(int w)
         {
