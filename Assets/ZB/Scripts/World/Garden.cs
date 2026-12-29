@@ -11,7 +11,7 @@ namespace ZB
     // What Tools/world/plan_serres.py adds to a plan when the town is a garden.
     [Serializable] public class PlanGlass { public string mat; public float[][] f; }                       // f: four corners seen from outside (12 numbers), panes along, panes up, share already broken
     [Serializable] public class PlanRoof { public string name, by; public float[] p; public float y; }    // a flat roof one can stand on: x0, z0, x1, z1, its height, and how one gets up
-    [Serializable] public class PlanGarden { public PlanGlass[] glass; public float[][] halls, meadow; public float[] boss; public float arena; public object[][] lights, vehicles; public PlanRoof[] roofs; }
+    [Serializable] public class PlanGarden { public PlanGlass[] glass; public float[][] halls, meadow; public float[] boss; public float arena; public float[][] shun; public object[][] lights, vehicles; public PlanRoof[] roofs; }
 
     // Les Serres: glasshouses that break pane by pane, long grass, pollen, a green moon, and roofs that open when the hero is under them.
     public class Garden : MonoBehaviour

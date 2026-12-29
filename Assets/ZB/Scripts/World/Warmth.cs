@@ -7,7 +7,8 @@ using UnityEngine.Rendering;
 namespace ZB
 {
     // Every way of drawing something that has not been used yet costs a stop of a tenth of a second or more, in the middle of a fight.
-    // So a whole played night is written down once (app.sh open <town> -zbtrace, then "Warmth.Save <town>"), kept as Resources/World/Warm/<town>.graphicsstate, and prepared behind the loading page.
+    // So whole played nights are written down once, in a development build (Unity records nothing in a released one): app.sh build dev, app.sh open <town> -zbtrace, then "Warmth.Save <town>".
+    // The file goes to StreamingAssets/Town/<town>/warm.graphicsstate and is prepared behind the loading page. It has to be written again when shaders or materials change much; an old one does no harm.
     public static class Warmth
     {
         static GraphicsStateCollection trace, now; public static string said = ""; static string warm = "";
@@ -20,7 +21,7 @@ namespace ZB
         // Started with the first step of the town's building, awaited at its last.
         public static void Begin(string town)
         {
-            if (Application.isEditor || Off || warm == town) return; var c = Resources.Load<GraphicsStateCollection>("World/Warm/" + town); if (!c) { said = "nothing written down for " + town; return; }
+            if (Application.isEditor || Off || warm == town) return; string p = Kit.Folder + town + "/warm.graphicsstate"; GraphicsStateCollection c = null; if (!File.Exists(p) || !(c = new GraphicsStateCollection()).LoadFromFile(p)) { said = "nothing written down for " + town; return; }
             warm = town; now = c; began = Time.realtimeSinceStartup; c.WarmUp();
         }
         static float began;

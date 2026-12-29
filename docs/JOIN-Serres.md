@@ -23,7 +23,7 @@ To make the files again: `Tools/.venv/bin/python Tools/world/kit_serres.py`, the
 - **The Bloom Mother**: `Garden.I.bossGate` is on the central walk between the lawns (0, -6). Within 14 m of it (`Garden.I.plan.arena`) nothing stops or hides a body; the root heap in the dry basin stands 16 m south as a backdrop. `Waves.Boss` asks `Harbour.I ? Harbour.I.bossGate : Gate(18, 40)`; it should ask `Garden.I` too. `Garden.I` is null in every other town. Her open ground: the two lawns, x -35..35, z -66..3.
 - `Harbour.Roofed(at)` now also answers for the glasshouses, so the lamp rule in `Match` needs no change.
 - Counters: Mara in the gardeners' row, Lenoir further along it, the night pedlar on the tram avenue (`plan.folk`).
-- **Glass** breaks by the pane: one bullet takes a pane out, a blast runs through a house as a wave (at most 16 panes a frame). It raises `Ev.Broke` / `Ev.Impact` with `Surf.Glass`. Low walls of 0.6 to 0.7 m stay, so an empty lower pane can be climbed through. Panes are not part of the walking map: the dead use the doors.
+- **Glass** breaks by the pane: one bullet takes a pane out, a blast runs through a house as a wave (at most 16 panes a frame). It raises `Ev.Broke` / `Ev.Impact` with `Surf.Glass`. Low walls of 0.6 to 0.7 m stay, so an empty lower pane can be climbed through in the palm house and its wings; in the nurseries the seed tables stand right behind most of the walls. Panes are not part of the walking map: the dead use the doors.
 - Things that blow up: gas bottles (5.5 m), fertiliser sacks (6 m), drums, both boilers (420 health, 7.5 m).
 - From above, one glass roof opens at a time over the hero (`Garden.Look`); the orangery, the boiler house and the middle shed use `SeeThrough` as before.
 - New street names for the UI (`town.streets`): avenue, axe, ceinture, palmiers, semis, labyrinthe, kiosque, jardiniers, chaufferie, orangerie. Suggested French: Avenue du Tram, Grande Allée, Allée de ceinture, Grande Serre, Serres à semis, Labyrinthe, Kiosque à musique, Rue des Jardiniers, Cour de la chaufferie, Orangerie.
@@ -46,7 +46,7 @@ To make the files again: `Tools/.venv/bin/python Tools/world/kit_serres.py`, the
 | Water tower platform (66.5, 49) | 8.3 | hook |
 | Ridge boards of the four nurseries, 1 m wide | 4.6 | hook |
 | Middle shed, pump room | 3.4 to 3.5 | hook |
-| Lodge at the gate, tram shelter | 4.1, 3.2 | hook |
+| Lodge by the gate, north of the south drive, tram shelter | 4.1, 3.2 | hook |
 
 Good flights: nursery to nursery (about 11 m between ridges), boiler house to water tower (12 m), pump room to water tower (7.5 m), orangery to the west wing. The orangery stands 13.5 m from the west wing: only for a long rope. Reasons to go up: crates on the orangery, the boiler house, the tower, the pump room, the middle shed and the lodge; long views down the lawns; a glass roof breaks under fire, so the one below is no longer safe.
 
