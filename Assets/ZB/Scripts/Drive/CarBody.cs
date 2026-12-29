@@ -86,10 +86,10 @@ namespace ZB.Play
         public void Wear(float n)
         {
             if (wrecked || dying >= 0 || GameDev.god) return; health = Mathf.Max(0, health - n); float k = health / kind.health; int s = health <= 0 ? 4 : k < .22f ? 3 : k < .45f ? 2 : k < .70f ? 1 : 0; if (s <= stage) return; stage = s;
-            if (s >= 2) headless = true; if (s == 2) Lift_("hood"); if (s == 3) { fire = Fire(new Vector3(0, .78f, Half.z * .62f), .55f); if (driven) Ev.Note("Engine on fire||Moteur en feu", "It will not last||Elle ne tiendra pas"); }
-            if (s == 4) { dying = 3.4f; fire ??= Fire(new Vector3(0, .78f, Half.z * .62f), .8f); if (driven) Ev.Note("Get out!||Sortez !", "It is going to blow||Elle va exploser"); }
+            if (s >= 2) headless = true; if (s == 2) Lift_("hood"); if (s == 3) { fire = Fire(Nose, .75f); if (driven) Ev.Note("Engine on fire||Moteur en feu", "It will not last||Elle ne tiendra pas"); }
+            if (s == 4) { dying = 3.4f; fire ??= Fire(Nose, .9f); if (driven) Ev.Note("Get out!||Sortez !", "It is going to blow||Elle va exploser"); }
         }
-        object fire; object Fire(Vector3 off, float size) => FxFire.Attach(transform, off, size, 999);
+        Vector3 Nose => new Vector3(0, kind.mass > 1.5f ? 1.05f : .80f, Half.z * .74f); object fire; object Fire(Vector3 off, float size) => FxFire.Attach(transform, off, size, 999);
         void Lift_(string n) { if (part.TryGetValue(n, out var r)) r.transform.localRotation = Quaternion.Euler(n == "hood" ? -7 : 0, 0, 1.6f); }
 
         // Bullets, claws, blasts.
@@ -140,8 +140,8 @@ namespace ZB.Play
         // ---------- smoke, spray, tyres ----------
         void Smoke(float dt)
         {
-            if (stage < 1 || Time.time < smokeAt || wrecked) return; smokeAt = Time.time + (stage == 1 ? .16f : .09f); float dark = stage == 1 ? .42f : stage == 2 ? .14f : .05f; var p = transform.TransformPoint(new Vector3(Rng.Range(-.4f, .4f), .95f, Half.z * .72f));
-            FxDust.Emit(Puff.Smoke, p, velocity * .35f + Vector3.up * Rng.Range(.8f, 1.7f), Rng.Range(.35f, .6f), Rng.Range(1.1f, 2), new Color(dark, dark, dark * 1.02f, stage == 1 ? .16f : .34f)); if (stage >= 3 && Rng.Chance(.3f)) FxDust.Emit(Puff.Ember, p, velocity * .5f + Vector3.up * 2 + Random.insideUnitSphere, .012f, 1, new Color(1, .5f, .15f));
+            if (stage < 1 || Time.time < smokeAt || wrecked) return; smokeAt = Time.time + (stage == 1 ? .11f : .06f); float dark = stage == 1 ? .42f : stage == 2 ? .14f : .05f; var p = transform.TransformPoint(Nose + new Vector3(Rng.Range(-.4f, .4f), .10f, Rng.Range(-.2f, .3f)));
+            FxDust.Emit(Puff.Smoke, p, velocity * .35f + Vector3.up * Rng.Range(.8f, 1.7f), Rng.Range(.55f, .95f), Rng.Range(1.4f, 2.6f), new Color(dark, dark, dark * 1.02f, stage == 1 ? .30f : .55f)); if (stage >= 3 && Rng.Chance(.3f)) FxDust.Emit(Puff.Ember, p, velocity * .5f + Vector3.up * 2 + Random.insideUnitSphere, .012f, 1, new Color(1, .5f, .15f));
         }
         void Spray(float dt)
         {

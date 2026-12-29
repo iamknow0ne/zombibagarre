@@ -8,7 +8,7 @@ namespace ZB.Play
     [DefaultExecutionOrder(50)]
     public sealed class Garage : MonoBehaviour
     {
-        public static Garage I; public static int Keys = 5; Hero seen; Town dressed; Car near; float nearFor, checkAt, tipped; readonly List<GameObject> hidden = new List<GameObject>(); static readonly Dictionary<string, (Mesh mesh, Material[] mats)> still = new Dictionary<string, (Mesh, Material[])>();
+        public static Garage I; Hero seen; Town dressed; Car near; float nearFor, checkAt, tipped; readonly List<GameObject> hidden = new List<GameObject>(); static readonly Dictionary<string, (Mesh mesh, Material[] mats)> still = new Dictionary<string, (Mesh, Material[])>();
         // the town's own models and what stands in for them
         static readonly (string town, string ours)[] same = { ("berline", "saloon"), ("fourgon", "van") };
 
@@ -18,7 +18,7 @@ namespace ZB.Play
         void Update()
         {
             if (Town.I && Game.Ready && dressed != Town.I) { dressed = Town.I; Dress(); } if (Hero.I != seen) { seen = Hero.I; Clear(); if (seen) Open(); }
-            if (Run.phase != "play" || !Hero.I) return; float dt = Time.deltaTime; if (dt <= 0) return; bool check = Time.time > checkAt; if (check) checkAt = Time.time + .3f; foreach (var c in new List<Car>(Car.all)) { if (!c) continue; if (check) c.Detail(c.driven || Geo.FlatDistance(c.Pos, Cams.cam.transform.position) < 26); if (!c.driven && !c.wrecked) c.Coast(dt); }
+            if (Run.phase != "play" || !Hero.I) return; float dt = Time.deltaTime; if (dt <= 0) return; bool check = Time.time > checkAt; if (check) checkAt = Time.time + .3f; for (int i = Car.all.Count - 1; i >= 0; i--) { var c = Car.all[i]; if (!c) continue; if (check) c.Detail(c.driven || Geo.FlatDistance(c.Pos, Cams.cam.transform.position) < 26); if (!c.driven && !c.wrecked) c.Coast(dt); }
         }
 
         // ---------- the prompt: hooked into Match.Tick, before the shops and the people ----------
@@ -56,17 +56,20 @@ namespace ZB.Play
         void Open()
         {
             var free = new List<(Thing t, string ours, float d)>(); foreach (var t in Thing.All) { if (!t || !t.Alive || !t.gameObject.activeInHierarchy) continue; foreach (var (town, ours) in same) if (t.name == "car " + town && Resources.Load<GameObject>("Drive/" + ours) && Vector3.Angle(t.transform.up, Vector3.up) < 8) free.Add((t, ours, Geo.FlatDistance(t.transform.position, seen.Pos))); }
-            free.Sort((a, b) => a.d.CompareTo(b.d)); var used = new List<Vector3>(); foreach (var f in free)
+            free.Sort((a, b) => a.d.CompareTo(b.d)); var used = new List<Vector3>(); var wanted = new List<string>(Wanted); foreach (var f in free)
             {
-                if (used.Count >= Keys) break; var at = f.t.transform.position; if (f.d < 7 || used.Exists(u => Geo.FlatDistance(u, at) < 34)) continue; float yaw = f.t.transform.eulerAngles.y + 90; f.t.gameObject.SetActive(false); Physics.SyncTransforms(); if (!Room(at, yaw)) { f.t.gameObject.SetActive(true); continue; }
-                var c = Car.Create(f.ours, at, yaw, Car.Paints[Colour(at)]); if (!c) { f.t.gameObject.SetActive(true); continue; } c.hazards = true; hidden.Add(f.t.gameObject); used.Add(at);
+                if (wanted.Count == 0) break; var at = f.t.transform.position; if (f.d < 7 || used.Exists(u => Geo.FlatDistance(u, at) < 30)) continue; float yaw = f.t.transform.eulerAngles.y + 90; f.t.gameObject.SetActive(false); Physics.SyncTransforms(); Car made = null;
+                for (int i = 0; i < wanted.Count && !made; i++) { string id = wanted[i]; if (f.ours != (id == "van" || id == "lorry" ? "van" : "saloon") || id == "lorry" && f.d < 40 || !Room(at, yaw, id == "lorry" ? 2.6f : 2.1f, id == "lorry" ? .98f : .8f)) continue; made = Car.Create(id, at, yaw, Car.Paints[Colour(at)]); if (made) wanted.RemoveAt(i); }
+                if (!made) { f.t.gameObject.SetActive(true); continue; } made.hazards = true; hidden.Add(f.t.gameObject); used.Add(at);
             }
         }
+        // One of each where the town has room for it, and two more ordinary ones.
+        static readonly string[] Wanted = { "saloon", "van", "patrol", "lorry", "saloon", "van" };
         // Something to drive into: three metres clear ahead or behind, or a lane beside it.
-        static bool Room(Vector3 at, float yaw)
+        static bool Room(Vector3 at, float yaw, float half, float wide)
         {
             var q = Quaternion.Euler(0, yaw, 0); bool Free(Vector3 o, Vector3 half) { return !Physics.CheckBox(at + q * o + Vector3.up * .95f, half, q, Layer.Solid & ~(1 << Layer.Ground), QueryTriggerInteraction.Ignore); }
-            if (!Free(Vector3.zero, new Vector3(.8f, .35f, 2.1f))) return false; return Free(new Vector3(0, 0, 4), new Vector3(.9f, .35f, 1.6f)) || Free(new Vector3(2, 0, 1), new Vector3(1, .35f, 3)) && Free(new Vector3(0, 0, 2.9f), new Vector3(.9f, .35f, .5f)) || Free(new Vector3(-2, 0, 1), new Vector3(1, .35f, 3)) && Free(new Vector3(0, 0, 2.9f), new Vector3(.9f, .35f, .5f));
+            if (!Free(Vector3.zero, new Vector3(wide, .35f, half))) return false; float o_ = half - 2.1f; return Free(new Vector3(0, 0, 4 + o_), new Vector3(wide + .1f, .35f, 1.6f)) || Free(new Vector3(2, 0, 1), new Vector3(1, .35f, 3)) && Free(new Vector3(0, 0, 2.9f), new Vector3(.9f, .35f, .5f)) || Free(new Vector3(-2, 0, 1), new Vector3(1, .35f, 3)) && Free(new Vector3(0, 0, 2.9f), new Vector3(.9f, .35f, .5f));
         }
     }
 }

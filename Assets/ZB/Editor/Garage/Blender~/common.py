@@ -28,7 +28,7 @@ def steering(x, y, z, tilt=62, r=.185):
 
 def ring(C, face, hole, mirror=None, w=.010, mat='rubber', off=.0035, fold=.014): use(mat); return sheet(C, face, hole.buffer(w) - hole.buffer(-w), .2, fold, off, mirror=mirror, edge=.06)
 def pane(C, face, hole, group, mirror=None, off=-.006, grid=.14):
-    g = Now.group; into(group); use('seeglass'); r = sheet(C, face, hole.buffer(.005), grid, 0, off, mirror=mirror, edge=.09); into(g); return r
+    g, m = Now.group, Now.mat; into(group); use('seeglass'); r = sheet(C, face, hole.buffer(.005), grid, 0, off, mirror=mirror, edge=.09); into(g); use(m); return r
 def inside_out(objs):
     """The same sheet seen from the cabin."""
     for o in objs:

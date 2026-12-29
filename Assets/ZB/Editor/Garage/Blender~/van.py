@@ -37,7 +37,7 @@ def build(paintwork='paint'):
     # ---- above and in front
     into('hood'); pivot('hood', (0, 1.13, 1.66)); use(PAINT); hood = rounded(C.strip(at['nose'] + .010, at['cowl'] - .060, .070), .022); sheet(C, 'top', hood, .085)
     into('shell'); body = C.strip(at['nose'] + .006, at['cowl'] - .002, 0) - hood.buffer(gap); vent = body & box2(at['cowl'] - .058, -.74, at['cowl'], .74); sheet(C, 'top', body - vent.buffer(.001)); use('plastic'); sheet(C, 'top', vent, .2, off=-.004); [sheet(C, 'top', box2(at['cowl'] - .048 + k * .013, a, at['cowl'] - .042 + k * .013, a + .40), .3, .003, 0) for k in range(3) for a in (-.68, -.20, .28)]
-    use(PAINT); ws = rounded(C.strip(at['cowl'] + .035, at['head'] - .040, .060), .055); sheet(C, 'top', C.strip(at['cowl'] - .002, at['back'] - .02, 0) - ws, .10, lines=[np.stack([np.linspace(at['front'], at['back'] - .06, 40), np.full(40, x)], -1) for x in (-.55, -.18, .18, .55)]); ring(C, 'top', ws, None, .015); pane(C, 'top', ws, 'glassF')
+    use(PAINT); ws = rounded(C.strip(at['cowl'] + .035, at['head'] - .040, .060), .055); sheet(C, 'top', C.strip(at['cowl'] - .002, at['back'] - .02, 0) - ws, .10, lines=[np.stack([np.linspace(at['front'], at['back'] - .06, 40), np.full(40, x)], -1) for x in (-.55, -.18, .18, .55)]); ring(C, 'top', ws, None, .015); pane(C, 'top', ws, 'glassF'); use(PAINT)
     for x in (-.60, -.30, 0, .30, .60): sheet(C, 'top', rounded(box2(at['front'] + .16, x - .055, at['back'] - .16, x + .055), .03), .14, .010, .009)
     # ---- behind: two doors
     into('boot'); pivot('boot', (0, 1.2, -2.5)); top = at['back'] + .055; low = b_(.485)
