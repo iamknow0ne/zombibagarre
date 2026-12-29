@@ -55,8 +55,9 @@ Shader "Hidden/ZB/CarPaint"
                     else if (type > 2.5 && type < 3.5) { float3 v = i.p - at.xyz; float3 up = normalize(float3(0, .72, -.62)); float x = Crack(float2(v.x, dot(v, up)), at.w, seed); c = lerp(c, float4(.62, .67, .66, .90), x * .85); }
                     else if (type > 3.5)
                     {   // the wipers have gone over it once: two fans, dragged clean but not quite
-                        float2 q = float2(i.p.x, i.p.y); float wiped = 0; for (int s = 0; s < 2; s++) { float2 o = q - float2(at.x + s * at.z, at.y); float l = length(o * float2(1, 1.25)); wiped = max(wiped, smoothstep(at.w, at.w - .02, l) * smoothstep(.10, .14, l) * step(0, o.y)); }
-                        float streak = noise(float3(length(q - at.xy) * 120, 0, seed)); c = lerp(c, float4(lerp(c.rgb, float3(.09, .095, .09), .7), lerp(.30, c.a, .10 + .35 * smoothstep(.55, .8, streak))), wiped * .92);
+                        float2 q = float2(i.p.x, i.p.y); float wiped = 0, rim = 0, turn = 0; for (int s = 0; s < 2; s++) { float2 o = q - float2(at.x + s * at.z, at.y); float l = length(o * float2(1, 1.25)); float on = smoothstep(at.w, at.w - .012, l) * smoothstep(.10, .14, l) * step(-.01, o.y); if (on > wiped) { wiped = on; turn = l; } rim = max(rim, smoothstep(.030, .004, abs(l - at.w - .008)) * step(0, o.y)); }
+                        float streak = noise(float3(turn * 105, i.p.x * 1.5, seed)), smear = smoothstep(.48, .78, streak) * .55 + .16; c = lerp(c, lerp(float4(.10, .13, .13, .30), float4(.060, .008, .006, .72), smear), wiped * .94);
+                        c = lerp(c, float4(.050, .0045, .0035, .88), rim * smoothstep(.30, .62, noise(float3(q * 24, seed))));      // what the blade pushed aside
                     }
                     continue;
                 }

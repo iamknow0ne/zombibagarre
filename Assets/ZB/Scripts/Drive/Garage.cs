@@ -31,10 +31,13 @@ namespace ZB.Play
         // ---------- the prompt: hooked into Match.Tick, before the shops and the people ----------
         public static bool Tick(float dt)
         {
-            var h = Hero.I; if (!on || !I || !h || !h.Alive || h.Hooking || h.OnRoof) return false; if (h.Riding) { I.nearFor += dt; Run.hint = I.nearFor < 5 || Run.device == "touch" || h.car.stage >= 3 ? "{use} Get out||Descendre" : ""; return true; }
+            var h = Hero.I; if (!on || !I || !h || !h.Alive || h.Hooking || h.OnRoof) return false; if (h.Riding) { I.nearFor += dt; Run.hint = I.nearFor < 5 || Run.device == "touch" || h.car.stage >= 3 ? Key("getout") + " Get out||Descendre" : ""; return true; }
             I.near = null; float best = 1.25f; foreach (var c in Car.all) { if (!c.Runs || c.driven) continue; var o = c.transform.InverseTransformPoint(h.Pos); var half = c.Half; float dx = Mathf.Max(0, Mathf.Abs(o.x) - half.x), dz = Mathf.Max(0, Mathf.Abs(o.z) - half.z), d = Mathf.Sqrt(dx * dx + dz * dz); if (d < best && Mathf.Abs(o.y) < 1.3f) { best = d; I.near = c; } }
-            if (!I.near) return false; I.nearFor = 0; Run.hint = "{use} Drive||Conduire"; if (Controls.Take(Do.Interact, .2f)) { h.Board(I.near); Run.hint = ""; } return true;
+            if (!I.near) return false; I.nearFor = 0; Run.hint = Key("car") + " Drive||Conduire"; if (Controls.Take(Do.Interact, .2f)) { h.Board(I.near); Run.hint = ""; } return true;
         }
+
+        // On touch the prompt is the button, so it carries a picture; elsewhere the key that does it.
+        static string Key(string picture) { return Run.device == "touch" ? "{" + picture + "}" : "{use}"; }
 
         // ---------- parked cars in our bodywork ----------
         public static (Mesh mesh, Material[] mats) Still(string id)
