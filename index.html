@@ -10,6 +10,26 @@
 <meta name="theme-color" content="#0b0d10">
 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script data-hostin-sync defer src="/vitrail/saves/game-v1.js"></script>
+<script>
+(function(){
+ try{
+  if(self!==top||!localStorage.getItem('hostin.cloud.v1'))return
+  const flag='hostin-start:'+location.pathname
+  const until=Number(sessionStorage.getItem(flag))
+  sessionStorage.removeItem(flag)
+  if(until>Date.now())return
+  window.__hostinStart=function(){
+   sessionStorage.setItem(flag,String(Date.now()+30000))
+   location.reload()
+  }
+  sessionStorage.setItem(flag,'0')
+  window.__hostinCheck=true
+  window.__hostinTimeout=setTimeout(window.__hostinStart,15000)
+  document.write('<style>body{background:#090c20;color:#e3efff;font:16px system-ui}</style><body><p style="text-align:center;margin:20vh auto">Cloud · Vérification…</p><template id="hostin-wait">')
+ }catch{}
+})()
+</script>
 <meta name="description" content="Hold a small French town under quarantine through one night. A zombie survival game in your browser, seen from above or over the shoulder.">
 <title>Zombie Bagarre</title>
 <link rel="icon" href="icon.png"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><style>
