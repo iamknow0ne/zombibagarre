@@ -144,6 +144,7 @@ namespace ZB
             feed.Clear(); Controls.feed = null; report = say.ToString(); running = false;
         }
 
+        static void Aim(float yaw) { var d = Geo.FromYaw(yaw); var f = Cams.Forward; feed.aim = new Vector2(Vector3.Dot(d, new Vector3(f.z, 0, -f.x)), Vector3.Dot(d, f)); GameDev.Turn(yaw); }
         // The launcher itself: not there, found, bought, what waits on the roofs, and the second use on each kind.
         public static string Finds(float x, float z, float yaw) { Game.I.StartCoroutine(FindsRun(x, z, yaw)); return "running"; }
         static IEnumerator FindsRun(float x, float z, float yaw)
@@ -151,12 +152,12 @@ namespace ZB
             running = true; say.Clear(); feed = new Feed { alone = true, device = "gamepad" }; Controls.feed = feed; int had = Progress.CountOf("launcher"); Progress.SetCount("launcher", 0); Rooftops.on = true; Launcher.lent = false; GameDev.Quiet(); GameDev.god = true; GameDev.View("top"); var h = Hero.I;
             GameDev.At(x, z, yaw); GameDev.Turn(yaw); yield return new WaitForSeconds(.6f); Check("nothing to throw without it", !h.hookReady && !Launcher.Owned); Check("it is for sale", Folk.Wares("mara").Exists(o => o.title == "ware.hook"));
             Supplies.Clear(); Supplies.Crates(1); if (Supplies.NearestCrate(h.Pos, out var box)) { h.Place(box + Vector3.right); yield return new WaitForSeconds(.3f); feed.Hold(Do.Interact, true); yield return new WaitForSeconds(1.2f); feed.Clear(); } Check("the first crate holds it", Launcher.Owned); Check("no longer for sale", !Folk.Wares("mara").Exists(o => o.title == "ware.hook"));
-            GameDev.At(x, z, yaw); GameDev.Turn(yaw); yield return new WaitForSeconds(.6f); Check("now there is something to bite", h.hookReady); Supplies.Clear(); int found = 0; string where = ""; for (int i = 0; i < 6; i++) { Supplies.Clear(); Supplies.RoofCrate(); if (Supplies.NearestCrate(h.Pos, out box)) { found++; where += " " + box.ToString("0") + "+" + Rooftops.Above(box).ToString("0"); } yield return null; } Line("crates on roofs " + found + " of 6:" + where);
+            GameDev.At(x, z, yaw); Aim(yaw); yield return new WaitForSeconds(.6f); Check("now there is something to bite", h.hookReady); Supplies.Clear(); int found = 0; string where = ""; for (int i = 0; i < 6; i++) { Supplies.Clear(); Supplies.RoofCrate(); if (Supplies.NearestCrate(h.Pos, out box)) { found++; where += " " + box.ToString("0") + "+" + Rooftops.Above(box).ToString("0"); } yield return null; } Line("crates on roofs " + found + " of 6:" + where);
             string calls = ""; for (int i = 0; i < 6; i++) { string c = Street.Force(i % 2 == 0 ? "cache" : "relay"); calls += " | " + c; yield return null; } Line("calls" + calls); Street.Force("");
             foreach (var kind in new[] { "walker", "runner", "spitter", "armored", "brute" })
             {
                 GameDev.Quiet(); GameDev.At(12, 6, 90); yield return new WaitForSeconds(.5f); var p = h.Pos + Vector3.right * 8; if (!Nav.Sample(p, out p, 3)) continue; var f = Horde.Spawn(kind, p, 3); if (!f) continue; f.Wake(); float t = 0; while (f.mind == Foe.Mind.Rise && t < 5) { t += Time.deltaTime; yield return null; }
-                GameDev.Turn(Geo.Yaw(Geo.FlatDir(h.Pos, f.Pos, Vector3.right))); h.hookNone = true; yield return null; float d = Geo.FlatDistance(h.Pos, f.Pos); feed.Hold(Do.Hook, true); yield return null; yield return null; feed.Clear(); yield return new WaitForSeconds(.9f); h.hookNone = false; Line("pull " + kind.PadRight(8) + " from " + d.ToString("0.0") + " m to " + Geo.FlatDistance(h.Pos, f.Pos).ToString("0.0") + " m, " + f.mind + (f.Plated ? ", plated" : ""));
+                Aim(Geo.Yaw(Geo.FlatDir(h.Pos, f.Pos, Vector3.right))); h.hookNone = true; yield return new WaitForSeconds(.2f); Aim(Geo.Yaw(Geo.FlatDir(h.Pos, f.Pos, Vector3.right))); yield return null; float d = Geo.FlatDistance(h.Pos, f.Pos); feed.Hold(Do.Hook, true); yield return null; yield return null; feed.Clear(); yield return new WaitForSeconds(.9f); h.hookNone = false; Line("pull " + kind.PadRight(8) + " from " + d.ToString("0.0") + " m to " + Geo.FlatDistance(h.Pos, f.Pos).ToString("0.0") + " m, " + f.mind + (f.Plated ? ", plated" : ""));
             }
             GameDev.Quiet(); Progress.SetCount("launcher", had); feed.Clear(); Controls.feed = null; report = say.ToString(); running = false;
         }

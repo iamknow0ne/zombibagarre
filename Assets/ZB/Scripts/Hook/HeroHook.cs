@@ -9,12 +9,13 @@ namespace ZB.Play
         const float LineSpeed = 75, PullSpeed = 14.5f, HopTime = .30f, SafeDrop = 4.2f;
         public Anchor hookAt; public bool hookReady { get; private set; }                                // what the interface marks
         public bool Hooking => move == Move.Hook; public bool OnRoof { get; private set; }
+        public bool Reeling => move == Move.Hook && hookPart == 1; public float Reeled => hookGone / Mathf.Max(1, Vector3.Distance(hookFrom, hookBrink)); public bool Sliding { get; private set; }      // for the sound
         float hookT, hookWait, hookGone, seekIn, airTop, sinkFrom; int hookPart; Vector3 hookFrom, hookBrink, hopFrom; House under, sinking; RaycastHit footing; HookLine rope; Tell hookMark; static readonly object hookKey = new object();
 
         // ---------- each frame, before the feet ----------
         void Heights(float dt)
         {
-            if (!Rooftops.on) return; hookWait -= dt; unseated -= dt; rope ??= new HookLine(); under = null; OnRoof = false;
+            if (!Rooftops.on) return; hookWait -= dt; unseated -= dt; rope ??= new HookLine(); under = null; OnRoof = Sliding = false;
             if (Physics.Raycast(Pos + Vector3.up * .5f, Vector3.down, out footing, 1.6f, Layer.Solid, QueryTriggerInteraction.Ignore)) { under = footing.collider.GetComponent<House>(); OnRoof = under || Rooftops.Above(Pos) > 1.9f; }
             if (move == Move.Hook) { Mark(false, false); if (Controls.Down(Do.Hook) && hookPart == 1) LetGo(true); return; }
             if (sinking || under && under.Fallen) Sink(dt);
@@ -39,7 +40,7 @@ namespace ZB.Play
         void ThrowHook()
         {
             CancelSwing(); StopPreview(); throwing = false; foreach (var g in hands) if (g != null) StopReload(g); move = Move.Hook; hookPart = 0; hookT = 0; velocity = Vector3.zero; facing = hookAt.dir; hookReady = false;
-            hookFrom = Pos; hookBrink = Rooftops.Brink(hookAt); rope.Out(this, hookAt.at); Ev.Swing("spear", Chest, .5f); rumble.Play(.2f, .5f, 90); GameDev.Began("hook");
+            hookFrom = Pos; hookBrink = Rooftops.Brink(hookAt); rope.Out(this, hookAt.at); Ev.Cue("hook_launch", Chest, 1); Ev.Cue("hook_line", Chest, .8f); rumble.Play(.2f, .5f, 90); GameDev.Began("hook");
         }
         void Reel(float dt)
         {
@@ -47,23 +48,23 @@ namespace ZB.Play
             if (hookPart == 0)
             {
                 float u = hookT * LineSpeed / Mathf.Max(1, hookAt.length); rope.Fly(Mathf.Clamp01(u)); if (!feet.isGrounded) { fall -= 22 * dt; feet.Move(Vector3.up * fall * dt); hookFrom = Pos; } if (u < 1) return;
-                hookPart = 1; hookT = 0; hookGone = 0; hookFrom = Pos; feet.enabled = false; rope.Bite(); Ev.Impact(hookAt.at, -hookAt.dir, hookAt.dir, Surf.Metal, Dmg.Blunt); rumble.Play(.5f, .3f, 120); return;
+                hookPart = 1; hookT = 0; hookGone = 0; hookFrom = Pos; feet.enabled = false; rope.Bite(); Ev.Cue(hookAt.house ? "hook_bite_stone" : "hook_bite_metal", hookAt.at, 1); Ev.Impact(hookAt.at, -hookAt.dir, hookAt.dir, Surf.Metal, Dmg.Blunt); rumble.Play(.5f, .3f, 120); return;
             }
             if (hookPart == 1)
             {
                 float far = Vector3.Distance(hookFrom, hookBrink), v = PullSpeed * Mathf.Clamp01(.25f + hookT / .14f); var dir = (hookBrink - hookFrom) / Mathf.Max(.01f, far); float step = Mathf.Min(v * dt, far - hookGone);
                 if (step > 0 && Physics.CapsuleCast(Pos + Vector3.up * .55f, Pos + Vector3.up * 1.5f, .22f, dir, out var h, step + .02f, Layer.Solid, QueryTriggerInteraction.Ignore) && h.collider != hookAt.on) { Rooftops.stoppedBy = h.collider.name + " at " + h.point.ToString("0.0") + " after " + hookGone.ToString("0.0") + " m"; LetGo(false); return; }      // something came into the way
                 hookGone += step; velocity = dir * v; transform.position = hookFrom + dir * hookGone; rope.Pull(); if (hookGone < far - .01f) return;
-                hookPart = 2; hookT = 0; hopFrom = Pos; rope.In(); return;
+                hookPart = 2; hookT = 0; hopFrom = Pos; rope.In(); Ev.Cue("hook_release", Chest, .9f); return;
             }
             float k = Mathf.Clamp01(hookT / HopTime); var p = Vector3.Lerp(hopFrom, hookAt.land, k); p.y += .42f * Mathf.Sin(Mathf.PI * k); velocity = Geo.Flat(hookAt.land - hopFrom) / HopTime; transform.position = p; if (k < 1) return;
             transform.position = hookAt.land + Vector3.up * .04f; feet.enabled = true; move = Move.Free; fall = -3; airTop = Pos.y; velocity = Controls.move.sqrMagnitude > .04f ? Cams.Flatten(Controls.move) * stats.speed * .7f : Vector3.zero; hookWait = .5f; Physics.SyncTransforms();
-            body.Land(1); Cams.Landed(.7f); Ev.Step(Town.I.SurfaceAt(Pos), Pos, 1); rumble.Play(.5f, .2f, 90); GameDev.Ended("hook");
+            body.Land(1); Ev.Cue("land_tiles", Pos, .9f); Cams.Landed(.7f); Ev.Step(Town.I.SurfaceAt(Pos), Pos, 1); rumble.Play(.5f, .2f, 90); GameDev.Ended("hook");
         }
         // Let go, by choice or because the anchor is no more: the way already gone carries on for a moment.
         void LetGo(bool chosen)
         {
-            var v = hookPart == 1 ? velocity : Vector3.zero; rope.In(); move = Move.Free; feet.enabled = true; Physics.SyncTransforms(); airTop = Pos.y; fall = Mathf.Clamp(v.y * .45f, -3, 6); velocity = Vector3.ClampMagnitude(Geo.Flat(v), 8); hookWait = chosen ? .35f : .6f; GameDev.Ended("hook"); if (!chosen) Cams.Bump(Pos, 3, .3f);
+            var v = hookPart == 1 ? velocity : Vector3.zero; rope.In(); Ev.Cue("hook_release", Chest, .9f); move = Move.Free; feet.enabled = true; Physics.SyncTransforms(); airTop = Pos.y; fall = Mathf.Clamp(v.y * .45f, -3, 6); velocity = Vector3.ClampMagnitude(Geo.Flat(v), 8); hookWait = chosen ? .35f : .6f; GameDev.Ended("hook"); if (!chosen) Cams.Bump(Pos, 3, .3f);
         }
 
         // ---------- edges ----------
@@ -88,7 +89,7 @@ namespace ZB.Play
         void Air()
         {
             if (!Rooftops.on) return; if (!feet.isGrounded) { airTop = Mathf.Max(airTop, Pos.y); return; }
-            float drop = airTop - Pos.y; airTop = Pos.y; if (drop < 1.6f) return; body.Land(Mathf.Clamp01(drop / 5)); Cams.Landed(Mathf.Clamp(drop * .22f, .4f, 1.6f)); Ev.Step(Town.I.SurfaceAt(Pos), Pos, 1); rumble.Play(.7f, .3f, 130); if (drop < SafeDrop) return;
+            float drop = airTop - Pos.y; airTop = Pos.y; if (drop < 1.6f) return; body.Land(Mathf.Clamp01(drop / 5)); if (OnRoof) Ev.Cue("land_tiles", Pos, 1); Cams.Landed(Mathf.Clamp(drop * .22f, .4f, 1.6f)); Ev.Step(Town.I.SurfaceAt(Pos), Pos, 1); rumble.Play(.7f, .3f, 130); if (drop < SafeDrop) return;
             bool rolls = Controls.Take(Do.Dodge, .35f); float hurt = (drop - SafeDrop) * (rolls ? 2.5f : 6.5f); if (rolls) StartDodge(); else { staggerFor = .35f; velocity *= .3f; }
             Seep(hurt / Mathf.Max(.1f, Difficulty.Now.damage), Dmg.Blunt);
         }
@@ -97,7 +98,7 @@ namespace ZB.Play
         Vector3 Slates(Vector3 v)
         {
             if (!OnRoof || footing.normal.y > Rooftops.Slippery || footing.normal.y < .3f || !feet.isGrounded) return v; var down = Geo.Flat(footing.normal).normalized; float up = -Vector3.Dot(v, down); if (up > 0) v += down * up * .45f;
-            if (Controls.move.sqrMagnitude < .04f) { var slip = down * 1.5f; if (Held(slip)) v = Vector3.MoveTowards(v, slip, .5f); } return v;
+            if (Controls.move.sqrMagnitude < .04f) { var slip = down * 1.5f; if (Held(slip)) { v = Vector3.MoveTowards(v, slip, .5f); Sliding = true; } } return v;
         }
         // A push that nobody can stand against: over the edge with him.
         public void Shaken(float seconds) { if (!Alive || Untouchable) return; staggerFor = Mathf.Max(staggerFor, seconds); Cams.Bump(Pos, 4, .45f); }

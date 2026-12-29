@@ -39,7 +39,7 @@ namespace ZB.Play
                 if (!f.Alive || f.High || f.kind.boss || f.mind == Foe.Mind.Rise || f.mind == Foe.Mind.Climb) continue; float d = Geo.FlatDistance(f.Pos, Pos); if (d < 2.6f || d > 13 || Mathf.Abs(f.Pos.y - Pos.y) > 6) continue;
                 float off = Vector3.Angle(way, Geo.FlatDir(Pos, f.Pos, way)); if (off > 9 || off + d * .3f > least || !Geo.Clear(Chest, f.Chest)) continue; least = off + d * .3f; best = f;
             }
-            if (!best) return false; caught = best; caughtT = 0; facing = Geo.FlatDir(Pos, best.Pos, facing); hookWait = 2.2f; rope.Out(this, best.Chest); Ev.Swing("spear", Chest, .5f); rumble.Play(.2f, .5f, 90); body.Act("interact"); return true;
+            if (!best) return false; caught = best; caughtT = 0; facing = Geo.FlatDir(Pos, best.Pos, facing); hookWait = 2.2f; rope.Out(this, best.Chest); Ev.Cue("hook_launch", Chest, 1); rumble.Play(.2f, .5f, 90); body.Act("interact"); return true;
         }
         void Snatching(float dt)
         {
