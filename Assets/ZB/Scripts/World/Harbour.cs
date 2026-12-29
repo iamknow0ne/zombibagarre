@@ -41,7 +41,9 @@ namespace ZB
         void OnTriggerExit(Collider c) { var r = c.attachedRigidbody; if (r && sunk.TryGetValue(r, out var d)) { r.linearDamping = d.Item1; r.angularDamping = d.Item2; sunk.Remove(r); } }
         void Splash(Vector3 p, Vector3 v, int n) { p.y = plan.water + .02f; for (int i = 0; i < n; i++) { var o = UnityEngine.Random.insideUnitCircle * .16f * n; Ev.Impact(p + new Vector3(o.x, 0, o.y), Vector3.up, v, Surf.Water, Dmg.Blunt); } }
         // A grenade rings like metal wherever it lands; here it has to splash.
-        void Struck(Vector3 p, Vector3 n, Vector3 d, Surf s, Dmg t) { if ((s == Surf.Metal || s == Surf.Water) && t == Dmg.Blunt && p.y < plan.water + .2f && town.SeaAt(p)) Splash(p, d, 2); }
+        // Something thrown went in. (Splash raises Ev.Impact on water itself: never answer that one here.)
+        public static void Sank(Vector3 p, Vector3 v) { if (I) I.Splash(p, v, 3); }
+        void Struck(Vector3 p, Vector3 n, Vector3 d, Surf s, Dmg t) { if (s == Surf.Metal && t == Dmg.Blunt && p.y < plan.water + .2f && town.SeaAt(p)) Splash(p, d, 2); }
         void Blown(Vector3 p, float r, Dmg t) { if (p.y > plan.water + 2.2f || !town.SeaAt(p)) return; for (int i = 0; i < 5; i++) { var o = UnityEngine.Random.insideUnitCircle * r * .5f; Splash(p + new Vector3(o.x, 0, o.y), Vector3.down * 6, 2); } }
 
         // ---------------------------------------------------------------- once everything stands

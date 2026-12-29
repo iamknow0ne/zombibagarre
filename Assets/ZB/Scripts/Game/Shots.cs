@@ -201,7 +201,7 @@ namespace ZB.Play
             {
                 float t = Mathf.Min(left, 1 / 60f); if (f.rests && f.vel == Vector3.zero) break;
                 if (!StepThrown(ref f.pos, ref f.vel, t, out var r)) continue;
-                if (Harbour.Sea(r.point)) { Ev.Impact(r.point, Vector3.up, f.vel, Surf.Water, Dmg.Blunt); return true; }      // gone, and its fuse with it
+                if (Harbour.Sea(r.point)) { Harbour.Sank(r.point, f.vel); return true; }      // gone, and its fuse with it
                 if (f.thrown.shatters) { Ev.Impact(r.point, r.normal, f.vel, Surf.Glass, Dmg.Fire); Explode(f.thrown, f.pos, f.damage); return true; }
                 if (f.age > .1f) Ev.Impact(r.point, r.normal, f.vel, Surf.Metal, Dmg.Blunt); f.rests = true;
             }

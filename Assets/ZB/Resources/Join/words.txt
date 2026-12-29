@@ -328,3 +328,4 @@ q.port-lamp	Those who missed the boat	Ceux qui ont raté le bateau
 q.port-lamp.t	Two people are still waiting with their luggage. Bring them to me.	Deux personnes attendent encore avec leurs bagages. Amenez-les-moi.
 q.port-dredger	The cable in the water	Le câble dans l’eau
 q.port-dredger.t	Something went down in a cage and came back up wearing it. Bring down the Dredger.	Quelque chose est descendu dans une cage et l’a remontée sur son dos. Abattez la Drague.
+end.won.line.port-des-cendres	The water has closed again. Whoever still has a boat may leave.	L’eau s’est refermée. Ceux qui ont encore un bateau peuvent partir.

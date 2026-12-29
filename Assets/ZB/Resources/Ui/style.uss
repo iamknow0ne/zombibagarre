@@ -338,7 +338,7 @@
 .death-stamp { left: 34%; top: 60%; width: 330px; height: 110px; }
 .victorypage { align-items: center; justify-content: center; }
 .lifted { width: 660px; height: 930px; padding: 84px 86px 70px 86px; justify-content: space-between; }
-.lifted-head { -unity-font-definition: resource("Ui/Fonts/affiche"); font-size: 104px; color: var(--ink); -unity-text-align: middle-center; white-space: normal; margin-top: 14px; }
+.lifted-head { -unity-font-definition: resource("Ui/Fonts/affiche"); font-size: 90px; color: var(--ink); -unity-text-align: middle-center; white-space: normal; margin-top: 14px; }
 .lifted-stamp { left: 40px; top: 55%; width: 350px; height: 88px; rotate: -7deg; }
 
 /* ---------- HUD ---------- */
@@ -799,6 +799,8 @@
 .phone .pausepage .menu-item { width: 164px; }
 .phone .pausepage .menu-word { font-size: 25px; white-space: normal; }
 
+.phone .withtown .order-perk, .phone .withtown .order-gun { display: none; }
+.phone .withtown .order-note-tall { display: none; }
 /* ---------- portrait ---------- */
 .tall .title-shade { left: -14px; right: -14px; top: auto; bottom: -10px; width: auto; height: 74%; }
 .tall .title-left { left: 0; right: 0; top: 14px; align-items: center; justify-content: space-between; bottom: 18px; }
@@ -896,6 +898,8 @@
 .tall .mapslip .skill-name { font-size: 22px; }
 .tall .mapslip { width: auto; flex-grow: 1; flex-shrink: 0; min-height: 222px; padding: 22px 26px 18px 26px; }
 .tall .task { margin-top: 2px; }
+
+.tall .withtown .order-perk, .tall .withtown .order-gun, .tall .withtown .order-note-tall { display: flex; }
 
 /* very wide screens: keep the paperwork within arm's reach */
 .wide .page { padding-left: 200px; padding-right: 200px; }

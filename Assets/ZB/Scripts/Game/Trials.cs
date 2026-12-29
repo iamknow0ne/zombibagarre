@@ -20,6 +20,11 @@ namespace ZB
         }
 
         // For stills: the card page and the end of the hero, at once.
+        // Any page of the menu, for stills: play, survivor, arsenal, outfit.
+        public static string Menu(string p) { Ui.UiRoot.I.Push(p == "play" ? new Ui.PlayPage() : p == "outfit" ? new Ui.OutfitPage() : p == "dossier" ? new Ui.DossierPage() : (Ui.Page)new Ui.SurvivorPage()); return p; }
+        public static string Lob(string id) { Shots.Throw(id, Hero.I.Pos + Vector3.up * 1.5f, new Vector3(0, 6, 22)); return id; }       // straight out to sea at the harbour
+        public static string Win() { Match.Won(); return Run.phase; }
+        public static string Quit() { Cmd.Quit(); return Run.phase; }
         public static string Pause() { Cmd.Pause(); return Run.phase; }
         public static string Greet(string who) { if (System.Array.IndexOf(Folk.Ids, who) >= 0) Folk.Meet(who); return who; }
         public static string Page(string p) { if (p == "none") Cmd.Resume(); else Game.I.OpenPage(p); return Run.phase; }
@@ -90,7 +95,7 @@ namespace ZB
         {
             running = true; say.Clear(); Bot.on = false; feed = new Feed { alone = true, device = "gamepad" }; Controls.feed = feed; GameDev.Start(); yield return null; GameDev.god = true; Match.Give("damage"); GameDev.Jump(8); yield return new WaitForSeconds(4);
             for (float t = 0; t < 90 && !Match.extracting; t += Time.deltaTime) { Slay(); yield return null; } Check("wave 8 cleared, exit opens", Match.extracting && Run.kills > 20 && Run.boss == null);
-            Hero.I.Place(Match.exit); yield return Wait(8, "won"); Check("extraction leads to victory", Run.phase == "won"); int score = Run.score;
+            Hero.I.Place(Match.exit); yield return Wait(8, "won"); Check("extraction leads to victory", Run.phase == "won"); if (Town.I.id == "saint-roch") Check("the next town is open", Campaign.Opened("port-des-cendres") && Campaign.Next?.id == "port-des-cendres"); int score = Run.score;
             Cmd.Resume(); yield return Wait(2, "cards"); Check("endless offers cards", Run.phase == "cards" && Run.offer.Count == 3); int had = Run.owned.Count; Run.Pick(-1); Run.Pick(0); yield return null; Check("card taken, play resumes", Run.phase == "play" && Run.owned.Count == had + 1 && Run.offer.Count == 0);
             Run.lull = .2f; yield return new WaitForSeconds(4); Check("wave 9 runs", Run.wave == 9 && Waves.Fighting && Horde.alive.Count > 0 && Run.score >= score); for (float t = 0; t < 120 && Waves.Fighting; t += Time.deltaTime) { Slay(); yield return null; } yield return Wait(6, "cards"); Check("endless goes on: cards, no exit", Run.phase == "cards" && !Match.extracting); Run.Pick(1); yield return null;
             Cmd.Pause(); yield return null; Check("pause stops time", Run.phase == "pause" && Time.timeScale == 0); Cmd.Resume(); yield return null; Check("resume", Run.phase == "play");

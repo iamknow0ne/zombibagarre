@@ -98,7 +98,7 @@ namespace ZB.Ui
         VisualElement again; protected override VisualElement FirstChoice => again;
         protected override void Build(VisualElement top)
         {
-            var n = Kit.Pic(top, UiRoot.Phone && !UiRoot.Tall ? "Art/sheet_wide" : "Art/sheet", "lifted"); var a = Kit.Div(n, "lifted-a"); Kit.Text(a, Txt.T("notice.sub"), "notice-sub"); Kit.Text(a, Txt.T("end.won"), "lifted-head"); Kit.Div(a, "rule"); Kit.Text(a, Here(Txt.T("end.won.line")), "notice-body"); Kit.Text(a, Txt.T("notice.sign"), "notice-sign");
+            var n = Kit.Pic(top, UiRoot.Phone && !UiRoot.Tall ? "Art/sheet_wide" : "Art/sheet", "lifted"); var a = Kit.Div(n, "lifted-a"); Kit.Text(a, Here(Txt.T("notice.sub")), "notice-sub"); Kit.Text(a, Txt.T("end.won"), "lifted-head"); Kit.Div(a, "rule"); Kit.Text(a, Here(Txt.T(Town.I && Txt.Has("end.won.line." + Town.I.id) ? "end.won.line." + Town.I.id : "end.won.line")), "notice-body"); Kit.Text(a, Txt.T("notice.sign"), "notice-sign");
             var b = Kit.Div(n, "lifted-b"); EndParts.Summary(b); var row = Kit.Div(b, "death-row"); var onward = Play.Campaign.Next; if (onward != null) again = Parts.InkButton(row, Txt.T("end.onward", Txt.T("town." + onward.id)), () => { Progress.P.town = onward.id; Progress.Save(); Cmd.Start(Run.hero, Progress.P.weapon); }); var home = Parts.InkButton(row, Txt.T("end.home"), () => Cmd.Quit()); if (onward == null) again = home; Parts.InkButton(row, Txt.T("end.again"), () => Cmd.Restart()); Kit.Pic(n, "Art/stamp_post_" + (Txt.French ? "fr" : "en"), "stamp lifted-stamp");
         }
         public override void Back() { }

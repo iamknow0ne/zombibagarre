@@ -89,7 +89,11 @@ namespace ZB.Play
         static void Extract(float dt)
         {
             bool there = Geo.FlatDistance(Hero.I.Pos, exit) < 3; extraction = Mathf.Clamp01(extraction + (there ? dt / 4 : -dt / 8)); Run.hint = there ? "Extracting " + Mathf.RoundToInt(extraction * 100) + "%" : "Extraction: " + Mathf.RoundToInt(Geo.FlatDistance(Hero.I.Pos, exit)) + " m";
-            if (extraction < 1) return; CloseExit(); Run.score += 5000 + Mathf.RoundToInt(Hero.I.health * 10); Progress.P.wins++; Progress.GainCoins(250); Progress.GainXp(300); Record(); Campaign.Left(); Game.I.Enter("won");
+            if (extraction >= 1) Won();
+        }
+        public static void Won()
+        {
+            CloseExit(); Run.score += 5000 + Mathf.RoundToInt(Hero.I.health * 10); Progress.P.wins++; Progress.GainCoins(250); Progress.GainXp(300); Record(); Campaign.Left(); Game.I.Enter("won");
         }
         static void CloseExit() { extracting = false; Run.hint = ""; if (mark != null) mark.live = false; mark = null; if (beacon) Object.Destroy(beacon); }
         // From the victory screen: stay in town, for as long as it lasts.
