@@ -14,7 +14,10 @@ namespace ZB
     {
         static string Plan { get { var a = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(a, "-zbtrial"); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; } }
         public static readonly bool Asked = Plan != null; static readonly Feed feed = new Feed { alone = true, device = "gamepad" };
-        static string Dir => Application.persistentDataPath + "/bot/";
+        static string Dir => Application.isEditor ? "Captures/trials/" : Application.persistentDataPath + "/bot/"; static string plan;
+        // The same from the tool bridge of an editor, where words are told apart by blanks: DriveTrials.Try("circle_saint-roch_3,boss_saint-roch_saloon").
+        public static string Try(string what) { plan = what.Replace(',', ';').Replace('_', ' '); new GameObject("drive trials").AddComponent<DriveTrials>(); return plan; }
+        public static string Said() { return File.Exists(Dir + "trials.txt") ? File.ReadAllText(Dir + "trials.txt") : ""; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() { if (!Asked) return; var g = new GameObject("drive trials"); DontDestroyOnLoad(g); g.AddComponent<DriveTrials>(); }
@@ -22,14 +25,15 @@ namespace ZB
         static void Say(string s) { Debug.Log("TRIAL " + s); File.AppendAllText(Dir + "trials.txt", s + "\n"); }
         IEnumerator Start()
         {
-            Directory.CreateDirectory(Dir); File.WriteAllText(Dir + "trials.txt", ""); Garage.on = true; GameDev.deaf = true; while (!Game.Ready) yield return null; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; GameDev.Times(); yield return new WaitForSeconds(2);
-            foreach (var one in Plan.Split(';'))
+            plan ??= Plan; Directory.CreateDirectory(Dir); File.WriteAllText(Dir + "trials.txt", ""); Garage.on = true; GameDev.deaf = true; while (!Game.Ready) yield return null; if (!Application.isEditor) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; } GameDev.Times(); yield return new WaitForSeconds(2);
+            foreach (var one in plan.Split(';'))
             {
                 var p = one.Trim().Split(' '); if (p.Length < 2) continue; yield return Night(p[1]); if (!Hero.I) { Say(one + ": the night did not begin"); continue; }
                 if (p[0] == "lap") yield return Lap(p); else if (p[0] == "circle") yield return Circle(p[1], int.Parse(p[2])); else if (p[0] == "boss") yield return Against(p[1], p.Length > 2 ? p[2] : "saloon");
             }
-            Say("done"); yield return null; Application.Quit();
+            Say("done"); yield return null; if (Application.isEditor) Destroy(gameObject); else Application.Quit();
         }
+        void LateUpdate() { if (Application.isEditor) Application.targetFrameRate = 60; }        // the world's test bridge holds an idle editor at six
         static IEnumerator Night(string town)
         {
             Controls.feed = feed; feed.Clear(); if (Run.phase != "menu") { Cmd.Quit(); yield return null; } GameDev.Go(town); for (float t = 0; t < 90 && !(Run.phase == "play" && Hero.I && Town.I && Town.I.id == town); t += Time.unscaledDeltaTime) yield return null; GameDev.god = false; yield return new WaitForSeconds(1);
@@ -84,7 +88,7 @@ namespace ZB
             {
                 clock += Time.deltaTime; if (!h || !h.Alive) { end = "the driver died"; break; } if (!h.Riding) { end = c && c.wrecked ? "the car was destroyed" : "the driver was out of it"; break; } if (!boss || !boss.Alive) { end = "the boss is DEAD"; break; }
                 feed.Clear(); if (c.fuel <= 0) { end = "out of fuel"; break; } bool clear = Geo.Clear(c.Pos + Vector3.up, boss.Pos + Vector3.up); float d = Geo.FlatDistance(c.Pos, boss.Pos); Push(Geo.FlatDir(c.Pos, clear ? boss.Pos : Along(c.Pos, boss.Pos, .8f), c.Heading)); top = Mathf.Max(top, c.velocity.magnitude); bool touch = d < c.Half.z + boss.kind.radius + .5f; if (touch && !was) rams++; was = touch;
-                if (Vector3.Dot(c.velocity, c.Heading) < -5) thrown += Time.deltaTime; if (lastCar - c.health > 45 && notes.Count < 8) notes.Add(clock.ToString("0") + "s car -" + (lastCar - c.health).ToString("0") + " boss -" + (lastBoss - boss.health).ToString("0")); if (clock - hurtAt > .5f) { hurtAt = clock; lastCar = c.health; lastBoss = boss.health; }
+                if (Vector3.Dot(c.velocity, c.Heading) < -5) thrown += Time.deltaTime; if (lastCar - c.health > 45 && notes.Count < 10) { notes.Add(clock.ToString("0") + "s car -" + (lastCar - c.health).ToString("0") + " boss -" + (lastBoss - boss.health).ToString("0")); lastCar = c.health; lastBoss = boss.health; } if (clock - hurtAt > .5f) { hurtAt = clock; lastCar = c.health; lastBoss = boss.health; }
                 if (rams == 2 && thrown >= 0 && touch) ScreenCapture.CaptureScreenshot(Dir + "boss_" + town + "_" + id + ".png"); yield return null;
             }
             feed.Clear(); Say("boss " + town + " " + id + ": " + end + " after " + clock.ToString("0") + " s, " + rams + " meetings, top " + top.ToString("0") + " m/s, car " + (c ? (int)c.health : 0) + " of " + (int)full + ", boss " + (boss ? (int)boss.health : 0) + " of " + (int)whole + ", hero " + (h ? (int)h.health : 0) + " of " + (int)hero + "; " + string.Join(", ", notes));
