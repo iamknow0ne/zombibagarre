@@ -38,12 +38,12 @@ namespace ZB.Play
         }
         static void Start(string what)
         {
-            if (what == "" || !Place(18, 62, out spot) && !Place(12, 95, out spot)) return; kind = last = what; held = holdFor = 0; taken = false; left = what == "hunt" ? 999 : what == "rescue" ? 100 : 75;
-            if (what == "cache") { thing = Supplies.Look("crate"); thing.transform.position = spot; lamp = Supplies.Beacon(spot, new Color(1, .25f, .15f), 8); for (int i = 0; i < 4; i++) Waves.Call(i % 3 == 2 ? "runner" : "walker", spot + Geo.FromYaw(i * 90) * 5); }
+            if (what == "" || !Place(18, 62, out spot) && !Place(12, 95, out spot)) return; bool up = Launcher.Roofs && (what == "cache" || what == "relay") && Rng.Chance(.45f) && Launcher.Spot(spot, out var roof) && (spot = roof) == roof; kind = last = what; held = holdFor = 0; taken = false; left = what == "hunt" ? 999 : what == "rescue" ? 100 : 75;
+            if (what == "cache") { thing = Supplies.Look("crate"); thing.transform.position = spot; lamp = Supplies.Beacon(spot, new Color(1, .25f, .15f), 8); for (int i = 0; i < 4; i++) { var by = spot + Geo.FromYaw(i * 90) * (up ? 8 : 5); if (up) by.y = Town.I.Height(by); Waves.Call(i % 3 == 2 ? "runner" : "walker", by); } }
             if (what == "relay") { thing = Supplies.Look("shock"); if (!thing) thing = Supplies.Look("crate"); thing.transform.position = spot; lamp = Supplies.Beacon(spot, new Color(.5f, .8f, 1), 8); ring = Tells.Mark(key, 4, new Color(.35f, .6f, .75f)); ring.at = spot; }
             if (what == "hunt") { string who = Run.wave < 5 ? "armored" : "brute"; marked = Horde.Spawn(who, spot, (1 + Run.wave * .085f) * Difficulty.Now.health * (who == "brute" ? 2.2f : 3)); if (!marked) { kind = ""; return; } Run.foesTotal++; marked.body.transform.localScale *= 1.12f; marked.marked = true; marked.Wake(); }
             if (what == "rescue") { guest = Civil.Make(spot); if (!guest) { kind = ""; return; } lamp = Supplies.Beacon(spot, new Color(1, .7f, .35f), 8); }
-            Ev.Note("event." + what, "event." + what + ".t"); Ev.Ui("alarm"); Refresh();
+            Ev.Note("event." + what, "event." + what + (up ? ".up" : ".t")); Ev.Ui("alarm"); Refresh();
         }
         static void End() { kind = ""; if (thing) Object.Destroy(thing); if (lamp) Object.Destroy(lamp); if (guest) Object.Destroy(guest.gameObject); if (ring != null) ring.live = false; thing = lamp = null; guest = null; ring = null; if (marked) marked.marked = false; marked = null; Refresh(); }
         static void Won(int coins, int xp)

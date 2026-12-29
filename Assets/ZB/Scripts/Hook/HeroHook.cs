@@ -18,11 +18,11 @@ namespace ZB.Play
             if (Physics.Raycast(Pos + Vector3.up * .5f, Vector3.down, out footing, 1.6f, Layer.Solid, QueryTriggerInteraction.Ignore)) { under = footing.collider.GetComponent<House>(); OnRoof = under || Rooftops.Above(Pos) > 1.9f; }
             if (move == Move.Hook) { Mark(false, false); if (Controls.Down(Do.Hook) && hookPart == 1) LetGo(true); return; }
             if (sinking || under && under.Fallen) Sink(dt);
-            if ((seekIn -= dt) <= 0) { seekIn = .09f; hookReady = move == Move.Free && hookWait <= 0 && !sinking && (Run.view == View.Top ? Rooftops.Find(Pos, HookWay(), out hookAt) : Rooftops.Find(Pos, Cams.Sight(), out hookAt)); }
-            if (hookReady && !hookAt.Good) hookReady = false; Mark(hookReady, !hookReady && move == Move.Free && hookWait <= 0 && !sinking && Rooftops.No);
+            if ((seekIn -= dt) <= 0) { seekIn = .09f; hookReady = Launcher.Owned && move == Move.Free && hookWait <= 0 && !sinking && (Run.view == View.Top ? Rooftops.Find(Pos, HookWay(), out hookAt) : Rooftops.Find(Pos, Cams.Sight(), out hookAt)); }
+            if (hookReady && !hookAt.Good || hookNone) hookReady = false; Mark(hookReady, !hookReady && Launcher.Owned && move == Move.Free && hookWait <= 0 && !sinking && Rooftops.No); Snatching(dt);
             // On a pad every button is taken: the one that opens and takes also throws the hook when there is nothing to open.
-            bool ask = Controls.Down(Do.Hook) || Run.device == "gamepad" && string.IsNullOrEmpty(Run.hint) && Controls.Down(Do.Interact); if (!ask || move != Move.Free || staggerFor > 0) return;
-            if (hookReady && Rooftops.Clear(Pos, hookAt)) ThrowHook(); else if (hookWait <= 0) { hookWait = .25f; Ev.Ui("deny"); }
+            bool ask = Controls.Down(Do.Hook) || Run.device == "gamepad" && string.IsNullOrEmpty(Run.hint) && Controls.Down(Do.Interact); if (!ask || !Launcher.Owned || move != Move.Free || staggerFor > 0) return;
+            if (hookReady && Rooftops.Clear(Pos, hookAt)) ThrowHook(); else if (hookWait <= 0 && !Snatch()) { hookWait = .25f; Ev.Ui("deny"); }
         }
         // From above the stick that walks says where to, else the one that aims.
         Vector3 HookWay() { var wish = Cams.Flatten(Controls.move); return wish.sqrMagnitude > .1f ? wish.normalized : flatAim.sqrMagnitude > .1f ? flatAim : facing; }
