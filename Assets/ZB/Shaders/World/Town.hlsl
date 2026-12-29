@@ -164,7 +164,7 @@ void zpane(float3 POS, float3 gN, float2 p, float2 sz, float4 v, float3 lamp, fl
     [branch] if (v.g > .25)
     {
         float2 q = p - sz * float2(.35 + .3 * frac(id * 3.7), .35 + .3 * frac(id * 7.1)); float a = atan2(q.y, q.x) * 2.55 + id, r = length(q), ray = abs(frac(a + .25 * znoise(q * 6 + id)) - .5); float crk = smoothstep(.03 / (r * 6 + .4), 0, ray) + smoothstep(.012, 0, abs(r - .16 - .07 * znoise(float2(floor(a), id)))) ; c = lerp(c, .34, saturate(crk) * .6); Smooth = lerp(Smooth, .4, saturate(crk)); N = normalize(N + T * (zhash(float2(floor(a), id)) - .5) * .16); // cracks, and facets between them
-        [branch] if (v.g > .75) { float tooth = .02 + (.05 + .22 * zhash(float2(floor(a * 1.0), id + 3))) * (.4 + abs(frac(a) - .5) * 1.3); if (e > tooth) Alp = 0; else { c = lerp(c, .10, .5); Emis *= .55; Alp = 1; } }
+        [branch] if (v.g > .75) { float a2 = a * .62 + .3 * znoise(q * 4 + id), h3 = zhash(float2(floor(a2), id + 3)); float tooth = .012 + .035 * znoise(p * 11 + id) + (.10 + .42 * frac(id * 4.7)) * h3 * h3 * h3 * (1.15 - abs(frac(a2) - .3 - .4 * h3) * 1.7); if (e > tooth) Alp = 0; else { c = lerp(c, .10, .5); Emis *= .55; Alp = 1; } }
     }
     if (bar > .5) { float ru = smoothstep(.45, .7, zfbm(f * 3.1 + 2)); c = lerp(float3(.105, .125, .105), float3(.105, .045, .020), ru) * (.7 + .5 * fine); Smooth = lerp(.5, .25, ru); Emis = 0; Alp = 1; N = gN; }
 }

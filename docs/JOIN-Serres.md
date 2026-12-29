@@ -1,0 +1,69 @@
+# Joining Les Serres
+
+The third district: `Make.Town().Build("les-serres", seed)`. Same `SaintRoch` class, same contract, damage, NavMesh, gates, caches, hours and weather. Everything said in `JOIN-World.md` and `JOIN-Port.md` still holds. The people and the Bloom Mother are the cast builder's: see `JOIN-Bloom.md`.
+
+## Take over
+In git, all in World's folders (with their `.meta` files):
+- `Assets/ZB/Scripts/World/`: new `Garden.cs`; changed `SaintRoch.cs`, `Kit.cs`, `Thing.cs`, `Architect.cs`, `Harbour.cs`, `Ways.cs`, `WorldDev.cs`, `WorldRemote.cs`
+- `Assets/ZB/Shaders/World/Town.hlsl`: thing kind 8 (a glasshouse pane), the leaf made of triangles, foliage that thins away in front of the shoulder camera
+- `Assets/ZB/Resources/World/`: `M` (new materials), `P` (four plant prefabs now point at lighter meshes)
+- `Assets/ZB/Resources/Sh/TownPollen.shader`
+- `Assets/ZB/Editor/World/TownArt.cs`
+- `Tools/world/`: `plan_serres.py`, `kit_serres.py`, `gentex_serres.py`, `turn.sh`, `commit.sh`, `web/TownPollen.shader`; small changes in `look.sh`, `game.sh`, `round.sh`
+
+Not in git, copy them:
+- `Assets/StreamingAssets/Town/les-serres/` (kit.bin, ground.bin, solid.bin, height.raw, surface.raw, ctl.png, plan.json; 19 MB)
+- `Assets/ZB/Art/World/Gen/enseignes_serres_*.png` (the only new pictures: everything else uses the first two towns' textures)
+- the `*_light.asset` of `shrub_01`, `shrub_02`, `shrub_04`, `dry_branches_medium_01` in `Assets/ZB/Art/World/Props/`. Without those the changed prefabs in `P` lose their mesh.
+
+To make the files again: `Tools/.venv/bin/python Tools/world/kit_serres.py`, then `plan_serres.py` (writes `/tmp/zbs_plan.jpg`, a picture of the plan), then `look.sh ed TownArt.Mats`.
+
+## For the game
+- `Campaign.Districts`: give `les-serres` its `built = true`. Until then the game quietly plays Saint-Roch instead. In the workshop only (batch mode), `WorldRemote` sets it when `Temp/town.txt` names the town.
+- **The Bloom Mother**: `Garden.I.bossGate` is the dry basin on the central walk (0, -13.6). `Waves.Boss` asks `Harbour.I ? Harbour.I.bossGate : Gate(18, 40)`; it should ask `Garden.I` too. `Garden.I` is null in every other town. Her open ground: the two lawns, x -35..35, z -66..3.
+- `Harbour.Roofed(at)` now also answers for the glasshouses, so the lamp rule in `Match` needs no change.
+- Counters: Mara in the gardeners' row, Lenoir beside her, the night pedlar on the tram avenue (`plan.folk`).
+- **Glass** breaks by the pane: a bullet cracks it, a second one or a body's weight takes it out, a blast runs through a house as a wave (at most 16 panes a frame). It raises `Ev.Broke` / `Ev.Impact` with `Surf.Glass`. Low walls of 0.6 to 0.7 m stay, so an empty lower pane can be climbed through. Panes are not part of the walking map: the dead use the doors.
+- Things that blow up: gas bottles (5.5 m), fertiliser sacks (6 m), drums, both boilers (420 health, 7.5 m).
+- From above, one glass roof opens at a time over the hero (`Garden.Look`); the orangery, the boiler house and the sheds use `SeeThrough` as before.
+- New street names for the UI (`town.streets`): avenue, axe, ceinture, palmiers, semis, labyrinthe, kiosque, jardiniers, chaufferie, orangerie. Suggested French: Avenue du Tram, Grande Allée, Allée de ceinture, Grande Serre, Serres à semis, Labyrinthe, Kiosque à musique, Rue des Jardiniers, Cour de la chaufferie, Orangerie.
+
+## Vehicles: where they fit
+**Les Serres.** `Garden.I.plan.vehicles` holds four places kept free, as x, z, heading, name: (-36, -86, 90, tram avenue), (-80, 8, 0, west drive), (71.5, 21, 0, boiler yard), (2, 87, 90, north drive). The loop is the belt drive, 6 m wide, a rounded rectangle (`streets.ceinture`): x ±80, z -73 to 87. It joins the tram avenue (7 m of carriageway, z -95 to -88) through the main gate, which is about 7 m clear between its open leaves, and the boiler yard on the east. The central walk (8 m) and the walk between nurseries and gardeners' row can be driven too. Hedges and glass should give way to a vehicle: panes answer `Hurt`, the low walls do not.
+
+**Saint-Roch.** The ring ouest, nord, est, sud has carriageways of 6.8 to 7.4 m, but wrecks stand on it: they must be pushed or a few taken out of the plan. Places: the petrol station forecourt (70, -71), the barrier in the east (66, -13), the north street (20, 95).
+
+**Port des Cendres.** Loop: the road z -60 to -49, north by x 13 to 28, west along the bars' street, back by the market forecourt. The great quay (x 8 to 66, z 24 to 61) is the open stretch. Places: road (-20, -54), great quay (20, 34), army corner (67, 41). The invisible edge of the quay holds walkers only by layer: a vehicle needs the same mask.
+
+## Grappling hook: where it is worth it
+**Les Serres.** `Garden.I.plan.roofs` lists 15 flat places with outline, height and how one gets up ("escalier" stairs, "grappin" hook only):
+
+| Roof | Height | Way up |
+|---|---|---|
+| Orangery, x -72..-44, z 10.5..20.5 | 6.2 | stairs, north side |
+| Boiler house, x 46..60, z 21..34 | 5.3 | stairs, east side |
+| Ridge walks of the palm house wings, 1.8 m wide | 7.5 | hook |
+| Water tower platform (66.5, 49) | 8.3 | hook |
+| Ridge boards of the four nurseries, 1 m wide | 4.6 | hook |
+| Three sheds, pump room | 3.4 to 3.5 | hook |
+| Lodge at the gate, tram shelter | 4.1, 3.2 | hook |
+
+Good flights: nursery to nursery (about 11 m between ridges), boiler house to water tower (12 m), pump room to water tower (7.5 m), shed to shed (7 m), orangery to the west wing. The orangery stands 13.5 m from the west wing: only for a long rope. Reasons to go up: crates on the orangery, the boiler house, the tower, the pump room, the first shed and the lodge; long views down the lawns; a glass roof breaks under fire, so the one below is no longer safe.
+
+**Saint-Roch.** Canopy of the petrol station (70.5, -71.2; about 5.4 m, 13 by 7.4) to the garage roof (about 4.6 m), a gap of 7.5 m. Then the tops of the bus, the lorry and the container at the barriers (2.6 to 3.2 m). The tall houses have pitched roofs: nothing to stand on.
+
+**Port des Cendres.** Container stacks in the east (tops at 2.6, 5.2 and 7.8 m, gaps of 3 to 10 m) are the best ground for it in the whole game. Tank tops (7.4 m), the crane's stairs, the hut roofs behind the bars. The market roof slopes 12.6 degrees from 6.4 to 9.3 m: walkable.
+
+Roofs here are solid for bodies and bullets, but the walking map covers only what stairs reach, so the dead will not follow a hero on a hook-only roof. Spitters can still reach them.
+
+## For the browser
+`Tools/world/check_web.sh`: these scripts compile with `ZB_WEB` and every patch fits. Nothing has been run in a browser. To do there:
+- `WebFiles.All`: add `les-serres/` with the same nine names as the port.
+- `LightBake.cs`: 54 lamps, 24 lights under glass. `sync.py`: read this plan for its scans.
+- `Tools/world/web/TownPollen.shader` goes to `Assets/Web/Resources/Sh/` (never compiled).
+- `Meadow` draws the grass with `Graphics.RenderMeshInstanced` (reach 21 m, `Meadow.Reach`): shorten it or leave it out on a phone, the ground below is painted as grass already.
+- Panes are one mesh a house with their state in the vertex colours, one material for each of three colours, opaque with a stipple: no transparency to sort.
+- New textures: only the signs. The town's own files are the weight: see `kit.bin`.
+
+## Looking round
+`Tools/world/turn.sh "-" "Eye premiere" "Top seuil"` waits for the editor, opens it, makes one sheet and closes it. Spots: pelouse allee_centrale vasque palmiers aile semis semis_dehors ruelle_verre orangerie orangers maze bosquet terrasse jardiniers chaudieres chaufferie chateau tram grille ceinture premiere seuil devant parterre. `game.sh les-serres` runs the whole game here.
