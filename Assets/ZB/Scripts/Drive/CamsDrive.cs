@@ -23,7 +23,7 @@ namespace ZB.Play
             if (c)
             {
                 bool looks = Controls.look.sqrMagnitude > .0004f || h.Shooting || Run.aiming; idleLook = looks ? 0 : idleLook + real; float into = Mathf.Clamp(c.turning * Mathf.Rad2Deg * .26f, -26, 26) * Mathf.Clamp01(Mathf.Abs(c.speed) / 3); if (c.speed < 0) into = 0; bend = Mathf.Lerp(bend, into, Geo.Ease(4, real));      // looks into the turn
-                float heading = bend + Geo.Yaw(c.speed > 3 ? Vector3.Slerp(c.Heading, v / fast, .35f) : c.Heading);
+                float heading = bend + Geo.Yaw(c.speed > 3 && fast > 1 ? Vector3.Slerp(c.Heading, v / fast, .35f) : c.Heading);
                 float pull = idleLook > .55f ? Mathf.Clamp01((idleLook - .55f) * 1.6f) * Mathf.Clamp01(.25f + fast / 7) : 0; if (Run.view == View.Shoulder) { yaw = Mathf.LerpAngle(yaw, heading, Geo.Ease((3.4f + Mathf.Abs(bend) * .07f) * pull, real)); pitch = Mathf.Lerp(pitch, 11, Geo.Ease(2 * pull, real)); }
                 chaseAt = Vector3.SmoothDamp(chaseAt, c.Pos, ref chaseSpeed, .05f, 200, dt); chaseLens = Mathf.Lerp(chaseLens, fast, Geo.Ease(2.2f, real));
             }

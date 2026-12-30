@@ -215,6 +215,20 @@ namespace ZB
             feed.Clear(); Check(Run.hero + " " + h.body.height.ToString("0.00") + " m tall, there in " + t.ToString("0.0") + " s, stands at " + h.Pos.ToString("0.00"), t < 6); Controls.feed = null; report = say.ToString(); running = false;
         }
 
+        // A car that is lifted out of a wedge while its wheels still turn: the picture and the aim have to survive it, in both views.
+        public static string Lifted() { Game.I.StartCoroutine(LiftedRun()); return "running"; }
+        static IEnumerator LiftedRun()
+        {
+            running = true; say.Clear(); feed = new Feed { alone = true, device = "gamepad" }; Controls.feed = feed; GameDev.Quiet(); GameDev.god = true; var h = Hero.I;
+            foreach (var view in new[] { "shoulder", "top" })
+            {
+                GameDev.View(view); Car c = null; foreach (var o in Car.all) if (o.Runs && !o.driven && (!c || Geo.FlatDistance(o.Pos, h.Pos) < Geo.FlatDistance(c.Pos, h.Pos))) c = o; if (!c) { Check("a car", false); break; }
+                h.Place(c.Pos + c.transform.right * (c.Half.x + .6f)); yield return null; Check(view + ": in", h.Board(c)); yield return new WaitForSeconds(1); float t = 0, fast = 0; feed.move = view == "top" ? new Vector2(Vector3.Dot(c.Heading, new Vector3(Cams.Forward.z, 0, -Cams.Forward.x)), Vector3.Dot(c.Heading, Cams.Forward)) : Vector2.up; while (t < 4 && c.speed < 5) { t += Time.deltaTime; yield return null; } fast = c.speed; bool free = c.Free(); for (int i = 0; i < 20; i++) yield return null;
+                var s = Cams.Sight(); Check(view + ": lifted at " + fast.ToString("0.0") + " m/s " + free + ", sight " + s.direction.ToString("0.00"), s.direction.sqrMagnitude > .9f && s.origin.sqrMagnitude < 1e8f && Cams.Forward.sqrMagnitude > .9f); feed.Clear(); h.Leave(); yield return new WaitForSeconds(.5f);
+            }
+            Controls.feed = null; report = say.ToString(); running = false;
+        }
+
         // The head under a door head or a beam: the same walk through it in both views and from the side, a still of each in the middle.
         public static string Under(float x, float z, float tox, float toz) { Game.I.StartCoroutine(UnderRun(x, z, tox, toz)); return "running"; }
         static IEnumerator UnderRun(float x, float z, float tox, float toz)

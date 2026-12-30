@@ -201,7 +201,7 @@ namespace ZB.Play
         // Stuck for good is not allowed: after a while without leaving a spot the car is lifted to the nearest free piece of street.
         public bool Free()
         {
-            for (int ring = 1; ring < 7; ring++) for (int i = 0; i < 12; i++) { var p = at + Geo.FromYaw(yaw + i * 30) * ring * 1.1f; if (!Nav.Sample(p, out var g, 1, .8f) || Mathf.Abs(g.y - at.y) > 1) continue; foreach (float a in new[] { 0f, 90f, 45f, -45f }) if (Fits(g, yaw + a)) { at = g; yaw += a; velocity = Vector3.zero; turning = 0; Settle(1); Pose(0); return true; } }
+            for (int ring = 1; ring < 7; ring++) for (int i = 0; i < 12; i++) { var p = at + Geo.FromYaw(yaw + i * 30) * ring * 1.1f; if (!Nav.Sample(p, out var g, 1, .8f) || Mathf.Abs(g.y - at.y) > 1) continue; foreach (float a in new[] { 0f, 90f, 45f, -45f }) if (Fits(g, yaw + a)) { at = g; yaw += a; velocity = Vector3.zero; turning = speed = slip = 0; Settle(1); Pose(0); return true; } }
             return false;
         }
         public bool Fits(Vector3 p, float heading) { var q = Quaternion.Euler(0, heading, 0); int n = Physics.OverlapBoxNonAlloc(p + q * low.center, low.size / 2 + Vector3.one * .06f, near, q, Layer.Solid & ~(1 << Layer.Ground), QueryTriggerInteraction.Ignore); for (int i = 0; i < n; i++) if (near[i].transform != transform) return false; return true; }

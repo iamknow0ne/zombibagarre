@@ -47,6 +47,8 @@ namespace ZB.Play
         public static void Look(float real)
         {
             blend = Mathf.MoveTowards(blend, Run.view == View.Shoulder ? 1 : 0, real / .7f);
+            // One number that is none would stay for the rest of the night: nothing on the picture, no aim, no step.
+            if (float.IsNaN(yaw + pitch + topYaw + height + distance + back + follow.sqrMagnitude + lead.sqrMagnitude + recoil.x + recoil.y) && Hero.I) { GameDev.Problem("the camera lost its numbers"); Behind(Hero.I); }
             if (Run.view != View.Shoulder) return; var v = Controls.look; if (Run.device != "keyboard") v = Assist(v);
             yaw += v.x; pitch = Mathf.Clamp(pitch - v.y, -58, 62);
         }
