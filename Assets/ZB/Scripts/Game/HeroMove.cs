@@ -20,7 +20,8 @@ namespace ZB.Play
 
         void SetUpFeet()
         {
-            feet = gameObject.AddComponent<CharacterController>(); feet.height = body.height; feet.radius = body.radius; feet.center = Vector3.up * (body.height / 2 + .03f); feet.stepOffset = .38f; feet.slopeLimit = Rooftops.on ? 54 : 48; feet.skinWidth = .03f; feet.minMoveDistance = 0;
+            // The walking map is made for 1.80 m. Whoever is taller stopped at doors the map calls open: the engine lifts him by a step before it moves him.
+            feet = gameObject.AddComponent<CharacterController>(); Shape(feet, body.height, body.radius); feet.slopeLimit = Rooftops.on ? 54 : 48; feet.skinWidth = .03f; feet.minMoveDistance = 0;
             gameObject.layer = Layer.Actor;
         }
 
@@ -72,9 +73,14 @@ namespace ZB.Play
             float rate = aimed ? 26 : 16; facing = Vector3.Slerp(facing, to.normalized, Geo.Ease(rate, dt)); facing.y = 0; facing.Normalize();
         }
 
+        public const float StepUp = .38f;
+        public static void Shape(CharacterController c, float height, float radius) { float tall = Mathf.Min(height, 1.8f); c.height = tall; c.radius = radius; c.center = Vector3.up * (tall / 2 + .03f); c.stepOffset = StepUp; c.skinWidth = .03f; c.minMoveDistance = 0; }
+        // Under a door head or a low beam only as much of a step as fits, or the engine lifts him against it.
+        static float beam;                                                          // how high the lowest thing just ahead hangs over the feet
+        public static float StepFor(Vector3 pos, Vector3 way) { beam = 99; way = Geo.Flat(way); if (way.sqrMagnitude > .01f) way.Normalize(); for (int i = 0; i < 3; i++) if (Physics.Raycast(pos + way * (i * .35f) + Vector3.up * 1.2f, Vector3.up, out var over, 1.25f, Layer.Solid, QueryTriggerInteraction.Ignore)) beam = Mathf.Min(beam, 1.2f + over.distance); return Mathf.Clamp(beam - 1.86f, .12f, StepUp); }
         void Go(float dt)
         {
-            if (dt <= 0) return; fall = feet.isGrounded && fall <= 0 ? OnRoof ? -6 : -3 : fall - 22 * dt;
+            if (dt <= 0) return; feet.stepOffset = StepFor(Pos, velocity); body.Stoop(Mathf.Clamp(body.height + .10f - beam, 0, .26f)); fall = feet.isGrounded && fall <= 0 ? OnRoof ? -6 : -3 : fall - 22 * dt;
             var before = Pos; feet.Move((velocity + Vector3.up * fall) * dt);
             if (move == Move.Free) { var real = Geo.Flat(Pos - before) / dt; if (real.magnitude < velocity.magnitude * .6f) velocity = Vector3.Lerp(velocity, real, .5f); }
             var b = Town.I.bounds; var p = Pos; float x = Mathf.Clamp(p.x, b.min.x + .6f, b.max.x - .6f), z = Mathf.Clamp(p.z, b.min.z + .6f, b.max.z - .6f); if (x != p.x || z != p.z) feet.Move(new Vector3(x - p.x, 0, z - p.z));   // the edge of the world

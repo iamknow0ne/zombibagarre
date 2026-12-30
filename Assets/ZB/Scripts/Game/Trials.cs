@@ -207,6 +207,56 @@ namespace ZB
             Controls.feed = null; report = say.ToString(); running = false;
         }
 
+        // Straight at a door, or anything else one should be able to walk through or up: from here to there, on foot.
+        public static string Door(float x, float z, float tox, float toz) { Game.I.StartCoroutine(DoorRun(x, z, tox, toz)); return "running"; }
+        static IEnumerator DoorRun(float x, float z, float tox, float toz)
+        {
+            running = true; say.Clear(); feed = new Feed { alone = true, device = "gamepad" }; Controls.feed = feed; GameDev.Quiet(); GameDev.god = true; GameDev.View("top"); var h = Hero.I; GameDev.At(x, z); yield return new WaitForSeconds(.5f); var to = new Vector3(tox, 0, toz); float t = 0; while (t < 6 && Geo.FlatDistance(h.Pos, to) > .5f) { t += Time.deltaTime; var d = Geo.FlatDir(h.Pos, to, Vector3.forward); var f = Cams.Forward; feed.move = new Vector2(Vector3.Dot(d, new Vector3(f.z, 0, -f.x)), Vector3.Dot(d, f)); yield return null; }
+            feed.Clear(); Check(Run.hero + " " + h.body.height.ToString("0.00") + " m tall, there in " + t.ToString("0.0") + " s, stands at " + h.Pos.ToString("0.00"), t < 6); Controls.feed = null; report = say.ToString(); running = false;
+        }
+
+        // The head under a door head or a beam: the same walk through it in both views and from the side, a still of each in the middle.
+        public static string Under(float x, float z, float tox, float toz) { Game.I.StartCoroutine(UnderRun(x, z, tox, toz)); return "running"; }
+        static IEnumerator UnderRun(float x, float z, float tox, float toz)
+        {
+            running = true; say.Clear(); feed = new Feed { alone = true, device = "gamepad" }; Controls.feed = feed; GameDev.Quiet(); GameDev.god = true; var h = Hero.I; Vector3 to = new Vector3(tox, 0, toz), mid = new Vector3((x + tox) / 2, 0, (z + toz) / 2), along = Geo.FlatDir(new Vector3(x, 0, z), to, Vector3.forward), side = new Vector3(along.z, 0, -along.x);
+            foreach (var view in new[] { "shoulder", "top", "side" })
+            {
+                GameDev.View(view == "side" ? "shoulder" : view); GameDev.At(x, z); GameDev.Turn(Mathf.Atan2(along.x, along.z) * Mathf.Rad2Deg); yield return new WaitForSeconds(1); if (view == "side") { var eye = mid + Vector3.up * (h.Pos.y + 1.7f) - along * 2.6f + side * .5f; Cams.stand = eye; Cams.standAt = mid + Vector3.up * (h.Pos.y + 1.6f); yield return null; }
+                float t = 0; bool shot = false; while (t < 6 && Geo.FlatDistance(h.Pos, to) > .5f) { t += Time.deltaTime; var d = Geo.FlatDir(h.Pos, to, along); var f = view == "side" ? along : Cams.Forward; if (view == "side") f = Cams.Forward; feed.move = new Vector2(Vector3.Dot(d, new Vector3(f.z, 0, -f.x)), Vector3.Dot(d, f)) * .5f; if (!shot && Vector3.Dot(h.Pos - mid, along) > -.12f) { shot = true; Eye.file = "Captures/under_" + Run.hero + "_" + view + ".jpg"; Line(view + ": head at " + (h.body.head.position.y - h.Pos.y).ToString("0.00") + " m"); } yield return null; }
+                feed.Clear(); Cams.stand = null; yield return null; Line(view + " through in " + t.ToString("0.0"));
+            }
+            Controls.feed = null; report = say.ToString(); running = false;
+        }
+
+        static bool Stuffed(Vector3 p, float wide) => Physics.CheckCapsule(p + Vector3.up * (wide + .42f), p + Vector3.up * (1.8f - wide), wide - .03f, Layer.Solid, QueryTriggerInteraction.Ignore);
+
+        // Every low or narrow place in town that the walking map calls open, walked through by pushing, there and back, with the body of the tallest hero and of the smallest. Lists where one stops.
+        public static string Gaps() { Game.I.StartCoroutine(GapsRun()); return "running"; }
+        static IEnumerator GapsRun()
+        {
+            running = true; say.Clear(); GameDev.Quiet(); var b = Town.I.bounds; var filter = new UnityEngine.AI.NavMeshQueryFilter { agentTypeID = Nav.TypeFor(.34f), areaMask = -1 }; var spots = new System.Collections.Generic.List<(Vector3 at, bool low)>(); int n = 0;
+            for (float x = b.min.x; x < b.max.x; x += .7f) for (float z = b.min.z; z < b.max.z; z += .7f)
+            {
+                if (++n % 1500 == 0) yield return null; var p = new Vector3(x, 0, z); p.y = Town.I.Height(p); if (!Nav.Sample(p, out var at, .3f)) continue; bool low = Physics.Raycast(at + Vector3.up * .9f, Vector3.up, 1.6f, Layer.Solid, QueryTriggerInteraction.Ignore), tight = UnityEngine.AI.NavMesh.FindClosestEdge(at, out var e, filter) && e.distance < .35f; if ((low || tight) && Nav.Reaches(at)) spots.Add((at, low));
+            }
+            string beams = ""; int under = 0; var known = new System.Collections.Generic.List<Vector3>(); foreach (var (at, low) in spots) { if (!low || !Physics.Raycast(at + Vector3.up * .9f, Vector3.up, out var o, 1.3f, Layer.Solid, QueryTriggerInteraction.Ignore)) continue; under++; bool near = false; foreach (var s in known) near |= Geo.FlatDistance(s, at) < 4; if (near) continue; known.Add(at); if (known.Count <= 16) beams += " " + at.ToString("0.0") + " " + (.9f + o.distance).ToString("0.00") + " " + o.collider.name; } Line("lower than 2.20 m: " + under + " spots, " + known.Count + " places" + beams);
+            foreach (var (who, tall, wide) in new[] { ("tall", 1.99f, .34f), ("small", 1.70f, .30f) })
+            {
+                var g = new GameObject("walker") { layer = Layer.Actor }; var c = g.AddComponent<CharacterController>(); Hero.Shape(c, tall, wide); int ways = 0, stops = 0, inside = 0; var seen = new System.Collections.Generic.List<Vector3>(); string where = "";
+                foreach (var (at, low) in spots) for (int i = 0; i < 8; i++)
+                {
+                    var d = Geo.FromYaw(i * 45); Vector3 a = at - d * 1.1f, to = at + d * 1.1f; if (!Nav.Sample(a, out var an, .25f) || !Nav.Sample(to, out var tn, .25f) || Mathf.Abs(an.y - tn.y) > .5f || !Nav.Straight(an, tn)) continue; if (++ways % 60 == 0) yield return null;
+                    c.enabled = false; g.transform.position = an + Vector3.up * .05f; c.enabled = true; float turn = 0; int held = 0; var last = g.transform.position; for (int k = 0; k < 110 && Geo.FlatDistance(g.transform.position, tn) > .15f; k++) { var w = Quaternion.Euler(0, turn, 0) * Geo.FlatDir(g.transform.position, tn, d); if (k % 5 == 4) { if (turn == 0 && Geo.FlatDistance(last, g.transform.position) < .12f) turn = (held++ % 2 == 0 ? 60 : -60) * (1 + held / 3 * .4f); else turn = 0; last = g.transform.position; }      // steers round a post as a person does
+                        c.stepOffset = Hero.StepFor(g.transform.position, w); c.Move((w * 5 + Vector3.down * 3) * .02f); }
+                    if (Geo.FlatDistance(g.transform.position, tn) < .5f) continue; if (Stuffed(tn, wide) || Stuffed(an, wide)) { inside++; continue; }      // the end itself lies in a wall: the map is a hand too wide there, it is no way through
+                    var way = Geo.FlatDir(g.transform.position, tn, d); string by = Physics.CapsuleCast(g.transform.position + Vector3.up * .5f, g.transform.position + Vector3.up * 1.4f, wide - .02f, way, out var hit, 1.5f, Layer.Solid, QueryTriggerInteraction.Ignore) ? hit.collider.name + " " + (hit.point.y - g.transform.position.y).ToString("0.0") + " up" : "?"; stops++; bool near = false; foreach (var s in seen) near |= Geo.FlatDistance(s, at) < 2.5f; if (near) continue; seen.Add(at); if (seen.Count <= 40) where += " " + at.ToString("0.0") + (low ? " low" : " tight") + " to yaw " + i * 45 + " " + by + " left " + Geo.FlatDistance(g.transform.position, tn).ToString("0.0") + "\n     ";
+                }
+                Object.Destroy(g); Line(who + ": " + spots.Count + " spots, " + ways + " ways, " + inside + " end in a wall, stops " + stops + " at " + seen.Count + " places" + where);
+            }
+            report = say.ToString(); running = false;
+        }
+
         // Hook and wheel: never both at once; a car under the roof he stands on; the horde climbing past parked cars.
         public static string Wheels(float x, float z) { Game.I.StartCoroutine(WheelsRun(x, z)); return "running"; }
         static IEnumerator WheelsRun(float x, float z)

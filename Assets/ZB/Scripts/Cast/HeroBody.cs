@@ -15,6 +15,7 @@ namespace ZB.Cast
         float aimW, hot, armed, breath; Vector3 kick, kickVel; float weaponYaw, weaponPitch; Vector3 gunPos; Quaternion gunRot = Quaternion.identity;
         // actions
         string acting = ""; bool striking; int act = -1; float actAt, actRate = 1, actW, actLen; bool full; float landing, hang, hung; Vector3 line;
+        float stoop, stoopTo; public override void Stoop(float metres) { stoopTo = metres; }
         public override void Hang(Vector3 from) { line = from; hung = .2f; }
         public override void Land(float weight) { landing = Mathf.Max(landing, weight); }
         readonly Quaternion[] G = new Quaternion[Rig.Count]; readonly Vector3[] P = new Vector3[Rig.Count]; readonly Quaternion[] Q = new Quaternion[Rig.Count];
@@ -91,7 +92,7 @@ namespace ZB.Cast
 
         public override void Prepare(float dt, ref Pose p, NativeArray<Lay> l)
         {
-            hung -= dt; hang = Mathf.MoveTowards(hang, hung > 0 ? 1 : 0, dt * (hung > 0 ? 9 : 5)); landing = Mathf.MoveTowards(landing, 0, dt * 2.6f);
+            stoop = Mathf.MoveTowards(stoop, stoopTo, dt * 1.6f); hung -= dt; hang = Mathf.MoveTowards(hang, hung > 0 ? 1 : 0, dt * (hung > 0 ? 9 : 5)); landing = Mathf.MoveTowards(landing, 0, dt * 2.6f);
             Learn(); var c = Motions.clips; float legs = look.legs; bool rolling = acting == "dodge" && actAt < actLen * .8f;
             Vector3 v = speed; v.y = 0; pace = Vector3.Lerp(pace, v, 1 - Mathf.Exp(-13 * dt)); float sp = pace.magnitude; hot -= dt; bool free = aiming < .05f && hot <= 0;
             sprint = Mathf.MoveTowards(sprint, free && sp > 4.6f && Vector3.Dot(pace.normalized, transform.forward) > .8f ? 1 : 0, dt * 4);
@@ -112,7 +113,7 @@ namespace ZB.Cast
             Leg(walks[i0], a1); Leg(walks[i1], a2); Leg(runs[i0], a3); Leg(runs[i1], a4); if (sprint > .01f) l[n++] = new Lay { clip = sprinting, time = Mathf.Repeat(phase, 1) * lenS, weight = sprint, mask = Mask.All };
             if (move < .999f) { l[n++] = new Lay { clip = idle, time = idleAt, weight = 1 - move, mask = Mask.All }; float st = hold == null ? 0 : hold.melee ? .8f : aimW * .42f; if (st > .01f) l[n++] = new Lay { clip = ready, time = idleAt, weight = (1 - move) * st, mask = Mask.All }; }
             if (acting != "") Action(dt, l, ref n);
-            p.layers = n; float busy = full ? actW : 0; p.lockFeet = rolling || hang > .05f ? 0 : 1; p.hitBack = backPush * .7f; p.hitHead = headPush * .6f; p.seed = 7; p.sway = 1.2f * (1 - busy); p.drop = hold == null ? 0 : hold.crouch * Mathf.Max(aimW, hold.melee ? .6f : 0) * (1 - busy) + Mathf.SmoothStep(0, 1, landing) * .34f;
+            p.layers = n; float busy = full ? actW : 0; p.lockFeet = rolling || hang > .05f ? 0 : 1; p.hitBack = backPush * .7f; p.hitHead = headPush * .6f; p.seed = 7; p.sway = 1.2f * (1 - busy); p.drop = hold == null ? 0 : hold.crouch * Mathf.Max(aimW, hold.melee ? .6f : 0) * (1 - busy) + Mathf.SmoothStep(0, 1, landing) * .34f + stoop;
             var lean = transform.InverseTransformDirection(speed - pace); p.spine = new Vector3(Mathf.Clamp(lean.z * 3, -9, 9) + (hold != null ? hold.lean * aimW : 0) + sprint * 7 + landing * 26, 0, Mathf.Clamp(-lean.x * 3, -9, 9)) * (1 - busy);
         }
 
