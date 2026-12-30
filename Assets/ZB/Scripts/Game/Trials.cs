@@ -34,7 +34,7 @@ namespace ZB
         public static string Kill() { GameDev.god = false; Hero.I.Hurt(new Hit { amount = 9999, force = 60, type = Dmg.Blunt, dir = Vector3.forward, normal = Vector3.back, weapon = "" }); return Run.health + ""; }
 
         static void Fresh() { GameDev.Quiet(); Hero.I.Place(Town.I.start); Hero.I.RefillAll(); feed.Clear(); dealt = 0; }
-        static void Line(string s) { say.AppendLine(s); }
+        static void Line(string s) { say.AppendLine(s); report = say.ToString(); }
 
         // Eight walkers coming on, four seconds of trigger: damage a second, kills, and time to the first kill.
         static IEnumerator Weapons()
@@ -177,6 +177,34 @@ namespace ZB
         {
             running = true; say.Clear(); Bot.on = false; feed = new Feed { alone = true, device = "gamepad" }; Controls.feed = feed; GameDev.god = true; GameDev.Jump(Campaign.TownWaves); for (float t = 0; t < 120 && !Match.extracting; t += Time.deltaTime) { Slay(); yield return null; }
             Hero.I.Place(Match.exit); yield return Wait(12, "won"); Controls.feed = null; Line(Run.phase + " in " + Run.town + ", next " + (Campaign.Next?.id ?? "none") + ", opened " + string.Join(",", Progress.P.towns)); report = say.ToString(); running = false;
+        }
+
+        // Nobody is left behind: the light walled in, the light under the house he stands on, nobody gets nearer, and himself shut in.
+        public static string Lost(float x, float z) { Game.I.StartCoroutine(LostRun(x, z)); return "running"; }
+        static GameObject Ring(Vector3 at, float r, float height)
+        {
+            var g = new GameObject("ring"); g.transform.SetParent(Town.I.transform, true); for (int i = 0; i < 10; i++) { var b = GameObject.CreatePrimitive(PrimitiveType.Cube); b.transform.SetParent(g.transform, true); var d = Geo.FromYaw(i * 36); b.transform.position = at + d * r + Vector3.up * height / 2; b.transform.rotation = Quaternion.LookRotation(d); b.transform.localScale = new Vector3(r * .72f, height, .5f); }
+            Physics.SyncTransforms(); ZB.Ways.Changed(new Bounds(at, Vector3.one * (r * 2 + 3))); return g;
+        }
+        static IEnumerator LostRun(float x, float z)
+        {
+            running = true; say.Clear(); feed = new Feed { alone = true, device = "gamepad" }; Controls.feed = feed; Rooftops.on = Launcher.lent = true; GameDev.Quiet(); GameDev.god = true; GameDev.View("top"); var h = Hero.I; float patience = WayOut.Patience;
+            GameDev.At(x, z); yield return new WaitForSeconds(1); var home = h.Pos; Nav.Sample(home + new Vector3(9, 0, 0), out var spot, 4);
+            // 1 the light behind rubble
+            var ring = Ring(spot, 3.4f, 3); yield return new WaitForSeconds(3); Match.Extraction(spot); var first = Match.exit; float t = 0; while (t < 25 && Geo.FlatDistance(Match.exit, first) < 1) { t += Time.deltaTime; yield return null; } Check("walled in: the light moved after " + t.ToString("0") + " s, " + Geo.FlatDistance(Match.exit, h.Pos).ToString("0") + " m away, a way there " + WayOut.Route(h.Pos, Match.exit), t < 25 && WayOut.Route(h.Pos, Match.exit));
+            Object.Destroy(ring); yield return null; ZB.Ways.Changed(new Bounds(spot, Vector3.one * 12)); yield return new WaitForSeconds(3);
+            // 2 on a roof, the light at the foot of the house
+            Anchor best = default; for (int a = 0; a < 360; a += 15) if (Rooftops.Find(home, Geo.FromYaw(a), out var c) && c.land.y - home.y > (best.on ? best.land.y - home.y : 2)) best = c;
+            // 3 himself behind rubble
+            GameDev.At(x, z); yield return new WaitForSeconds(.5f); ring = Ring(h.Pos, 2.4f, 3); yield return new WaitForSeconds(3); int before = Hero.letOut; feed.move = new Vector2(0, 1); t = 0; while (t < 8 && Hero.letOut == before) { t += Time.deltaTime; yield return null; } yield return new WaitForSeconds(1.5f); feed.Clear(); Check("shut in: out after " + t.ToString("0.0") + " s, " + Geo.FlatDistance(h.Pos, home).ToString("0.0") + " m from the middle, lost " + (h.stats.maxHealth - h.health).ToString("0"), Hero.letOut > before && Geo.FlatDistance(h.Pos, home) > 2.4f);
+            // and an ordinary wall in an open street stays a wall
+            Object.Destroy(ring); yield return null; ZB.Ways.Changed(new Bounds(h.Pos, Vector3.one * 12)); yield return new WaitForSeconds(3); GameDev.At(x, z); before = Hero.letOut; var way = best.on ? best.dir : Vector3.forward; var f = Cams.Forward; feed.move = new Vector2(Vector3.Dot(way, new Vector3(f.z, 0, -f.x)), Vector3.Dot(way, f)); yield return new WaitForSeconds(7); feed.Clear(); Check("a wall in an open street stays a wall", Hero.letOut == before);
+            GameDev.At(x, z); report = say.ToString();
+            if (best.on)
+            {
+                GameDev.Quiet(); var foot = best.at - best.dir * 1.6f; foot.y = Town.I.Height(foot); Match.Extraction(foot); h.Place(best.land); yield return new WaitForSeconds(1); Line("on the roof over it: '" + Run.hint + "', counts " + WayOut.There(h.Pos, Match.exit)); WayOut.Patience = 6; first = Match.exit; t = 0; int went = 0; while (t < 30 && Run.phase == "play") { t += Time.deltaTime; if (Geo.FlatDistance(Match.exit, first) > 1 || Mathf.Abs(Match.exit.y - first.y) > 1) { went++; first = Match.exit; Line("  after " + t.ToString("0") + " s the light is " + Geo.FlatDistance(Match.exit, h.Pos).ToString("0") + " m away: '" + Run.hint + "'"); } yield return null; } Check("standing still he gets away in the end", Run.phase == "won"); WayOut.Patience = patience;
+            }
+            Controls.feed = null; report = say.ToString(); running = false;
         }
 
         // Hook and wheel: never both at once; a car under the roof he stands on; the horde climbing past parked cars.

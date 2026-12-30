@@ -39,10 +39,12 @@ namespace ZB.Play
     public sealed class Difficulty
     {
         public string id, name; public float health, damage, speed, reward; public int melee, ranged; public float pace;
+        // Falling costs this much a metre (with a roll), going down with a house that much; so many may be on his roof at once in the first three waves.
+        public float fall = 6.5f, roll = 2.5f, house = 28; public int climbers = 99;
         public static readonly Difficulty[] All =
         {
-            new Difficulty { id = "story", name = "Curfew", health = .7f, damage = .65f, speed = .95f, melee = 2, ranged = 1, pace = 1.2f, reward = .8f },
-            new Difficulty { id = "standard", name = "Standard", health = 1, damage = 1, speed = 1, melee = 4, ranged = 2, pace = 1, reward = 1 },
+            new Difficulty { id = "story", name = "Curfew", health = .7f, damage = .65f, speed = .95f, melee = 2, ranged = 1, pace = 1.2f, reward = .8f, fall = 2.5f, roll = 1, house = 14, climbers = 2 },
+            new Difficulty { id = "standard", name = "Standard", health = 1, damage = 1, speed = 1, melee = 4, ranged = 2, pace = 1, reward = 1, fall = 4.5f, roll = 2, climbers = 4 },
             new Difficulty { id = "hard", name = "State of siege", health = 1.15f, damage = 1.2f, speed = 1.06f, melee = 5, ranged = 3, pace = .88f, reward = 1.2f },
             new Difficulty { id = "nightmare", name = "Nightmare", health = 1.3f, damage = 1.35f, speed = 1.12f, melee = 6, ranged = 4, pace = .75f, reward = 1.4f },
         };

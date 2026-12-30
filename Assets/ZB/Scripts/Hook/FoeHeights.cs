@@ -29,7 +29,7 @@ namespace ZB.Play
 
         bool StartClimb()
         {
-            if (!ladder.Room(ClimbSpeed * speedScale, out float side)) return false; Drop(); high = 1; mind = Mind.Climb; agent.enabled = false; aloftFor = lostUp = climbGone = 0; climbAt = ladder.foot + Vector3.Cross(Vector3.up, ladder.way) * side; if (!ladder.street) { pos = climbAt; transform.position = pos; } Say("attack", 3); return true;
+            if (high == 0 && Siege.Full || !ladder.Room(ClimbSpeed * speedScale, out float side)) return false; Drop(); high = 1; mind = Mind.Climb; agent.enabled = false; aloftFor = lostUp = climbGone = 0; climbAt = ladder.foot + Vector3.Cross(Vector3.up, ladder.way) * side; if (!ladder.street) { pos = climbAt; transform.position = pos; } Say("attack", 3); return true;
         }
         void Climbing(float dt)
         {

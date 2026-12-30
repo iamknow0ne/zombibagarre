@@ -144,7 +144,9 @@ namespace ZB
             if (away == Vector3.zero) return; dodgeAt = Time.time + .35f; if (Rng.Value > .35f + skill * .6f) return; go = away.normalized; feed.Hold(Do.Dodge, true);
         }
 
-        static void Fight(Hero h)
+        // "use" is held for crates and calls, not for every car he passes
+        static void Fight(Hero h) { Fights(h); if (Run.hint != null && Run.hint.Contains("Drive||")) feed.Hold(Do.Interact, false); }
+        static void Fights(Hero h)
         {
             if (errand != "" || Street.Now != "") { float close = 99; foreach (var f in Horde.alive) if (f.Alive) close = Mathf.Min(close, Geo.FlatDistance(f.Pos, h.Pos)); if (close > 2.6f && Run.hint.StartsWith("{use}") && Run.hint.IndexOf("street.skip") < 0) feed.Hold(Do.Interact, true); }
             bool blade = h.hands[0].def.melee; if (!target) { if (Run.lull > 0) feed.Hold(Do.Reload, h.hands[0].ammo < h.Magazine(h.hands[0].def) && Time.frameCount % 30 == 0); bool want = Supplies.Nearest(h.Pos, 1.9f, out _, out bool crate) && crate || Folk.near != "" && Folk.near == errand; if (want || Run.lull > 4 && errand == "" && !Supplies.Nearest(h.Pos, 70, out _, out _)) feed.Hold(Do.Interact, true); return; }

@@ -39,7 +39,7 @@ namespace ZB.Play
         public static void NextWave()
         {
             var h = Hero.I; h.armour = Mathf.Max(h.armour, h.stats.waveShield); if (Run.wave > 0) h.grenades += h.stats.waveGrenades; Waves.Begin(Run.wave + 1); Street.WaveBegan(Run.wave, Waves.Plan.boss != null);
-            if (Run.wave == 1) Tip("start", "Hold together||Tenez bon", "Aim for the head. " + Controls.Prompt(Do.Dodge) + " to dodge, " + Controls.Prompt(Do.View) + " to change the camera.||Visez la tête. " + Controls.Prompt(Do.Dodge) + " pour esquiver, " + Controls.Prompt(Do.View) + " pour changer de vue."); if (Run.wave == 2) Tip("focus", "Focus||Sang-froid", Controls.Prompt(Do.Focus) + " slows everything but your aim. Kills refill it.||" + Controls.Prompt(Do.Focus) + " ralentit tout, sauf votre visée. Tuer le recharge."); if (Run.wave == 3) Tip("finish", "Staggered||Sonné", "Strike a reeling foe with " + Controls.Prompt(Do.Melee) + " to finish it.||Frappez un ennemi sonné avec " + Controls.Prompt(Do.Melee) + " pour l’achever.");
+            if (Run.wave == 1) Tip("start", "Hold together||Tenez bon", Run.device == "touch" ? "Aim for the head. Tap the running figure to dodge, the camera to change the view.||Visez la tête. Touchez la silhouette qui court pour esquiver, la caméra pour changer de vue." : "Aim for the head. " + Controls.Prompt(Do.Dodge) + " to dodge, " + Controls.Prompt(Do.View) + " to change the camera.||Visez la tête. " + Controls.Prompt(Do.Dodge) + " pour esquiver, " + Controls.Prompt(Do.View) + " pour changer de vue."); if (Run.wave == 2) Tip("focus", "Focus||Sang-froid", Run.device == "touch" ? "Tap the eye: everything slows down but your aim. Kills refill it.||Touchez l’œil : tout ralentit, sauf votre visée. Tuer le recharge." : Controls.Prompt(Do.Focus) + " slows everything but your aim. Kills refill it.||" + Controls.Prompt(Do.Focus) + " ralentit tout, sauf votre visée. Tuer le recharge."); if (Run.wave == 3) Tip("finish", "Staggered||Sonné", Run.device == "touch" ? "A foe is reeling and the fist appears: tap it to finish him.||Un ennemi titube et le poing apparaît : touchez-le pour l’achever." : "Strike a reeling foe with " + Controls.Prompt(Do.Melee) + " to finish it.||Frappez un ennemi sonné avec " + Controls.Prompt(Do.Melee) + " pour l’achever.");
         }
         public static void Tip(string id, string title, string text) { if (Settings.On("tips") && told.Add(id)) Ev.Note(title, text); }
 
@@ -83,12 +83,16 @@ namespace ZB.Play
         static void OpenExit()
         {
             extracting = true; extraction = 0; exit = Town.I.start; float far = 0; foreach (var g in Town.I.caches) { float d = Geo.FlatDistance(g, Hero.I.Pos); if (d > far && d < 60) { far = d; exit = g; } }
-            if (Geo.Ground(exit, out var p)) exit = p; Ev.Note("Extraction", "The truck is waiting. Reach the light.||Le camion attend. Rejoignez la lumière."); mark = Tells.Mark(extractKey, 3, new Color(.35f, .75f, .5f)); mark.at = exit; beacon = Supplies.Beacon(exit, new Color(.45f, 1, .65f), 14);
+            WayOut.Open(); Light(exit); Ev.Note("Extraction", "The truck is waiting. Reach the light.||Le camion attend. Rejoignez la lumière.");
         }
+        static void Light(Vector3 at) { if (Geo.Ground(at, out var p)) at = p; exit = at; if (mark != null) mark.live = false; if (beacon) Object.Destroy(beacon); mark = Tells.Mark(extractKey, 3, new Color(.35f, .75f, .5f)); mark.at = exit; beacon = Supplies.Beacon(exit, new Color(.45f, 1, .65f), 14); }
+        // For trials: the end of the night, with the light at a chosen place.
+        public static void Extraction(Vector3 at) { CloseExit(); extracting = true; extraction = 0; WayOut.Open(); Light(at); }
         static Tell mark; static GameObject beacon; static readonly object extractKey = new object();
         static void Extract(float dt)
         {
-            bool there = Geo.Near(Hero.I.Pos, exit) < 3; extraction = Mathf.Clamp01(extraction + (there ? dt / 4 : -dt / 8)); Run.hint = there ? "Extracting " + Mathf.RoundToInt(extraction * 100) + "%||Évacuation " + Mathf.RoundToInt(extraction * 100) + " %" : "Extraction: " + Mathf.RoundToInt(Geo.FlatDistance(Hero.I.Pos, exit)) + " m||Évacuation : " + Mathf.RoundToInt(Geo.FlatDistance(Hero.I.Pos, exit)) + " m";
+            bool there = WayOut.There(Hero.I.Pos, exit); if (WayOut.Tick(dt, there, exit, out var to, out bool here)) { Light(to); Ev.Note("The truck moves||Le camion se déplace", here ? "It comes to where you are. Stay in the light.||Il vient jusqu’à vous. Restez dans la lumière." : "The way is shut. It waits where you can get to it.||Le passage est bloqué. Il vous attend là où vous pouvez aller."); Ev.Ui("alarm"); }
+            extraction = Mathf.Clamp01(extraction + (there ? dt / 4 : -dt / 8)); Run.hint = there ? "Extracting " + Mathf.RoundToInt(extraction * 100) + "%||Évacuation " + Mathf.RoundToInt(extraction * 100) + " %" : WayOut.Words(Hero.I.Pos, exit);
             if (extraction >= 1) Won();
         }
         public static void Won()

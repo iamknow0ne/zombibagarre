@@ -98,7 +98,7 @@ namespace ZB.Play
         {
             if (!Rooftops.on) return; if (!feet.isGrounded) { airTop = Mathf.Max(airTop, Pos.y); return; }
             float drop = airTop - Pos.y; airTop = Pos.y; if (drop < 1.6f) return; body.Land(Mathf.Clamp01(drop / 5)); if (OnRoof) Ev.Cue("land_tiles", Pos, 1); Cams.Landed(Mathf.Clamp(drop * .22f, .4f, 1.6f)); Ev.Step(Town.I.SurfaceAt(Pos), Pos, 1); rumble.Play(.7f, .3f, 130); if (drop < SafeDrop) return;
-            bool rolls = Controls.Take(Do.Dodge, .35f); float hurt = (drop - SafeDrop) * (rolls ? 2.5f : 6.5f); if (rolls) StartDodge(); else { staggerFor = .35f; velocity *= .3f; }
+            bool rolls = Controls.Take(Do.Dodge, .35f); float hurt = (drop - SafeDrop) * (rolls ? Difficulty.Now.roll : Difficulty.Now.fall); if (rolls) StartDodge(); else { staggerFor = .35f; velocity *= .3f; }
             Seep(hurt / Mathf.Max(.1f, Difficulty.Now.damage), Dmg.Blunt);
         }
         // Too steep to stand on: slates in the rain.
@@ -118,7 +118,7 @@ namespace ZB.Play
             if (!sinking) { if (move != Move.Free && move != Move.Dodge) return; sinking = under; sinkFrom = Pos.y; Cams.Bump(Pos, 9, .8f); rumble.Play(.9f, .6f, 500); }
             var b = sinking.Bounds; if (Pos.x < b.min.x || Pos.x > b.max.x || Pos.z < b.min.z || Pos.z > b.max.z || under && under != sinking) { sinking = null; airTop = Pos.y; return; }
             float to = Mathf.Lerp(sinkFrom, sinking.floor + 1, sinking.Sunk); feet.enabled = false; transform.position = new Vector3(Pos.x, Mathf.Min(Pos.y, to), Pos.z) + velocity * dt * .55f; feet.enabled = true; if (Rng.Chance(.2f)) Cams.Bump(Pos, 5, .25f);
-            if (sinking.Sunk < 1) return; sinking = null; airTop = Pos.y; fall = -3; staggerFor = .8f; Seep(28 / Mathf.Max(.1f, Difficulty.Now.damage), Dmg.Blunt); Cams.Landed(1.5f);
+            if (sinking.Sunk < 1) return; sinking = null; airTop = Pos.y; fall = -3; staggerFor = .8f; Seep(Difficulty.Now.house / Mathf.Max(.1f, Difficulty.Now.damage), Dmg.Blunt); Cams.Landed(1.5f);
         }
     }
 }

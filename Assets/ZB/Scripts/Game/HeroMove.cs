@@ -36,7 +36,7 @@ namespace ZB.Play
                 default: Walk(dt); break;
             }
             if (move == Move.Vault) return;                 // the wall was there: the vault has the feet now
-            Go(dt); Elbow(); Footsteps(dt);
+            Go(dt); Elbow(); Footsteps(dt); Shut(dt);
         }
 
         // ---------- running ----------

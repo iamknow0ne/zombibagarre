@@ -17,8 +17,14 @@ namespace ZB.Play
         static readonly Collider[] touched = new Collider[24];
 
         // Melee button: finish what reels; otherwise cut with a blade or shove with a gun.
+        // A thumb on a button does not aim: on touch the blow turns to whoever stands closest, one who reels first.
+        Vector3 Closest(Vector3 otherwise)
+        {
+            if (Run.device != "touch") return otherwise; float best = 2.4f; var to = otherwise; foreach (var f in Horde.alive) { if (!f || !f.Alive) continue; var d = f.Pos - Pos; if (Mathf.Abs(d.y) > 1.2f) continue; d.y = 0; float far = d.magnitude - (f.kind.radius - .34f) - (f.Staggered && !f.kind.boss ? 1 : 0); if (far < best && d.sqrMagnitude > .001f) { best = far; to = d.normalized; } } return to;
+        }
         void StartMelee()
         {
+            if (Run.device == "touch") facing = flatAim = Closest(flatAim);
             var weak = Horde.Best(Pos, flatAim.sqrMagnitude > 0 ? flatAim : facing, 1.9f, 80, true, Finishable);
             if (weak) { Controls.Used(Do.Melee); StartFinish(weak); return; }
             if (HoldsBlade) { if (swing == null || swing.t > swing.cutEnd + .02f) { Controls.Used(Do.Melee); StartSwing(false); } return; }
@@ -125,6 +131,7 @@ namespace ZB.Play
         // ---------- a shove with the gun ----------
         void Shove()
         {
+            facing = Closest(facing);
             int n = 0;
             for (int i = 0; i < Horde.alive.Count; i++)
             {

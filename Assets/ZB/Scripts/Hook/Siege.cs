@@ -14,6 +14,8 @@ namespace ZB.Play
         public static readonly List<Ladder> ladders = new List<Ladder>(32); static Vector3 around; static float due, goUntil; public static float held;      // held: how long he has been up there
         public static bool On => Rooftops.on && Hero.I && Hero.I.Alive && Hero.I.OnRoof;
         public static bool Go => held < goUntil;
+        // In the first three waves the gentler levels let only a few up at a time; from the fourth on nobody counts.
+        public static bool Full { get { if (Run.wave > 3 || Difficulty.Now.climbers > 50) return false; int n = 0; foreach (var f in Horde.alive) if (f.Alive && f.High) n++; return n >= Difficulty.Now.climbers; } }
         public static bool Loose => Hero.I && (Hero.I.Hooking || !Hero.I.OnRoof);
 
         public static void Tick(float dt)
