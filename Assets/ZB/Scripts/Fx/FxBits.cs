@@ -52,7 +52,7 @@ namespace ZB
         }
 
         void Update()
-        {
+        { using var part_ = GameDev.Within("fxbits");
             float dt = Mathf.Min(Time.deltaTime, .04f); if (dt <= 0) return; using var meter = Fx.Meter.Auto();
             foreach (var k in kinds)
             {
@@ -77,7 +77,7 @@ namespace ZB
         static void Rest(ref B b, Vector3 n) { b.moving = false; var f = Vector3.ProjectOnPlane(b.q * Vector3.forward, n); if (f.sqrMagnitude < .01f) f = Vector3.Cross(n, Vector3.right); b.q = Quaternion.LookRotation(f, n); }
 
         void LateUpdate()
-        {
+        { using var part_ = GameDev.Within("fxbits late");
             using var meter = Fx.Meter.Auto();
             foreach (var k in kinds)
             {

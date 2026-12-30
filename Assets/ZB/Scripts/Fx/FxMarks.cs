@@ -55,7 +55,7 @@ namespace ZB
 #endif
         }
         void Update()
-        {
+        { using var part_ = GameDev.Within("fxmarks");
 #if !ZB_WEB
             using var meter = Fx.Meter.Auto();
             for (int i = 0; i < slot.Length; i++)

@@ -95,7 +95,7 @@ namespace ZB.Joined
         static void Torches() { var h = Hero.I; if (!h) return; for (int i = 0; i < 2; i++) if (h.hands[i] != null && h.hands[i].model is ZB.Gun g && g.Torch) g.Torch.On = i == 0; }
 
         void Update()
-        {
+        { using var part_ = GameDev.Within("join");
             Cool(); Sharpness(); if (torchIn > 0 && --torchIn == 0) Torches(); Fingers();
             if ((refreshIn -= Time.unscaledDeltaTime) > 0) return; refreshIn = 4; if (Run.phase == "play") FindFires();
         }

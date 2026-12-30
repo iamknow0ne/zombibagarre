@@ -95,7 +95,7 @@ namespace ZB
         }
 
         void LateUpdate()
-        {
+        { using var part_ = GameDev.Within("gun late");
             float dt = Time.deltaTime; if (dt <= 0) return;
             if (trail != null) { trail.on = Fx.Swinging(id); return; }
             carried = Vector3.Lerp(carried, (transform.position - was) / dt, .3f); was = transform.position;
@@ -209,7 +209,7 @@ namespace ZB
             lens.SetPixels32(p); lens.Apply(true, false); return lens;
         }
         void LateUpdate()
-        {
+        { using var part_ = GameDev.Within("gun late");
             level = Mathf.MoveTowards(level, on && Wanted ? 1 : 0, Time.deltaTime * 14); bool lit = level > .01f; if (beam.enabled != lit) beam.enabled = lit;
             if (!lit) return; float d = Physics.Raycast(beam.transform.position, beam.transform.forward, out var h, 12, Layer.Solid, QueryTriggerInteraction.Ignore) ? h.distance : 12; room = Mathf.Lerp(room, d, 1 - Mathf.Exp(-14 * Time.deltaTime));
             // Right against a wall or the tiles the beam opens and dims, as the eye would make of it: no burnt disc.

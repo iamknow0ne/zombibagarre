@@ -32,7 +32,7 @@ namespace ZB
         }
         // Vehicles move without a word: where they stood and where they stand.
         void Cars() { foreach (var p in parked) Stale(new Bounds(p, Vector3.one * 7)); parked.Clear(); foreach (var c in Play.Car.all) if (c) { parked.Add(c.transform.position); Stale(new Bounds(c.transform.position, Vector3.one * 7)); } }
-        void Update() { if (due > 0 && Time.time > due && !busy) { due = -1; StartCoroutine(Rebuild()); } }
+        void Update() { using var part_ = GameDev.Within("ways"); if (due > 0 && Time.time > due && !busy) { due = -1; StartCoroutine(Rebuild()); } }
 
         public IEnumerator Rebuild()
         {

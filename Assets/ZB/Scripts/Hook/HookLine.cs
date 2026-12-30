@@ -9,7 +9,7 @@ namespace ZB.Play
         readonly GameObject g, claw; readonly Mesh mesh; readonly Vector3[] v = new Vector3[(Links + 1) * Sides], n = new Vector3[(Links + 1) * Sides];
         Hero hero; Vector3 at, tip; float slack, life; int state;                    // 0 away, 1 flying, 2 biting, 3 coming back
 
-        sealed class Runner : MonoBehaviour { public HookLine rope; void LateUpdate() { rope.Draw(Time.deltaTime); } }
+        sealed class Runner : MonoBehaviour { public HookLine rope; void LateUpdate() { using var part_ = GameDev.Within("hookline late"); rope.Draw(Time.deltaTime); } }
 
         public HookLine()
         {

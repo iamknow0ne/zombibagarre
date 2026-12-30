@@ -28,7 +28,7 @@ namespace ZB.Audio
         }
 
         void Update()
-        {
+        { using var part_ = GameDev.Within("beds");
             float dt = Time.unscaledDeltaTime, t = Time.unscaledTime; bool loading = Run.phase == "boot" || Run.phase == "loading"; calm = Mathf.MoveTowards(calm, loading ? 0 : Run.phase == "play" && Run.lull <= 0 ? .62f : 1, dt * .4f); rain = Mathf.MoveTowards(rain, AudioData.Rain(), dt * .15f);
             float gust = .75f + .25f * Mathf.PerlinNoise(t * .07f, 3), narrow = 1 - Mixer.Open; wind.level = calm * gust * .9f; town.level = calm * .9f; soft.level = calm * Mathf.Sqrt(Mathf.Clamp01(rain * 2)) * Mathf.Clamp01(1.6f - rain) * .9f; street.level = calm * Mathf.Clamp01(rain * 1.25f - .15f) * .9f; roof.level = calm * Mathf.Clamp01(rain * 1.2f - .2f) * narrow * .8f;
             if (t > nearAt) { nearAt = t + .4f; foreach (var n in near) Place(n); } foreach (var n in near) for (int i = 0; i < n.v.Length; i++) { bool here = n.at[i].y > -999; n.v[i].level = Mathf.MoveTowards(n.v[i].level, here ? n.level * calm * (n.loop == "spout" ? Mathf.Clamp01(rain * 2) : 1) : 0, dt * 1.6f); }

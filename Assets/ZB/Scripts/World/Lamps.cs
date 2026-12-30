@@ -54,7 +54,7 @@ namespace ZB
         }
 
         void LateUpdate()
-        {
+        { using var part_ = GameDev.Within("lamps late");
             var cam = Camera.main; if (!cam) return; var eye = cam.transform; Vector3 look = eye.position + eye.forward * 9; if (Run.heroBody) look = Vector3.Lerp(look, Run.heroBody.transform.position, .5f); next -= Time.deltaTime;
             if (next <= 0 || order.Count == 0)
             {

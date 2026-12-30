@@ -77,7 +77,7 @@ namespace ZB.Play
 
         // After the horde has moved and before the bodies are posed: those on board go where the car goes.
         void LateUpdate()
-        {
+        { using var part_ = GameDev.Within("carfoes late");
             foreach (var r in riders)
             {
                 if (!r.f || !r.f.Alive) continue; var (o, lean, look) = Place(r.place); var turn = transform.rotation * Quaternion.Euler(0, look, 0) * Quaternion.Euler(lean, 0, 0); var p = transform.TransformPoint(o); float k = Mathf.SmoothStep(0, 1, r.t / .5f); if (k < 1) { p = Vector3.Lerp(r.from, p, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * .5f; turn = Quaternion.Slerp(r.turn, turn, k); }

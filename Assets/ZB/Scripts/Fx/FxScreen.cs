@@ -34,7 +34,7 @@ namespace ZB
         public static void Focus(bool on) { if (I) I.focusTo = on ? 1 : 0; }
 
         void Update()
-        {
+        { using var part_ = GameDev.Within("fxscreen");
             float dt = Time.unscaledDeltaTime; hurt = Mathf.MoveTowards(hurt, 0, dt * .75f); kick = Mathf.MoveTowards(kick, 0, dt * 4); focus = Mathf.MoveTowards(focus, focusTo, dt * (focusTo > focus ? 6 : 2.5f));
             // under a third of health the edges stay closed and beat slowly
             float part = Run.healthMax > 0 ? Run.health / Run.healthMax : 1; float low = Run.phase == "play" || Run.phase == "boot" ? Mathf.Clamp01((.34f - part) / .34f) : 0; float beat = low > 0 ? .5f + .5f * Mathf.Pow(Mathf.Max(0, Mathf.Sin(Time.unscaledTime * 5.2f)), 6) : 0;

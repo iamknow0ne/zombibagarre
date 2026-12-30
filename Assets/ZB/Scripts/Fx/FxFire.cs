@@ -34,7 +34,7 @@ namespace ZB
         }
 
         void Update()
-        {
+        { using var part_ = GameDev.Within("fxfire");
             var cam = Camera.main; if (!cam) return; var eye = cam.transform.position; float dt = Time.deltaTime; if (dt <= 0) return; using var meter = Fx.Meter.Auto();
             for (int i = burns.Count - 1; i >= 0; i--)
             {

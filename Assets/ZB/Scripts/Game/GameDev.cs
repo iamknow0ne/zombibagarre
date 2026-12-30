@@ -139,8 +139,11 @@ namespace ZB
         static readonly string[] happenings = { "shot", "blast", "death", "voice", "fire", "swing", "broke", "pickup", "note", "wave", "impact", "tracer" };
         static void Happens(int what) { happened |= 1 << what; }
         static string Happened() { string s = ""; for (int i = 0; i < happenings.Length; i++) if ((happened >> i & 1) != 0) s += happenings[i] + " "; return s; }
+        // Around a whole method, first line of it: using var _ = GameDev.Within("rubble");
+        public readonly struct Part : System.IDisposable { readonly string name; public Part(string n) { name = n; Lap("others till ", n); } public void Dispose() { Lap(name); } }
+        public static Part Within(string name) { return new Part(name); }
         // Between two parts of a frame: a part of more than 25 ms is written down.
-        public static void Lap(string what) { double now = Time.realtimeSinceStartupAsDouble; if (now - lapAt > .025) heavy += what + " " + ((now - lapAt) * 1000).ToString("0") + " "; lapAt = now; }
+        public static void Lap(string what, string more = "") { double now = Time.realtimeSinceStartupAsDouble; if (now - lapAt > .025) heavy += what + more + " " + ((now - lapAt) * 1000).ToString("0") + " "; lapAt = now; }
         public static void Watch()
         {
             float dt = Time.unscaledDeltaTime; int g = System.GC.CollectionCount(0); if (dt > .1f && hitches < 60 && Run.phase != "loading" && Run.phase != "boot" && Time.frameCount > 5) { hitches++; UnityEngine.FrameTimingManager.CaptureFrameTimings(); uint n = UnityEngine.FrameTimingManager.GetLatestTimings(1, timings); Debug.Log("HITCH " + (dt * 1000).ToString("0") + " ms in " + Run.phase + " wave " + Run.wave + " at " + Run.time.ToString("0.0") + " s, scripts before it " + (lateAt * 1000).ToString("0") + " ms, collections " + (g - gcs) + ", alive " + Horde.alive.Count + (n > 0 ? ", main " + timings[0].cpuMainThreadFrameTime.ToString("0") + " render " + timings[0].cpuRenderThreadFrameTime.ToString("0") + " wait " + timings[0].cpuMainThreadPresentWaitTime.ToString("0") : "") + ", in it: " + heavy + "| " + Happened()); } if (heavy != "") heavy = ""; happened = 0; lapAt = Time.realtimeSinceStartupAsDouble;

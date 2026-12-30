@@ -242,7 +242,7 @@ namespace ZB
 
         public override void Hour(float h) { if (!climate) return; climate.hour = h; if (Mathf.Abs(h - shot) < .7f) return; shot = h; StartCoroutine(Retake()); }
         public override void Weather(string kind) { if (climate) climate.Weather(kind); }
-        void Update() { if (climate) wet = climate.wet; }
+        void Update() { using var part_ = GameDev.Within("saintroch"); if (climate) wet = climate.wet; }
 
         static readonly int HeroId = Shader.PropertyToID("_ZBHero");
         Light fill;

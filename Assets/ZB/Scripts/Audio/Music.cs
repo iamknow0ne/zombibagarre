@@ -40,7 +40,7 @@ namespace ZB.Audio
         }
 
         void Update()
-        {
+        { using var part_ = GameDev.Within("music");
             if (heardOf != Mixer.rewired) { heardOf = Mixer.rewired; foreach (var p in new[] { menu, lull, fight, boss }) p.on = false; }
             float dt = Time.unscaledDeltaTime; if (phase != Run.phase) { if (Run.phase == "dead") End("dead"); else if (Run.phase == "won") End("won"); else if (phase == "dead" || phase == "won") endLevel = -1; phase = Run.phase; }
             bool play = phase == "play" || phase == "pause", hush = Run.lull > 0 || Run.wave == 0, big = play && Run.boss && Run.bossMax > 0; float m = play && !hush ? Measure() : 0; heat = Mathf.MoveTowards(heat, m, dt * (m > heat ? .45f : .10f)); Intensity = heat; float dim = phase == "pause" ? .5f : 1;

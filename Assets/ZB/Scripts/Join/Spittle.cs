@@ -27,7 +27,7 @@ namespace ZB.Joined
             }
         }
         void LateUpdate()
-        {
+        { using var part_ = GameDev.Within("spittle late");
             var p = transform.position; var v = (p - last) / Mathf.Max(.001f, Time.deltaTime); last = p; if (v.sqrMagnitude > 1) transform.rotation = Quaternion.LookRotation(v); Shape(); if ((due -= Time.deltaTime) > 0 || v.sqrMagnitude < 1 || v.sqrMagnitude > 3000) return; due = .022f;
             FxDust.Emit(Puff.Drop, p + Random.insideUnitSphere * .05f, v * .55f + Random.insideUnitSphere * .9f, Random.Range(.012f, .03f), Random.Range(.35f, .7f), new Color(.34f, .40f, .09f, .95f));
             if (Random.value < .4f) FxDust.Emit(Puff.Mist, p, v * .2f, Random.Range(.12f, .22f), Random.Range(.3f, .55f), new Color(.30f, .36f, .10f, .16f));

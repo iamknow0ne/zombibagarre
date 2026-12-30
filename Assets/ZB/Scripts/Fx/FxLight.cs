@@ -103,7 +103,7 @@ namespace ZB
         }
 
         void Update()
-        {
+        { using var part_ = GameDev.Within("fxlight");
             using var meter = Fx.Meter.Auto(); float dt = Time.deltaTime;
             for (int i = 0; i < Most; i++)
             {
@@ -127,7 +127,7 @@ namespace ZB
         public static Color Ambient = new Color(.016f, .020f, .028f);
 
         void LateUpdate()
-        {
+        { using var part_ = GameDev.Within("fxlight late");
             using var meter = Fx.Meter.Auto();
             if (Time.unscaledTime - listed > 1) { listed = Time.unscaledTime; lamps.Clear(); foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) lamps.Add(l); }
             var cam = Camera.main; if (!cam) return;

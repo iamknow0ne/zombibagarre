@@ -65,7 +65,7 @@ namespace ZB
             for (int i = 0; i < n; i++) { var p = new Vector3(R(), R(), R()); var k = new Color(R(), R(), R(), 1); int q = i * 4, w = i * 6; for (int j = 0; j < 4; j++) { v[q + j] = p; c[q + j] = k; u[q + j] = new Vector2(j == 1 || j == 2 ? 1 : -1, j > 1 ? 1 : -1); } t[w] = q; t[w + 1] = q + 1; t[w + 2] = q + 2; t[w + 3] = q; t[w + 4] = q + 2; t[w + 5] = q + 3; }
             var m = new Mesh { name = "pollen", vertices = v, uv = u, colors = c, triangles = t, bounds = new Bounds(Vector3.zero, Vector3.one * 60) }; var g = new GameObject("pollen"); dust = g.transform; dust.SetParent(transform, false); g.AddComponent<MeshFilter>().sharedMesh = m; var mr = g.AddComponent<MeshRenderer>(); mr.sharedMaterial = new Material(sh); mr.shadowCastingMode = ShadowCastingMode.Off; mr.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
         }
-        void LateUpdate() { var c = Camera.main; if (dust && c) dust.position = c.transform.position; }
+        void LateUpdate() { using var part_ = GameDev.Within("garden late"); var c = Camera.main; if (dust && c) dust.position = c.transform.position; }
 
         // ---------------------------------------------------------------- roofs
         public static bool Roofed(Vector3 p) => I && p.y < 5 && I.Under(p) >= 0;
@@ -125,7 +125,7 @@ namespace ZB
             foreach (var g in all) if (g.box.SqrDistance(p) < r * r) for (int i = 0; i < g.panes.Count; i++) { var q = g.panes[i]; if (q.gone) continue; float d = (q.at - p).magnitude; if (d < r) due.Add((Time.time + d * .035f + UnityEngine.Random.value * .05f, g, i, (q.at - p).normalized * 5)); }
         }
         void LateUpdate()
-        {
+        { using var part_ = GameDev.Within("garden late");
             if (all.Count > 0 && all[0] == this && due.Count > 0) { int n = 0; for (int i = due.Count - 1; i >= 0 && n < 16; i--) { var d = due[i]; if (d.at > Time.time) continue; due.RemoveAt(i); if (d.g) d.g.Break(d.i, d.push, ++loud % 4 == 0); n++; } }
             if (dirty) { dirty = false; mesh.SetColors(paint); }
         }
@@ -155,7 +155,7 @@ namespace ZB
             var m = new Mesh { name = "grass" }; m.SetVertices(v); m.SetNormals(nn); m.SetUVs(0, u); m.SetColors(c); m.SetTriangles(t, 0); m.RecalculateTangents(); m.RecalculateBounds(); return m;
         }
         void LateUpdate()
-        {
+        { using var part_ = GameDev.Within("garden late");
             if (Reach <= 0 || !mat) return; var cam = Camera.main; if (!cam) return; var e = cam.transform; var mid = e.position + Vector3.ProjectOnPlane(e.forward, Vector3.up).normalized * 9; if (Run.heroBody) mid = Vector3.Lerp(mid, Run.heroBody.transform.position, .6f); mid.y = 0; if ((mid - last).sqrMagnitude > 1.4f) Lay(last = mid);
             var box = new Bounds(mid, new Vector3(Reach * 2 + 4, 8, Reach * 2 + 4)); for (int i = 0; i < Kinds; i++) if (n[i] > 0) Graphics.RenderMeshInstanced(new RenderParams(mat) { worldBounds = box, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true }, patch[i], 0, m[i], n[i]);
         }

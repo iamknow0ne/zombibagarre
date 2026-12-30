@@ -155,7 +155,7 @@ namespace ZB.Audio
         }
 
         void Update()
-        {
+        { using var part_ = GameDev.Within("sfx");
             float dt = Time.deltaTime; Heat = Mathf.MoveTowards(Heat, 0, dt * .22f); bool play = Run.phase == "play"; Reloads(0, play ? Run.right : null); Reloads(1, play ? Run.left : null);
             if (flame != null) { bool on = Time.time < flameUntil && play; if (!on && flameLevel >= .99f) mix.Play("flame_end", flame.s.transform.position, .8f, Group.Effects, 6); flameLevel = Mathf.MoveTowards(flameLevel, on ? 1 : 0, dt * (on ? 9 : 6)); flame.level = flameLevel * .8f; flame.pitch = .92f + .08f * flameLevel; }
             for (int i = fires.Count - 1; i >= 0; i--) { var f = fires[i]; bool on = Time.time < f.until; f.v.level = Mathf.MoveTowards(f.v.level, on ? f.level : 0, dt * (on ? 2.5f : .8f)); if (!on && f.v.level <= 0) { mix.Release(f.v); fires.RemoveAt(i); } }

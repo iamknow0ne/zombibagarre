@@ -14,7 +14,7 @@ namespace ZB
         [RuntimeInitializeOnLoadMethod]
         static void Go()
         {
-            if (!Application.isBatchMode) return;
+            if (!Application.isBatchMode || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-zbblind") >= 0) return;
             DontDestroyOnLoad(new GameObject("eye").AddComponent<Eye>().gameObject);
             Application.targetFrameRate = 60; Application.runInBackground = true;
         }
@@ -31,6 +31,8 @@ namespace ZB
                 rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); rt.Create();
             }
             if (c.targetTexture != rt) c.targetTexture = rt;
+            // A built app without a window runs its scripts and draws nothing: ask for the picture, so that measurements mean something.
+            if (!Application.isEditor) { var r = new UnityEngine.Rendering.RenderPipeline.StandardRequest { destination = rt }; if (UnityEngine.Rendering.RenderPipeline.SupportsRenderRequest(c, r)) UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(c, r); }
             if (file == null) yield break;
             var f = file; file = null;
             var old = RenderTexture.active; RenderTexture.active = rt;

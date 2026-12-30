@@ -13,7 +13,7 @@ namespace ZB.Play
         void OnDisable() { Gun(true); }
 
         void LateUpdate()
-        {
+        { using var part_ = GameDev.Within("sitting late");
             var c = hero ? hero.car : null; if (!c || !body || body.dead) { enabled = false; return; } if (Time.deltaTime <= 0) return;
             float dt = Time.deltaTime, k = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.35f, 1, hero.Boarded)); bool fights = hero.Shooting; hands = Mathf.MoveTowards(hands, fights || !hero.Seated ? 0 : 1, dt * 4); var b = body.bones; var t = c.transform; var q = t.rotation;
             // leaning out a little on the side being shot at

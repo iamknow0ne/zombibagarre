@@ -23,7 +23,7 @@ namespace ZB
         }
 
         void Update()
-        {
+        { using var part_ = GameDev.Within("climate");
             float d = Time.deltaTime; rain = Mathf.MoveTowards(rain, toRain, d * .12f); storm = Mathf.MoveTowards(storm, toStorm, d * .1f); mist = Mathf.MoveTowards(mist, toMist, d * .08f); wet = Mathf.MoveTowards(wet, toWet, d * (toWet > wet ? .05f : .008f)); wind = Mathf.Lerp(.3f, 1f, storm);
             if (storm > .5f) { nextFlash -= d; if (nextFlash < 0) { nextFlash = Random.Range(5f, 16f); flash = Random.Range(.6f, 1); Lightning(Random.Range(.4f, 3.5f)); } }
             flash = Mathf.MoveTowards(flash, 0, d * 2.2f); Wounds.Tick(d); Apply();

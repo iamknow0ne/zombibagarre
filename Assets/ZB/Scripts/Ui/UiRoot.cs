@@ -126,7 +126,7 @@ namespace ZB.Ui
         }
 
         void Update()
-        {
+        { using var part_ = GameDev.Within("uiroot");
             if (Screen_ != lastScreen || Mathf.Abs(UiData.UiScale() - lastUiScale) > .001f || (Current != null && device != Nav.Device)) dirty = true;
             if (dirty) Build();
             Follow(); float dt = Time.unscaledDeltaTime; root.Seen(!Hidden);

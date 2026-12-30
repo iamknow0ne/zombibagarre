@@ -65,7 +65,7 @@ namespace ZB.Cast
         public static bool Planted(int s, int foot) { return s >= 0 && feet[s * 2 + foot].on != 0; }   // 0 left, 1 right
         public static void ForgetFeet(int s) { if (s < 0) return; feet[s * 2] = feet[s * 2 + 1] = default; }
 
-        void LateUpdate() { if (me == this && Time.deltaTime > 0) Step(Time.deltaTime); }
+        void LateUpdate() { using var part_ = GameDev.Within("castsystem late"); if (me == this && Time.deltaTime > 0) Step(Time.deltaTime); }
 
         public static void Step(float dt)
         {

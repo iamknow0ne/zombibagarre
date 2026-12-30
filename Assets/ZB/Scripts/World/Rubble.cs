@@ -61,7 +61,7 @@ namespace ZB
         }
 
         void Update()
-        {
+        { using var part_ = GameDev.Within("rubble");
             float dt = Mathf.Min(Time.deltaTime, .05f); foreach (var s in new[] { glass, stone, wood }) Fly(s, dt);
             foreach (var b in blocks) { if (!b.live) continue; b.age += dt; if (b.age > 3 && !b.b.isKinematic && (b.b.IsSleeping() || b.age > 9)) { b.b.isKinematic = true; b.c.enabled = false; } if (b.g.transform.position.y < -20) { b.live = false; b.g.SetActive(false); } }
         }

@@ -26,7 +26,7 @@ namespace ZB
             var m = new Mesh { name = "cards" }; m.SetVertices(v); m.SetUVs(0, u); m.SetTriangles(t, 0); m.bounds = new Bounds(Vector3.up * 3, new Vector3(8, 9, 8)); return m;
         }
         void Update()
-        {
+        { using var part_ = GameDev.Within("flames");
             for (int i = fires.Count - 1; i >= 0; i--)
             {
                 var f = fires[i]; f.left -= Time.deltaTime; if (f.left < 3) { float k = Mathf.Max(0, f.left / 3); f.flame.SetVector("_Size", new Vector4(.95f * f.size * k, 1.9f * f.size * k, k, 0)); if (f.l) f.l.range = 1 + (8 + 8 * f.size) * k; }

@@ -133,7 +133,7 @@ namespace ZB.Audio
         }
 
         void LateUpdate()
-        {
+        { using var part_ = GameDev.Within("mixer late");
             float dt = Time.unscaledDeltaTime; if (deaf > 0 && Time.unscaledTime > deafAt) { master.Muffle(deaf); deaf = 0; } if (Time.unscaledTime > levelsAt) { levelsAt = Time.unscaledTime + .25f; ReadLevels(); }
             duckHold -= dt; if (duckHold <= 0) duck = Mathf.MoveTowards(duck, 1, dt * .9f); focus = Mathf.MoveTowards(focus, Run.focusOn && Run.phase == "play" ? .62f : 1, dt * 3.5f);
             foreach (var v in voices) { if (v.fadeSpeed > 0) { v.fade -= v.fadeSpeed * dt; if (v.fade <= 0) { v.s.Stop(); v.fadeSpeed = 0; } } if (v.own || v.s.isPlaying) Apply(v); }
@@ -171,7 +171,7 @@ namespace ZB.Audio
         }
         public void Muffle(float amount) { muffle = Mathf.Max(muffle, amount); }
         void Update()
-        {
+        { using var part_ = GameDev.Within("mixer");
             muffle = Mathf.MoveTowards(muffle, 0, Time.unscaledDeltaTime * .42f); float base_ = Run.phase == "pause" ? 1500 : Run.focusOn && Run.phase == "play" ? 5200 : 22000, hz = Mathf.Lerp(base_, 480, Mathf.Clamp01(muffle)); wantDull = hz > 20000 ? 1 : 1 - Mathf.Exp(-2 * Mathf.PI * hz / rate);
         }
         void OnAudioFilterRead(float[] d, int c)

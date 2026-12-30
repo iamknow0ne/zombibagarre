@@ -234,7 +234,7 @@ namespace ZB.Play
         public static bool Foul(Vector3 at, float room) { foreach (var p in patches) if (Geo.FlatDistance(at, p.at) < p.radius + room) return true; return false; }
 
         void Update()
-        {
+        { using var part_ = GameDev.Within("bloom");
             var h = Hero.I; if (!h || Run.phase == "menu") { Clear(); Hush(); return; } float dt = Time.deltaTime; if (dt <= 0) return; Listen(dt); if (Horde.frozen) return;
             for (int i = seeds.Count - 1; i >= 0; i--) { var s = seeds[i]; s.t += dt; if (!s.lies && s.t >= Flight) { s.lies = true; Sound("pod_land", s.to, .9f, 5, .03f); } seeds[i] = s; if (!Fly(s)) continue; Pop(s, h); Drop(i); }
             for (int i = patches.Count - 1; i >= 0; i--)

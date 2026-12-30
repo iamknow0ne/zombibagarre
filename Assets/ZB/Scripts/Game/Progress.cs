@@ -39,9 +39,11 @@ namespace ZB
         static string Backup => Folder + "/zombie-bagarre.backup.json";
 
         // ---------- file ----------
+        // A test run as somebody who has never played: nothing is read, nothing is written.
+        static readonly bool Fresh = Bot.Asked && Array.IndexOf(Environment.GetCommandLineArgs(), "-zbfresh") >= 0;
         public static void Load()
         {
-            problem = "";
+            problem = ""; if (Fresh) { P = new Profile(); Settings.Take(P); Changed(); return; }
             if (!TryRead(FilePath, out var p))
             {
                 bool had = File.Exists(FilePath);
@@ -58,7 +60,7 @@ namespace ZB
         }
         static void Keep(string f) { try { File.Copy(f, f + ".unreadable", true); } catch (IOException) { } }
 
-        public static void Save(bool now = false) { dirty = true; saveAt = Time.unscaledTime + (now ? 0 : 2); if (now) Flush(); }
+        public static void Save(bool now = false) { if (Fresh) return; dirty = true; saveAt = Time.unscaledTime + (now ? 0 : 2); if (now) Flush(); }
         public static void Tick() { if (dirty && Time.unscaledTime >= saveAt) Flush(); }
         static void Flush()
         {

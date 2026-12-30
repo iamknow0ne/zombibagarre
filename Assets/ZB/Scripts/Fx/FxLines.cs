@@ -178,7 +178,7 @@ namespace ZB
         }
 
         void LateUpdate()
-        {
+        { using var part_ = GameDev.Within("fxlines late");
             var cam = Camera.main; if (!cam) return; using var meter = Fx.Meter.Auto(); var eye = cam.transform.position; float dt = Time.deltaTime;
             DrawCards(eye, dt); DrawShots(eye, dt); DrawBolts(eye, dt); DrawTrails(); DrawRings(dt);
             flash.Draw(); blood.Draw(); streak.Draw(); arc.Draw(); blade.Draw(); ring.Draw();

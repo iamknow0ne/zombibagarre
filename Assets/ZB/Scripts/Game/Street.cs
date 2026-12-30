@@ -126,6 +126,6 @@ namespace ZB.Play
         }
         // Safe: a last look, then through the door.
         public void Free() { following = false; leaveIn = 3; }
-        void Update() { if (leaveIn < 0 || Time.deltaTime <= 0) return; if ((leaveIn -= Time.deltaTime) <= 0) { Destroy(gameObject); return; } if (Hero.I) body.Drive(Vector3.zero, Geo.FlatDir(transform.position, Hero.I.Pos, transform.forward), Hero.I.Chest, 0); }
+        void Update() { using var part_ = GameDev.Within("street"); if (leaveIn < 0 || Time.deltaTime <= 0) return; if ((leaveIn -= Time.deltaTime) <= 0) { Destroy(gameObject); return; } if (Hero.I) body.Drive(Vector3.zero, Geo.FlatDir(transform.position, Hero.I.Pos, transform.forward), Hero.I.Chest, 0); }
     }
 }

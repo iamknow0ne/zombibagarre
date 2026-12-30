@@ -264,7 +264,7 @@ namespace ZB.Cast
             r.at = p; r.t = 0; r.stay = seconds; r.size = big; r.turn = Random.value * 360; r.gameObject.SetActive(true); r.Move(0); if (Application.isPlaying) { Fx.Slam(p, 1.3f); for (int i = 0; i < 4; i++) Fx.Surface(p + new Vector3(Random.Range(-.6f, .6f), .05f, Random.Range(-.6f, .6f)), Vector3.up, Vector3.down, Surf.Dirt, 2.5f); } return r;
         }
         internal static void Forget() { foreach (var x in all) if (x) Destroy(x.gameObject); all.Clear(); }
-        void Update() { Move(Time.deltaTime); }
+        void Update() { using var part_ = GameDev.Within("bloommother"); Move(Time.deltaTime); }
         public void Move(float dt)
         {
             t += dt; const float Up = .15f, Down = .55f; float u = t < Up ? 1 - Mathf.Pow(1 - t / Up, 3) : t < Up + stay ? 1 : 1 - Mathf.SmoothStep(0, 1, (t - Up - stay) / Down); if (t > Up + stay + Down) { gameObject.SetActive(false); return; }

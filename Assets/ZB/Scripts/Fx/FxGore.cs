@@ -176,7 +176,7 @@ namespace ZB
         public void Forget() { System.Array.Clear(due, 0, due.Length); wounds.Clear(); burning.Clear(); jolted.Clear(); vessels.Clear(); thrown.Clear(); storms.Clear(); System.Array.Clear(ponds, 0, ponds.Length); System.Array.Clear(shoes, 0, shoes.Length); }
 
         void Update()
-        {
+        { using var part_ = GameDev.Within("fxgore");
             float now = Time.time, dt = Time.deltaTime; if (dt <= 0) return; using var meter = Fx.Meter.Auto();
             for (int i = 0; i < due.Length; i++) { ref var d = ref due[i]; if (d.size <= 0 || now < d.at) continue; FxMarks.Put(d.m, d.p, d.n, d.along, d.size, d.stretch, d.fade, 0, 0, d.mirror); d.size = 0; }
             for (int i = wounds.Count - 1; i >= 0; i--)
